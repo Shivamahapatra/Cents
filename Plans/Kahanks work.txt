@@ -1,0 +1,34 @@
+Part 2: Khanak’s Blueprint (The CA Experience)
+
+This is how Cents works for Khanak. She doesn’t need to know how the website was coded or how the database operates. For her, it is simply a secure, digital ledger that makes doing your taxes and auditing your finances effortless.
+
+1. The "Read-Only" Dashboard
+When Khanak logs in using her specific email, she enters a secure "Auditor View."
+
+Zero Risk: She can only view the data, not change or delete it. She doesn't have to worry about accidentally messing up your daily tracking.
+
+Instant Overview: Instead of waiting for you to send bank statements or messy spreadsheets at the end of the month, she sees your total income and total spending updated in real-time.
+
+2. Tax-Ready Sorting
+Because you organize your spending into buckets and sub-buckets (like putting a software purchase under a specific "Project Expenses" tag), Khanak’s job becomes much easier.
+
+She can filter your entire ledger by category.
+
+This allows her to instantly separate your personal lifestyle expenses from things she can use for tax deductions or investment tracking.
+
+3. Direct "CA Notes"
+Instead of calling you or sending WhatsApp messages asking, "What was this ₹5,000 charge for?", the system will have a simple commenting feature.
+
+Khanak can click on any specific transaction and type a quick note (e.g., "Sneha, please send the GST bill for this").
+
+You will see her note right next to the transaction on your dashboard.
+
+4. The One-Click Export
+Khanak uses her own professional CA software to actually file your taxes. Cents isn't meant to replace her tools; it’s meant to feed them perfectly.
+
+At the end of the month or financial year, she simply clicks an "Export to Excel" button.
+
+The website instantly gives her a clean, perfectly organized spreadsheet of every rupee that came in and went out, which she can plug directly into her own accounting system.
+
+5. Total Privacy
+Khanak will have peace of mind knowing the data is locked strictly between the two of you. There are no public sign-ups, meaning your financial records are hidden in a private, closed-loop system.

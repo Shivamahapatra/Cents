@@ -1,0 +1,34 @@
+Part 1: Your Blueprint (The Everyday User Experience)
+
+This is how Cents will look and feel for you on a daily basis. No accounting terminology, just a sleek, straightforward tool to track your money and keep you on target.
+
+1. The Navy & Black Dashboard (Your Home Base)
+When you log in, you won't see a giant spreadsheet. You will see a dark, clean dashboard with high contrast. The main screen tells you exactly three things:
+
+How much money you brought in this month.
+
+How much you have spent.
+
+How close you are to hitting your limits.
+
+2. Logging "Money In" (Cash Flow)
+When you get paid, you click an "Add Income" button. You simply type in the amount and where it came from (e.g., "Freelance project" or "Allowance"). That money is now added to your total pool for the month.
+
+3. Logging "Money Out" (Cash Outflow)
+You get to build your own spending buckets. You aren't forced into boring, standard lists.
+
+Creating Buckets: You can make big buckets like "Expenses" or "Investments."
+
+Making Sub-Buckets: Inside "Expenses," you can create custom tags like "Swiggy," "Gaming," or "Bus Pass."
+
+Adding a Spend: When you buy something, you punch in the amount and drop it into the right bucket.
+
+4. The Goal Engine (Next Month's Plan)
+At the end of the month, you look at your buckets and decide your limits for the next month. If you want to limit your "Swiggy" bucket to ₹2,000 for December, you type that in and lock the goal.
+
+5. The Red Alerts (Keeping You in Check)
+As the new month progresses, you keep logging your spending. The app constantly watches your custom goals behind the scenes.
+
+If you spend ₹2,100 on Swiggy when your goal was ₹2,000, the system triggers a Red Alert.
+
+Because the app is dark navy and black, the alert will pop heavily—a bright red border around the "Swiggy" bucket and red text to make sure you instantly see that you've crossed your own line.

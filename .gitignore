@@ -1,0 +1,26 @@
+# Obsidian (global rule: never track)
+.obsidian/
+LLMWiki/.obsidian/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+dist/
+*.log
+
+# Exports and uploads (may contain real financial data)
+exports/
+receipts/
+*.xlsx
+*.csv
+
+# OS
+.DS_Store
+Thumbs.db

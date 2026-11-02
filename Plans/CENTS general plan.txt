@@ -1,0 +1,42 @@
+Cents is a closed-loop, high-security financial tracking web application designed specifically for a strictly two-node system: you (the owner) and your CA (the auditor).
+
+By isolating the data flow and wrapping it in a sleek Navy Blue and Black interface, the platform ensures total privacy while providing highly customizable expense tracking and goal-enforcement mechanisms.
+
+1. System Architecture & Strict Data Flow
+To guarantee the data flows only between you and your CA, the application will bypass public sign-ups entirely.
+
+Role-Based Access Control (RBAC): The database will be hardcoded to authorize exactly two accounts.
+
+Admin (Sneha): Full read/write access. Can log income, create dynamic categories, record outflows, and set upcoming goals.
+
+Auditor (CA): Read-only access to the financial dashboard, plus the ability to leave "CA Notes" on specific transactions or export the ledger for tax filing.
+
+Data Sandbox: Utilizing strict Row Level Security (RLS) in the database ensures that no external queries can access the ledger, keeping the data exclusively between the two nodes.
+
+2. Core Feature Blueprint
+Cash Inflow (The Source)
+Monthly Ledger: A clean input module to log total incoming funds for the specified month.
+
+Source Tagging: Options to label the inflow (e.g., Salary, Project Invoices, Dividends) so the CA can accurately categorize revenue streams.
+
+Cash Outflow (Dynamic Categorization)
+Instead of rigid, pre-defined boxes, the outflow system uses a customizable tree structure, giving you total control over how your money is organized.
+
+Primary Nodes:
+
+Investments
+
+Emergency Fund
+
+Savings
+
+Expenses
+
+Nested Sub-Categories: Under "Expenses" (or any other primary node), you can dynamically add sub-tags (e.g., Expenses > Subscriptions, or Expenses > Commute). This separation is crucial for your CA to filter out tax-deductible expenditures from personal lifestyle costs.
+
+The Goal Engine & Red Alert System
+Forward-Looking Targets: At the end of a cycle, a dedicated panel allows you to lock in custom budget limits for the next month across your chosen categories.
+
+Visual Alerts: As the month progresses, the app checks real-time outflows against these targets. If a category's outflow breaches the goal, the system triggers a Red Alert.
+
+UI Integration: Against the dark Navy Blue and Black theme, these alerts will appear as glowing red borders or striking red typography around the breached category, instantly demanding attention.
