@@ -8,3 +8,6 @@ Start here. Notes in this vault:
 - [[Security Checklist]]
 - [[CA Auditor Requirements]]
 - [[Build Phases]]
+- [[Phase 0 Git Setup]]
+- [[Phase 1 Data Model]]
+- [[Phase 1 Security Test Plan]]

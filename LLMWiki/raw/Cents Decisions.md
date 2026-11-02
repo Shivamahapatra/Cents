@@ -6,10 +6,12 @@ Settled:
 - Investments can be added later as an option
 - Stack: Next.js, Supabase, Vercel
 - Strictly private: two users only
+- Khanak cannot create categories (assumed)
 
 Parked:
 - Per-bucket goal logic (limit vs minimum target)
+- Savings-leaves-account question deferred to Phase 3 (affects [[Balance Floor]])
 
 Open:
-- Can Khanak add categories? (see [[CA Auditor Requirements]])
-- Does Savings money leave the main account? (affects [[Balance Floor]])
+- Opening balance value to start from
+- What columns Khanak wants in her Excel export (see [[CA Auditor Requirements]])

@@ -12,19 +12,22 @@ Private expense tracker shared only between Sneha (admin) and Khanak (auditor, p
 - Income is logged as individual entries (date, amount, source), not a monthly total
 - Default buckets: Emergency Fund, Savings, Expenses; sub-buckets allowed under any bucket
 - Investments is not a default; it can be added later as an option
+- Khanak cannot create categories (assumed)
+- Savings-leaves-account question deferred to Phase 3
 - Per-bucket goal logic (max vs min): parked for later
-- Stack: Next.js, Supabase (Postgres, Auth, Storage), Vercel
+- Stack: Next.js (App Router), Supabase (Postgres, Auth, Storage), Vercel
+- All monetary values stored as bigint paise (1 INR = 100 paise)
 - Main goal feature: a balance floor. Alert when the account balance drops below ₹15,000 (configurable setting), with an amber warning above it
-- Strictly two users, private, no public sign-ups
+- Strictly two users, private, no public sign-ups, mandatory TOTP MFA (aal2)
+- Zero hard delete policies across all tables (strict soft delete via deleted_at)
 
 ## Open questions
-- Can Khanak create categories, or only Sneha? (Plans say read-only. Creating categories would need one extra permission on the categories table.)
-- Does money moved to Savings/Emergency Fund leave the main account (reduce the balance), or stay in it?
+- Does money moved to Savings/Emergency Fund leave the main account (reduce the balance), or stay in it? (deferred to Phase 3)
 - Opening balance value to start from
 - What columns Khanak wants in her Excel export
 
 ## Status
-Planning complete enough to start Phase 1. No code written yet.
+Phase 1A complete (2026-11-02). Application foundation, auth shell, MFA flow, security headers, database migrations (SQL files), data model, and security test plan complete. Test build (`npm run build`), lint, and typecheck all passed with zero errors. Ready for Phase 1B.
 
 ## Build phases
 See [[Build Phases]] in /LLMWiki/raw.

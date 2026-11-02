@@ -14,6 +14,7 @@ node_modules/
 out/
 dist/
 *.log
+*.tsbuildinfo
 
 # Exports and uploads (may contain real financial data)
 exports/
