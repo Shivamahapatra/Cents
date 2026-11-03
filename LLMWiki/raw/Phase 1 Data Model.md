@@ -129,3 +129,15 @@ Immutable audit log automatically populated by PostgreSQL triggers on every inse
 - **categories**: unique index on (coalesce(parent_id, zero-uuid), lower(name)) where deleted_at is null.
 - **ca_notes**: trigger stops the owner rewriting the auditor's ody or uthor_id; status changes and replies remain allowed.
 
+
+
+---
+
+### Phase 1A-harden (00003_hardening.sql)
+
+Run after 00001 and 00002, once only. Written and tested outside this project; see [[Security Checklist]].
+
+- **`ca_notes`**: nobody can change `author_id`, `transaction_id`, `income_id`, `parent_note_id` or `created_at`. The owner can change **only the status** of the auditor's notes: no text edits, no soft-delete or hiding (`body`, `deleted_at`, `deleted_by` are locked). Replaces the version of `guard_ca_notes_text()` in 00001.
+- **Write-once fields**: `created_at` and `created_by` cannot be changed on `categories`, `income`, `transactions`, `goals` and `attachments` (`guard_created_fields()` trigger).
+- **Privileges**: `DELETE` and `TRUNCATE` are revoked from the app roles on every public table (RLS does not cover TRUNCATE). `anon` has all privileges revoked. `INSERT`/`UPDATE` on `change_log` and `allowed_users` are revoked from `authenticated`. Default privileges are set the same way for tables created in later phases.
+- **New check constraints**: `income_tds_not_more_than_amount` (`tds_paise <= amount_paise`) and `settings_floor_and_buffer_not_negative` (floor and buffer >= 0).

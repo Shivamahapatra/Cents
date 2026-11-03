@@ -119,3 +119,41 @@ rollback;
 ```
 
 Also: as an aal2 admin, `insert`/`update` on `allowed_users` must fail (no such policies). See [[Security Checklist]] and [[Phase 1 Data Model]].
+
+
+---
+
+### Test Suite L-N: Hardening (00003) SQL editor scripts
+
+Same style as h-k: everything runs inside `BEGIN ... ROLLBACK` so nothing is saved. Replace every `<PLACEHOLDER>` yourself. See [[Phase 1 Data Model]] and [[Security Checklist]].
+
+**(l) Owner cannot soft-delete or edit the auditor's note** - expected: exception on both
+```sql
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"<ADMIN_UUID>","email":"<ADMIN_EMAIL>","aal":"aal2"}';
+update public.ca_notes set deleted_at = now(), deleted_by = '<ADMIN_UUID>' where id = '<AUDITOR_NOTE_UUID>';  -- expect error
+update public.ca_notes set body = 'rewritten' where id = '<AUDITOR_NOTE_UUID>';                                -- expect error
+update public.ca_notes set status = 'resolved' where id = '<AUDITOR_NOTE_UUID>';                              -- expect success (status only)
+rollback;
+```
+
+**(m) Re-dating a note or transaction fails** - expected: exception on each
+```sql
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"<ADMIN_UUID>","email":"<ADMIN_EMAIL>","aal":"aal2"}';
+update public.transactions set created_at = now() - interval '30 days' where id = '<TRANSACTION_UUID>';  -- expect error
+update public.ca_notes set created_at = now() - interval '30 days' where id = '<NOTE_UUID>';             -- expect error
+rollback;
+```
+
+**(n) Hard DELETE or TRUNCATE is refused** - expected: "permission denied"
+```sql
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"<USER_UUID>","email":"<EMAIL>","aal":"aal2"}';
+delete from public.transactions where id = '<TRANSACTION_UUID>';  -- expect: permission denied for table transactions
+truncate public.transactions;                                      -- expect: permission denied for table transactions
+rollback;
+```

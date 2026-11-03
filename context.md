@@ -37,3 +37,8 @@ See [[Build Phases]] in /LLMWiki/raw.
 - Both files were hardened in place (no 00003): DB-level MFA in app_role(), one admin + one auditor, email-change guard, generic audit log (also on settings), updated_at triggers, category uniqueness, goals month check, ca_notes text guard, allowed_users SELECT-only.
 - Middleware and login flow already use Supabase AAL, not app_role(), so aal1 users still reach MFA enroll/verify. No code change needed.
 - Tests h-k added to [[Phase 1 Security Test Plan]].
+
+## Phase 1A-harden (2026-11-03)
+- 00003_hardening.sql was added by Sneha (written and tested outside this project, not edited by the agent). It sorts after 00002. Run once, after 00001 and 00002.
+- It locks the auditor's notes (owner: status only), makes created_at/created_by write-once, revokes DELETE/TRUNCATE from app roles, and adds income TDS and settings checks.
+- Tests l-n added to [[Phase 1 Security Test Plan]]. .serena/ is now in .gitignore.
