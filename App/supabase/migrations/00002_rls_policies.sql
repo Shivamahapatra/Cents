@@ -21,24 +21,12 @@ alter table public.change_log enable row level security;
 -- ============================================================================
 -- 1. allowed_users policies
 -- ============================================================================
+-- SELECT only. The allowlist is managed only in the Supabase SQL editor, never from the app.
 create policy "allowed_users_select"
     on public.allowed_users
     for select
     to authenticated
     using (public.app_role() in ('admin', 'auditor'));
-
-create policy "allowed_users_admin_insert"
-    on public.allowed_users
-    for insert
-    to authenticated
-    with check (public.app_role() = 'admin');
-
-create policy "allowed_users_admin_update"
-    on public.allowed_users
-    for update
-    to authenticated
-    using (public.app_role() = 'admin')
-    with check (public.app_role() = 'admin');
 
 -- ============================================================================
 -- 2. categories policies
@@ -226,3 +214,4 @@ create policy "change_log_select"
     for select
     to authenticated
     using (public.app_role() in ('admin', 'auditor'));
+

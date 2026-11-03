@@ -76,3 +76,46 @@ Reference guidelines: [[Security Checklist]], [[Build Phases]], [[CA Auditor Req
   3. Confirm middleware redirects to `/mfa/verify` (or `/mfa/enroll` if not enrolled).
   4. Provide valid 6-digit TOTP code; verify assurance level upgrades to `aal2` and dashboard opens.
 - **Expected Result**: App shell is blocked until AAL2 is verified.
+
+
+
+---
+
+### Test Suite H-K: Database hardening (SQL editor scripts)
+
+Run each script in the Supabase SQL editor. Everything runs inside `BEGIN ... ROLLBACK`, so nothing is saved. Replace every `<PLACEHOLDER>` yourself; these are values only you have.
+
+**(h) Password-only (aal1) session reads nothing** - expected: 0 rows
+```sql
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"<USER_UUID>","email":"<EMAIL>","aal":"aal1"}';
+select count(*) from public.categories;       -- expect 0
+select public.app_role();                     -- expect null
+rollback;
+```
+
+**(i) Owner cannot edit the auditor's note text** - expected: exception
+```sql
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"<ADMIN_UUID>","email":"<ADMIN_EMAIL>","aal":"aal2"}';
+update public.ca_notes set body = 'rewritten' where id = '<AUDITOR_NOTE_UUID>';  -- expect error
+rollback;
+```
+
+**(j) Email change is rejected** - expected: exception
+```sql
+begin;
+update auth.users set email = '<NEW_EMAIL>' where id = '<USER_UUID>';  -- expect error
+rollback;
+```
+
+**(k) A second admin cannot be added** - expected: unique violation
+```sql
+begin;
+insert into public.allowed_users (email, role) values ('<ANY_EMAIL>', 'admin');  -- expect error
+rollback;
+```
+
+Also: as an aal2 admin, `insert`/`update` on `allowed_users` must fail (no such policies). See [[Security Checklist]] and [[Phase 1 Data Model]].

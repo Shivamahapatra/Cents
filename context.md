@@ -31,3 +31,9 @@ Phase 1A complete (2026-11-02). Application foundation, auth shell, MFA flow, se
 
 ## Build phases
 See [[Build Phases]] in /LLMWiki/raw.
+
+## Phase 1A-fix (2026-11-03)
+- The first versions of 00001_initial_schema.sql and 00002_rls_policies.sql were run by mistake on an empty Supabase database (no users, no data). Sneha will wipe those objects with a teardown script before running the fixed versions.
+- Both files were hardened in place (no 00003): DB-level MFA in app_role(), one admin + one auditor, email-change guard, generic audit log (also on settings), updated_at triggers, category uniqueness, goals month check, ca_notes text guard, allowed_users SELECT-only.
+- Middleware and login flow already use Supabase AAL, not app_role(), so aal1 users still reach MFA enroll/verify. No code change needed.
+- Tests h-k added to [[Phase 1 Security Test Plan]].
