@@ -1,0 +1,65 @@
+import { EntryList } from "@/components/EntryList";
+import { MonthNav } from "@/components/MonthNav";
+import { currentMonthIST, isValidMonth, monthBounds, monthLabel } from "@/lib/dates";
+import { formatRupees } from "@/lib/money";
+import { getSession } from "@/lib/session";
+import { INCOME_COLUMNS, type IncomeRow } from "@/lib/types";
+
+export default async function IncomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ month?: string; deleted?: string }>;
+}) {
+  const params = await searchParams;
+  const month = params.month && isValidMonth(params.month) ? params.month : currentMonthIST();
+  const session = await getSession();
+  if (!session) return null; // layout redirects logged-out visitors
+  const isAdmin = session.role === "admin";
+  const showDeleted = isAdmin && params.deleted === "1";
+  const { start, end } = monthBounds(month);
+
+  let query = session.supabase
+    .from("income")
+    .select(INCOME_COLUMNS)
+    .gte("entry_date", start)
+    .lt("entry_date", end)
+    .order("entry_date", { ascending: false })
+    .order("created_at", { ascending: false });
+  if (!showDeleted) query = query.is("deleted_at", null);
+
+  const { data, error } = await query;
+  const rows = (data ?? []) as unknown as IncomeRow[];
+  const live = rows.filter((r) => r.deleted_at === null);
+  const total = live.reduce((sum, r) => sum + r.amount_paise, 0);
+  const tds = live.reduce((sum, r) => sum + r.tds_paise, 0);
+
+  return (
+    <section aria-labelledby="income-heading">
+      <h1 id="income-heading" className="mb-4 text-xl font-bold">Income</h1>
+      <MonthNav basePath="/income" month={month} showDeleted={showDeleted} canToggleDeleted={isAdmin} />
+
+      {error && (
+        <p role="alert" className="mb-4 rounded-lg border border-alert-red/60 bg-red-950/40 px-3 py-2 text-sm text-red-200">
+          <span aria-hidden="true">⚠ </span>Could not load income. Please refresh.
+        </p>
+      )}
+
+      {live.length > 0 && (
+        <p className="mb-4 text-sm text-foreground-muted">
+          Total this month: <span className="font-semibold text-foreground">{formatRupees(total)}</span>
+          {tds > 0 && <> · TDS {formatRupees(tds)}</>}
+        </p>
+      )}
+
+      {rows.length === 0 && !error ? (
+        <div className="rounded-xl border border-surface-border bg-surface p-8 text-center text-sm text-foreground-muted">
+          No income logged for {monthLabel(month)}.
+          {isAdmin && " Use the + button to add one."}
+        </div>
+      ) : (
+        <EntryList kind="income" rows={rows} />
+      )}
+    </section>
+  );
+}
+

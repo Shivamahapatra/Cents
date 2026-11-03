@@ -1,4 +1,4 @@
-﻿# Phase 1 Data Model
+# Phase 1 Data Model
 
 Comprehensive schema definition for Cents database migrations. All monetary figures are stored as 64-bit integers (`bigint`) in paise (1 INR = 100 paise) to prevent floating-point calculation errors.
 
@@ -27,7 +27,7 @@ Strict whitelist controlling access to Cents.
 - `email`: `text unique not null` (enforced lowercase)
 - `role`: `text not null check (role in ('admin', 'auditor'))`
 - `created_at`: `timestamptz not null default now()`
-- Unique index llowed_users_one_per_role on ole: exactly one admin and one auditor.
+- Unique index `allowed_users_one_per_role` on `role`: exactly one admin and one auditor.
 - RLS: SELECT only. The allowlist is managed only in the Supabase SQL editor, never from the app.
 
 ### 2. `categories`
@@ -117,19 +117,16 @@ Immutable audit log automatically populated by PostgreSQL triggers on every inse
 - `actor_id`: `uuid references auth.users(id)`
 - `at`: `timestamptz not null default now()`
 
-
 ---
 
 ### Phase 1A-fix hardening
 
-- **pp_role()** returns null unless the JWT has al = 'aal2', so the database itself requires MFA (security definer, fixed search_path). Middleware does not depend on it.
-- **Email guard**: BEFORE UPDATE OF email trigger on uth.users raises if the email changes.
-- **log_ledger_change()** is generic (uses 	o_jsonb(NEW/OLD)); actor prefers uth.uid(). Also attached to settings.
-- **set_updated_at()** BEFORE UPDATE trigger on every table with updated_at.
-- **categories**: unique index on (coalesce(parent_id, zero-uuid), lower(name)) where deleted_at is null.
-- **ca_notes**: trigger stops the owner rewriting the auditor's ody or uthor_id; status changes and replies remain allowed.
-
-
+- **`app_role()`** returns null unless the JWT has `aal = 'aal2'`, so the database itself requires MFA (security definer, fixed search_path). Middleware does not depend on it.
+- **Email guard**: BEFORE UPDATE OF email trigger on `auth.users` raises if the email changes.
+- **`log_ledger_change()`** is generic (uses `to_jsonb(NEW/OLD)`); actor prefers `auth.uid()`. Also attached to settings.
+- **`set_updated_at()`** BEFORE UPDATE trigger on every table with updated_at.
+- **`categories`**: unique index on (coalesce(parent_id, zero-uuid), lower(name)) where deleted_at is null.
+- **`ca_notes`**: trigger stops the owner rewriting the auditor's body or author_id; status changes and replies remain allowed.
 
 ---
 

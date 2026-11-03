@@ -11,3 +11,5 @@ Start here. Notes in this vault:
 - [[Phase 0 Git Setup]]
 - [[Phase 1 Data Model]]
 - [[Phase 1 Security Test Plan]]
+- [[Phase 2 Notes]]
+- [[Phase 2 Manual Test Plan]]

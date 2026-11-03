@@ -1,0 +1,67 @@
+import { EntryList } from "@/components/EntryList";
+import { MonthNav } from "@/components/MonthNav";
+import { currentMonthIST, isValidMonth, monthBounds, monthLabel } from "@/lib/dates";
+import { formatRupees } from "@/lib/money";
+import { getSession } from "@/lib/session";
+import { CATEGORY_COLUMNS, TRANSACTION_COLUMNS, type CategoryRow, type TransactionRow } from "@/lib/types";
+
+export default async function TransactionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ month?: string; deleted?: string }>;
+}) {
+  const params = await searchParams;
+  const month = params.month && isValidMonth(params.month) ? params.month : currentMonthIST();
+  const session = await getSession();
+  if (!session) return null; // layout redirects logged-out visitors
+  const isAdmin = session.role === "admin";
+  const showDeleted = isAdmin && params.deleted === "1";
+  const { start, end } = monthBounds(month);
+
+  let query = session.supabase
+    .from("transactions")
+    .select(TRANSACTION_COLUMNS)
+    .gte("entry_date", start)
+    .lt("entry_date", end)
+    .order("entry_date", { ascending: false })
+    .order("created_at", { ascending: false });
+  if (!showDeleted) query = query.is("deleted_at", null);
+
+  const [{ data, error }, { data: cats }] = await Promise.all([
+    query,
+    // All categories, including archived, so old entries keep their category name.
+    session.supabase.from("categories").select(CATEGORY_COLUMNS),
+  ]);
+  const rows = (data ?? []) as unknown as TransactionRow[];
+  const live = rows.filter((r) => r.deleted_at === null);
+  const total = live.reduce((sum, r) => sum + r.amount_paise, 0);
+
+  return (
+    <section aria-labelledby="spend-heading">
+      <h1 id="spend-heading" className="mb-4 text-xl font-bold">Spending</h1>
+      <MonthNav basePath="/transactions" month={month} showDeleted={showDeleted} canToggleDeleted={isAdmin} />
+
+      {error && (
+        <p role="alert" className="mb-4 rounded-lg border border-alert-red/60 bg-red-950/40 px-3 py-2 text-sm text-red-200">
+          <span aria-hidden="true">⚠ </span>Could not load spending. Please refresh.
+        </p>
+      )}
+
+      {live.length > 0 && (
+        <p className="mb-4 text-sm text-foreground-muted">
+          Total this month: <span className="font-semibold text-foreground">{formatRupees(total)}</span>
+        </p>
+      )}
+
+      {rows.length === 0 && !error ? (
+        <div className="rounded-xl border border-surface-border bg-surface p-8 text-center text-sm text-foreground-muted">
+          No spending logged for {monthLabel(month)}.
+          {isAdmin && " Use the + button to add one."}
+        </div>
+      ) : (
+        <EntryList kind="spend" rows={rows} categories={(cats ?? []) as CategoryRow[]} />
+      )}
+    </section>
+  );
+}
+
