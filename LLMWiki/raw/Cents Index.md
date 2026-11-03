@@ -13,3 +13,4 @@ Start here. Notes in this vault:
 - [[Phase 1 Security Test Plan]]
 - [[Phase 2 Notes]]
 - [[Phase 2 Manual Test Plan]]
+- [[Dependency Security Notes]]

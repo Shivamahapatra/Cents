@@ -6,7 +6,6 @@ export type Validated<T> = { ok: true; value: T } | { ok: false; error: string }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Strips control characters (keeps normal text, including tabs/newlines collapsed to spaces).
-// eslint-disable-next-line no-control-regex
 const CONTROL_RE = /[\u0000-\u001f\u007f]+/g;
 
 export function isUuid(value: unknown): value is string {

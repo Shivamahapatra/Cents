@@ -15,7 +15,7 @@ Private expense tracker shared only between Sneha (admin) and Khanak (auditor, p
 - Khanak cannot create categories (assumed and enforced)
 - Savings-leaves-account question deferred to Phase 3
 - Per-bucket goal logic (max vs min): parked for later
-- Stack: Next.js (App Router), Supabase (Postgres, Auth, Storage), Vercel
+- Stack: Next.js 16 (App Router), React 19, Supabase (Postgres, Auth, Storage), Vercel
 - All monetary values stored as bigint paise (1 INR = 100 paise)
 - Main goal feature: a balance floor. Alert when the account balance drops below ₹15,000 (configurable setting), with an amber warning above it
 - Strictly two users, private, no public sign-ups, mandatory TOTP MFA (aal2)
@@ -27,7 +27,7 @@ Private expense tracker shared only between Sneha (admin) and Khanak (auditor, p
 - What columns Khanak wants in her Excel export
 
 ## Status
-Phase 2 complete (2026-11-03). Logging income and spending, category tree with up to 3 nesting levels, mobile-first quick add drawer (+), optimistic concurrency control, audit history panel, 10s undo for soft-deletes/adds, server-side validation, and role-aware UI implemented. Unit tests (vitest), typecheck, lint, and build all passing.
+Phase 2.1 complete (2026-11-03). Security upgrade from Next.js 15.1.11 to Next.js 16.4.4 Active LTS and React 19.3.1. Transitive CVEs in postcss and sharp remediated via overrides; @supabase/supabase-js upgraded to 2.118.0. Zero production vulnerabilities remain. Middleware migrated to proxy.ts per Next 16 convention. Redirect gate (/login) and security headers verified via local curl smoke test. Unit tests (vitest), typecheck, lint, and build all pass.
 
 ## Build phases
 See [[Build Phases]] in /LLMWiki/raw.
@@ -52,3 +52,12 @@ See [[Build Phases]] in /LLMWiki/raw.
 - Optimistic concurrency control via `updated_at` check and read-only history disclosure from `change_log`.
 - Role-aware rendering: Auditor has strictly read-only views with no mutating controls.
 - Documentation created: [[Phase 2 Notes]] and [[Phase 2 Manual Test Plan]].
+
+## Phase 2.1 (2026-11-03)
+- Next.js upgraded from 15.1.11 to 16.4.4 (Active LTS) with React 19.3.1.
+- Middleware migrated to `proxy.ts` (exporting `async function proxy`) matching Next.js 16 specification.
+- Linting migrated to ESLint flat config (`eslint.config.mjs`) using ESLint 9.22.0.
+- Transitive CVEs in postcss and sharp resolved via exact versions and package overrides.
+- Production vulnerabilities: 0 (`npm audit --omit=dev`).
+- Local verification with curl confirmed 307 redirects to `/login` for unauthenticated visitors on `/`, `/income`, `/transactions`, `/categories`, and 200 OK with full CSP/security headers on `/login`.
+- Documentation created: [[Dependency Security Notes]].
