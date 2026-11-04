@@ -14,3 +14,6 @@ Start here. Notes in this vault:
 - [[Phase 2 Notes]]
 - [[Phase 2 Manual Test Plan]]
 - [[Dependency Security Notes]]
+- [[Money Model]]
+- [[Phase 3 Notes]]
+- [[Phase 3 Manual Test Plan]]

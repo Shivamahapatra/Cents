@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_PAISE, formatRupees, parseRupees } from "@/lib/money";
+import { MAX_PAISE, formatRupees, parseRupees, parseRupeesAllowZero } from "@/lib/money";
 
 describe("parseRupees", () => {
   const ok: [string, number][] = [
@@ -27,6 +27,22 @@ describe("parseRupees", () => {
   it("does not suffer floating point drift", () => {
     expect(parseRupees("0.29")).toEqual({ ok: true, paise: 29 });
     expect(parseRupees("1.15")).toEqual({ ok: true, paise: 115 });
+  });
+});
+
+describe("parseRupeesAllowZero", () => {
+  const zeros: string[] = ["0", "0.0", "0.00", "₹0", "₹ 0.00", "  0  "];
+  it.each(zeros)("accepts zero %j", (input) => {
+    expect(parseRupeesAllowZero(input)).toEqual({ ok: true, paise: 0 });
+  });
+
+  it("accepts positive values just like parseRupees", () => {
+    expect(parseRupeesAllowZero("500")).toEqual({ ok: true, paise: 50000 });
+  });
+
+  const bad = ["", "   ", "-0.01", "-5", "abc", "1.234", "₹"];
+  it.each(bad)("rejects invalid input %j", (input) => {
+    expect(parseRupeesAllowZero(input).ok).toBe(false);
   });
 });
 

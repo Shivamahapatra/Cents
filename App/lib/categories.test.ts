@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildTree, canAddChild, categoryPath, depthOf, isDefaultBucket, pickerOptions } from "@/lib/categories";
+import { buildTree, canAddChild, categoryPath, depthOf, isCalculatedCategory, isDefaultBucket, pickerOptions } from "@/lib/categories";
 import type { CategoryRow } from "@/lib/types";
 
 // Literal structural inputs for pure-function tests (not ledger data).
@@ -45,9 +45,21 @@ describe("category tree", () => {
     expect(categoryPath("zzz", byId)).toBe("Unknown category");
   });
 
-  it("offers only active categories in pickers, in tree order", () => {
+  it("excludes calculated categories from spend pickers by default", () => {
     const labels = pickerOptions(cats).map((o) => o.label);
+    expect(labels).toEqual(["Alpha", "Alpha › Beta", "Alpha › Beta › Gamma", "Alpha › Beta › Gamma › Delta"]);
+  });
+
+  it("includes calculated categories when explicitly requested", () => {
+    const labels = pickerOptions(cats, { includeCalculated: true }).map((o) => o.label);
     expect(labels).toEqual(["Echo", "Alpha", "Alpha › Beta", "Alpha › Beta › Gamma", "Alpha › Beta › Gamma › Delta"]);
+  });
+
+  it("identifies calculated categories", () => {
+    expect(isCalculatedCategory({ kind: "savings" })).toBe(true);
+    expect(isCalculatedCategory({ kind: "emergency_fund" })).toBe(true);
+    expect(isCalculatedCategory({ kind: "expenses" })).toBe(false);
+    expect(isCalculatedCategory({ kind: "custom" })).toBe(false);
   });
 
   it("recognises the default top-level buckets only", () => {

@@ -62,10 +62,15 @@ export function EntryList(props: Props) {
             </div>
 
             <div className="mt-1 space-y-0.5 text-sm text-foreground-muted">
+              {inc && (
+                <p className="text-xs font-medium text-foreground">
+                  Received: <span className="text-emerald-400">{formatRupees(inc.amount_paise - inc.tds_paise)}</span>
+                  {inc.tds_paise > 0 && <span> (TDS {formatRupees(inc.tds_paise)})</span>}
+                </p>
+              )}
               {inc && (inc.client || inc.invoice_number) && (
                 <p>{[inc.client, inc.invoice_number && `Invoice ${inc.invoice_number}`].filter(Boolean).join(" · ")}</p>
               )}
-              {inc && inc.tds_paise > 0 && <p>TDS {formatRupees(inc.tds_paise)}</p>}
               {tx && (
                 <p>
                   Tax: {tx.tax_flag.charAt(0).toUpperCase() + tx.tax_flag.slice(1)}
@@ -74,6 +79,12 @@ export function EntryList(props: Props) {
               )}
               {row.note && <p className="break-words">{row.note}</p>}
             </div>
+
+            {tx && tx.from_emergency && (
+              <p className="mt-2 inline-block rounded-md border border-amber-500/50 bg-amber-950/40 px-2 py-0.5 text-xs font-semibold text-amber-200">
+                <span aria-hidden="true">🚨 </span>Emergency fund
+              </p>
+            )}
 
             {deleted && (
               <p className="mt-2 inline-block rounded-md border border-alert-amber/60 bg-amber-950/40 px-2 py-1 text-xs font-semibold text-amber-200">

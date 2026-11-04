@@ -12,12 +12,24 @@ export type ParseResult =
  * Rejects empty, negative, zero, more than 2 decimals, non-numeric and scientific notation.
  */
 export function parseRupees(input: string): ParseResult {
+  return parseRupeesInternal(input, false);
+}
+
+/**
+ * Parses user text like parseRupees, but accepts zero (0, 0.00, ₹0) as 0 paise.
+ * Used for balances, buffers and floors that can be ₹0.
+ */
+export function parseRupeesAllowZero(input: string): ParseResult {
+  return parseRupeesInternal(input, true);
+}
+
+function parseRupeesInternal(input: string, allowZero: boolean): ParseResult {
   if (typeof input !== "string") return { ok: false, error: "Enter an amount." };
 
   let s = input.trim();
   if (s.startsWith("₹")) s = s.slice(1).trim();
   if (s === "") return { ok: false, error: "Enter an amount." };
-  if (s.startsWith("-")) return { ok: false, error: "Amount must be more than zero." };
+  if (s.startsWith("-")) return { ok: false, error: "Amount cannot be negative." };
   if (/\s/.test(s)) return { ok: false, error: "Amount has spaces in the middle. Use digits only, like 1,234.50." };
 
   const parts = s.split(".");
@@ -37,7 +49,7 @@ export function parseRupees(input: string): ParseResult {
   const frac = BigInt(fracRaw.padEnd(2, "0") || "0");
   const total = rupees * BigInt(100) + frac;
 
-  if (total === BigInt(0)) return { ok: false, error: "Amount must be more than zero." };
+  if (total === BigInt(0) && !allowZero) return { ok: false, error: "Amount must be more than zero." };
   if (total > BigInt(MAX_PAISE)) return { ok: false, error: "Amount is too large (maximum ₹10,00,00,000)." };
   return { ok: true, paise: Number(total) };
 }
@@ -66,4 +78,3 @@ export function formatRupees(paise: number | bigint): string {
   const frac = rem === 0 ? "" : `.${rem.toString().padStart(2, "0")}`;
   return `${negative ? "-" : ""}₹${groupIndian(rupees)}${frac}`;
 }
-

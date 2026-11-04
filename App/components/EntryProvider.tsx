@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { createIncome, createTransaction, getEntry, setEntryDeleted, updateIncome, updateTransaction } from "@/app/actions/entries";
+import { createIncome, createTransaction, getEmergencyFundStatus, getEntry, setEntryDeleted, updateIncome, updateTransaction } from "@/app/actions/entries";
 import { categoryPath, pickerOptions } from "@/lib/categories";
 import { todayIST } from "@/lib/dates";
 import { formatRupees, parseRupees } from "@/lib/money";
@@ -9,7 +9,7 @@ import type { ActionResult } from "@/lib/session";
 import { LIMITS, type CategoryRow, type IncomeRow, type TaxFlag, type TransactionRow } from "@/lib/types";
 
 export type SheetState =
-  | { mode: "create"; kind: "income" | "spend" }
+  | { mode: "create"; kind: "income" | "spend"; fromEmergency?: boolean }
   | { mode: "edit"; kind: "income"; row: IncomeRow }
   | { mode: "edit"; kind: "spend"; row: TransactionRow };
 
@@ -20,7 +20,7 @@ interface Notice {
 
 interface EntryUi {
   canEdit: boolean;
-  openCreate: (kind?: "income" | "spend") => void;
+  openCreate: (kind?: "income" | "spend", opts?: { fromEmergency?: boolean }) => void;
   openEdit: (state: Extract<SheetState, { mode: "edit" }>) => void;
   notify: (message: string, undo?: () => Promise<ActionResult>) => void;
 }
@@ -66,7 +66,8 @@ export function EntryProvider({
   const ui = useMemo<EntryUi>(
     () => ({
       canEdit,
-      openCreate: (kind = "spend") => canEdit && setSheet({ mode: "create", kind }),
+      openCreate: (kind = "spend", opts) =>
+        canEdit && setSheet({ mode: "create", kind, fromEmergency: opts?.fromEmergency }),
       openEdit: (state) => canEdit && setSheet(state),
       notify,
     }),
@@ -179,6 +180,26 @@ function EntrySheet({
   const [note, setNote] = useState((inc ?? tx)?.note ?? "");
   const [method, setMethod] = useState(tx?.payment_method ?? "");
   const [taxFlag, setTaxFlag] = useState<TaxFlag>(tx?.tax_flag ?? "unsure");
+  const [fromEmergency, setFromEmergency] = useState(
+    state.mode === "edit"
+      ? Boolean(state.kind === "spend" && state.row.from_emergency)
+      : Boolean(state.mode === "create" && state.fromEmergency),
+  );
+  const [reserveInfo, setReserveInfo] = useState<{ targetPaise: number; remainingPaise: number } | null>(null);
+
+  useEffect(() => {
+    if (kind === "spend" && fromEmergency && date) {
+      let cancelled = false;
+      getEmergencyFundStatus(date).then((res) => {
+        if (!cancelled && res.ok) {
+          setReserveInfo({ targetPaise: res.targetPaise, remainingPaise: res.remainingPaise });
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+  }, [kind, fromEmergency, date]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -213,6 +234,7 @@ function EntrySheet({
       setCategoryId(res.transaction.category_id);
       setMethod(res.transaction.payment_method ?? "");
       setTaxFlag(res.transaction.tax_flag);
+      setFromEmergency(Boolean(res.transaction.from_emergency));
     }
     setConflict(false);
     setError("Loaded the latest version. Check the values and save again.");
@@ -240,7 +262,15 @@ function EntrySheet({
         const input = { entry_date: date, amount, source, client, invoice_number: invoice, tds, note };
         res = inc ? await updateIncome(inc.id, loadedUpdatedAt, input) : await createIncome(input);
       } else {
-        const input = { entry_date: date, amount, category_id: categoryId, note, payment_method: method, tax_flag: taxFlag };
+        const input = {
+          entry_date: date,
+          amount,
+          category_id: categoryId,
+          note,
+          payment_method: method,
+          tax_flag: taxFlag,
+          from_emergency: fromEmergency,
+        };
         res = tx ? await updateTransaction(tx.id, loadedUpdatedAt, input) : await createTransaction(input);
       }
 
@@ -296,20 +326,51 @@ function EntrySheet({
 
         <div className="space-y-4">
           <div>
-            <label htmlFor="amount" className={labelClass}>Amount (₹)</label>
+            <label htmlFor="amount" className={labelClass}>
+              {kind === "income" ? "Amount (gross, ₹)" : "Amount (₹)"}
+            </label>
             <input id="amount" inputMode="decimal" autoComplete="off" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" className={`${inputClass} text-xl`} />
+            {kind === "income" && (
+              <p className="mt-1 text-xs text-foreground-muted">Your balance counts amount minus TDS withheld.</p>
+            )}
           </div>
 
           {kind === "spend" ? (
-            <div>
-              <label htmlFor="category" className={labelClass}>Category</label>
-              <select id="category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={inputClass}>
-                <option value="">Choose a category…</option>
-                {options.map((o) => (
-                  <option key={o.id} value={o.id}>{o.label}</option>
-                ))}
-              </select>
-            </div>
+            <>
+              <div>
+                <label htmlFor="category" className={labelClass}>Category</label>
+                <select id="category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={inputClass}>
+                  <option value="">Choose a category…</option>
+                  {options.map((o) => (
+                    <option key={o.id} value={o.id}>{o.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="rounded-lg border border-surface-border bg-surface-raised/40 p-3">
+                <label className="flex cursor-pointer items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={fromEmergency}
+                    onChange={(e) => setFromEmergency(e.target.checked)}
+                    className="h-4 w-4 rounded border-surface-border text-accent focus:ring-accent"
+                  />
+                  <span className="text-sm font-medium text-foreground">Paid from emergency fund</span>
+                </label>
+                {fromEmergency && (
+                  <div className="mt-2 space-y-1 text-xs">
+                    <p className="text-foreground-muted">
+                      Emergency spending does not reduce your usable budget. Refills automatically at month end.
+                    </p>
+                    {reserveInfo && (
+                      <p className="font-semibold text-blue-300">
+                        Remaining reserve this month: {formatRupees(reserveInfo.remainingPaise)} of {formatRupees(reserveInfo.targetPaise)}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </>
           ) : (
             <div>
               <label htmlFor="source" className={labelClass}>Source</label>
@@ -337,8 +398,9 @@ function EntrySheet({
                     <input id="invoice" maxLength={LIMITS.invoice} value={invoice} onChange={(e) => setInvoice(e.target.value)} className={inputClass} />
                   </div>
                   <div>
-                    <label htmlFor="tds" className={labelClass}>TDS (₹)</label>
+                    <label htmlFor="tds" className={labelClass}>TDS withheld by client (₹)</label>
                     <input id="tds" inputMode="decimal" value={tds} onChange={(e) => setTds(e.target.value)} placeholder="0" className={inputClass} />
+                    <p className="mt-1 text-xs text-foreground-muted">Tax deducted at source by client.</p>
                   </div>
                 </>
               ) : (

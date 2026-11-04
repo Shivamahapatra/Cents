@@ -34,15 +34,51 @@ export interface TransactionRow {
   note: string | null;
   payment_method: string | null;
   tax_flag: TaxFlag;
+  from_emergency: boolean;
   updated_at: string;
   deleted_at: string | null;
+}
+
+export interface SettingsRow {
+  id: number;
+  opening_balance_paise: number;
+  balance_floor_paise: number;
+  warning_buffer_paise: number;
+  emergency_target_paise: number;
+  floor_basis: "total" | "usable";
+  tracking_start_month: string | null;
+  updated_at: string;
+  updated_by: string | null;
+}
+
+export interface BalanceSummaryRow {
+  month_start: string;
+  tracking_start: string;
+  month_closed: boolean;
+  total_paise: number;
+  reserve_paise: number;
+  usable_paise: number;
+  month_income_paise: number;
+  month_spend_paise: number;
+  month_emergency_paise: number;
+  reserve_funding_paise: number;
+  projected_savings_paise: number;
+  refill_due_paise: number;
+  savings_after_refill_paise: number;
+  floor_paise: number;
+  floor_basis_used: "total" | "usable";
+  floor_balance_paise: number;
+  safe_to_spend_paise: number;
+  floor_status: "ok" | "warning" | "breach";
 }
 
 export const INCOME_COLUMNS =
   "id, entry_date, amount_paise, source, client, invoice_number, tds_paise, note, updated_at, deleted_at";
 export const TRANSACTION_COLUMNS =
-  "id, entry_date, amount_paise, category_id, note, payment_method, tax_flag, updated_at, deleted_at";
+  "id, entry_date, amount_paise, category_id, note, payment_method, tax_flag, from_emergency, updated_at, deleted_at";
 export const CATEGORY_COLUMNS = "id, parent_id, name, kind, sort_order, deleted_at";
+export const SETTINGS_COLUMNS =
+  "id, opening_balance_paise, balance_floor_paise, warning_buffer_paise, emergency_target_paise, floor_basis, tracking_start_month, updated_at, updated_by";
 
 /** Text field limits, enforced on the server. */
 export const LIMITS = {
@@ -53,4 +89,3 @@ export const LIMITS = {
   paymentMethod: 40,
   categoryName: 60,
 } as const;
-

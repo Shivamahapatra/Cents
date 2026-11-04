@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { addCategory, archiveCategory, moveCategory, renameCategory } from "@/app/actions/categories";
-import { MAX_DEPTH, buildTree, isDefaultBucket, type CategoryNode } from "@/lib/categories";
+import { MAX_DEPTH, buildTree, isCalculatedCategory, isDefaultBucket, type CategoryNode } from "@/lib/categories";
 import type { ActionResult } from "@/lib/session";
 import { LIMITS, type CategoryRow } from "@/lib/types";
 
@@ -65,14 +65,22 @@ export function CategoryTree({ categories, canEdit }: { categories: CategoryRow[
             <>
               <span className="min-w-0 flex-1 break-words font-medium">
                 {node.name}
-                {isDefaultBucket(node) && <span className="ml-2 text-xs text-foreground-muted">(default)</span>}
-                {node.kind === "investments" && node.parent_id === null && <span className="ml-2 text-xs text-foreground-muted">(investments)</span>}
+                {isCalculatedCategory(node) ? (
+                  <span className="ml-2 rounded border border-blue-500/40 bg-blue-950/40 px-1.5 py-0.5 text-xs text-blue-200">
+                    Calculated, not logged
+                  </span>
+                ) : (
+                  <>
+                    {isDefaultBucket(node) && <span className="ml-2 text-xs text-foreground-muted">(default)</span>}
+                    {node.kind === "investments" && node.parent_id === null && <span className="ml-2 text-xs text-foreground-muted">(investments)</span>}
+                  </>
+                )}
               </span>
               {canEdit && (
                 <span className="flex flex-wrap gap-1.5">
                   <button type="button" className={btn} disabled={pending || index === 0} aria-label={`Move ${node.name} up`} onClick={() => run(() => moveCategory(node.id, "up"))}>↑</button>
                   <button type="button" className={btn} disabled={pending || index === siblings.length - 1} aria-label={`Move ${node.name} down`} onClick={() => run(() => moveCategory(node.id, "down"))}>↓</button>
-                  {node.depth < MAX_DEPTH && (
+                  {node.depth < MAX_DEPTH && !isCalculatedCategory(node) && (
                     <button type="button" className={btn} onClick={() => open({ type: "add", parentId: node.id })}>+ Sub-bucket</button>
                   )}
                   <button type="button" className={btn} onClick={() => open({ type: "rename", id: node.id }, node.name)}>Rename</button>

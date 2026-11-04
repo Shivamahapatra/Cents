@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/income", label: "Income" },
   { href: "/transactions", label: "Spending" },
   { href: "/categories", label: "Buckets" },
+  { href: "/settings", label: "Settings" },
 ];
 
 export function NavLinks() {

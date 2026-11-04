@@ -39,6 +39,14 @@ function refresh() {
 function dbMessage(error: { code?: string; message?: string; details?: string }): string {
   console.error("db error", error.code, error.message);
   const text = `${error.message ?? ""} ${error.details ?? ""}`;
+  if (text.includes("Savings and Emergency Fund are calculated for you")) {
+    return "Savings and Emergency Fund are calculated for you, not logged. Choose a spending category.";
+  }
+  if (text.includes("is left in the emergency fund for that month")) {
+    const match = text.match(/Only ₹[0-9.,]+ is left in the emergency fund for that month\.[^.]*/);
+    if (match) return match[0];
+    return "Only a partial amount is left in the emergency fund for that month. Log the rest as a normal spend.";
+  }
   if (error.code === "23514" && text.includes("income_tds_not_more_than_amount")) {
     return "TDS cannot be more than the amount.";
   }
@@ -243,7 +251,42 @@ const FIELD_LABELS: Record<string, string> = {
   category_id: "Category",
   payment_method: "Payment method",
   tax_flag: "Tax flag",
+  from_emergency: "From emergency fund",
 };
+
+/**
+ * Returns emergency fund target, used, and remaining paise for a given month (YYYY-MM-01).
+ * Can be called by both Admin and Auditor.
+ */
+export async function getEmergencyFundStatus(
+  entryDate: string,
+): Promise<ActionResult<{ targetPaise: number; usedPaise: number; remainingPaise: number }>> {
+  const session = await getSession();
+  if (!session) return SIGNED_OUT;
+
+  const monthStart = entryDate.slice(0, 7) + "-01";
+  const [yearStr, monthStr] = monthStart.split("-");
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  const nextMonth = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, "0")}-01`;
+
+  const [{ data: settingsData }, { data: txData }] = await Promise.all([
+    session.supabase.from("settings").select("emergency_target_paise").eq("id", 1).maybeSingle(),
+    session.supabase
+      .from("transactions")
+      .select("amount_paise")
+      .eq("from_emergency", true)
+      .is("deleted_at", null)
+      .gte("entry_date", monthStart)
+      .lt("entry_date", nextMonth),
+  ]);
+
+  const targetPaise = Number(settingsData?.emergency_target_paise ?? 50000);
+  const usedPaise = (txData ?? []).reduce((acc, t) => acc + Number(t.amount_paise), 0);
+  const remainingPaise = Math.max(0, targetPaise - usedPaise);
+
+  return { ok: true, targetPaise, usedPaise, remainingPaise };
+}
 
 /** Read-only history from change_log. Actors are shown as roles, never raw ids. */
 export async function getHistory(
@@ -283,6 +326,7 @@ export async function getHistory(
     if (field === "entry_date") return formatDate(String(value));
     if (field === "category_id") return categoryPath(String(value), categories);
     if (field === "tax_flag") return String(value).charAt(0).toUpperCase() + String(value).slice(1);
+    if (field === "from_emergency") return value ? "Yes" : "No";
     return String(value);
   };
 

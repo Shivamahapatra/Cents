@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateCategoryName, validateIncome, validateTransaction } from "@/lib/validation";
+import { validateCategoryName, validateIncome, validateSettings, validateTransaction } from "@/lib/validation";
 
 const incomeBase = {
   entry_date: "2026-11-03",
@@ -69,6 +69,12 @@ describe("validateTransaction", () => {
     const r = validateTransaction(txBase);
     expect(r.ok && r.value.amount_paise).toBe(25050);
     expect(r.ok && r.value.tax_flag).toBe("unsure");
+    expect(r.ok && r.value.from_emergency).toBe(false);
+  });
+
+  it("handles from_emergency flag", () => {
+    const r = validateTransaction({ ...txBase, from_emergency: true });
+    expect(r.ok && r.value.from_emergency).toBe(true);
   });
 
   it("rejects a bad category id and tax flag", () => {
@@ -79,6 +85,72 @@ describe("validateTransaction", () => {
   it("rejects zero or malformed amounts", () => {
     expect(validateTransaction({ ...txBase, amount: "0" }).ok).toBe(false);
     expect(validateTransaction({ ...txBase, amount: "1e3" }).ok).toBe(false);
+  });
+});
+
+describe("validateSettings", () => {
+  const validSettings = {
+    opening_balance: "10,000",
+    balance_floor: "15,000",
+    warning_buffer: "5,000",
+    emergency_target: "500",
+    floor_basis: "total",
+    tracking_start_month: "2026-11",
+  };
+
+  it("accepts valid settings and normalizes start month", () => {
+    const r = validateSettings(validSettings);
+    expect(r).toEqual({
+      ok: true,
+      value: {
+        opening_balance_paise: 1000000,
+        balance_floor_paise: 1500000,
+        warning_buffer_paise: 500000,
+        emergency_target_paise: 50000,
+        floor_basis: "total",
+        tracking_start_month: "2026-11-01",
+      },
+    });
+  });
+
+  it("accepts zero for balances and buffers", () => {
+    const r = validateSettings({
+      ...validSettings,
+      opening_balance: "0",
+      balance_floor: "0",
+      warning_buffer: "0",
+      emergency_target: "0",
+    });
+    expect(r.ok && r.value.opening_balance_paise).toBe(0);
+    expect(r.ok && r.value.balance_floor_paise).toBe(0);
+    expect(r.ok && r.value.warning_buffer_paise).toBe(0);
+    expect(r.ok && r.value.emergency_target_paise).toBe(0);
+  });
+
+  it("allows empty tracking start month (unconfigured)", () => {
+    const r = validateSettings({ ...validSettings, tracking_start_month: "" });
+    expect(r.ok && r.value.tracking_start_month).toBeNull();
+  });
+
+  it("accepts already formatted YYYY-MM-01", () => {
+    const r = validateSettings({ ...validSettings, tracking_start_month: "2026-04-01" });
+    expect(r.ok && r.value.tracking_start_month).toBe("2026-04-01");
+  });
+
+  it("rejects invalid floor basis", () => {
+    const r = validateSettings({ ...validSettings, floor_basis: "invalid" });
+    expect(r.ok).toBe(false);
+  });
+
+  it("rejects negative amounts", () => {
+    const r = validateSettings({ ...validSettings, opening_balance: "-100" });
+    expect(r.ok).toBe(false);
+  });
+
+  it("rejects malformed start month", () => {
+    expect(validateSettings({ ...validSettings, tracking_start_month: "2026-13" }).ok).toBe(false);
+    expect(validateSettings({ ...validSettings, tracking_start_month: "1999-01" }).ok).toBe(false);
+    expect(validateSettings({ ...validSettings, tracking_start_month: "november" }).ok).toBe(false);
   });
 });
 

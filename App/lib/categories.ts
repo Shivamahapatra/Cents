@@ -14,6 +14,11 @@ function bySort(a: CategoryRow, b: CategoryRow): number {
   return a.sort_order - b.sort_order || a.name.localeCompare(b.name);
 }
 
+/** True for categories that are auto-calculated from income/spending rather than logged directly. */
+export function isCalculatedCategory(c: Pick<CategoryRow, "kind">): boolean {
+  return c.kind === "savings" || c.kind === "emergency_fund";
+}
+
 /** Builds a sorted tree from active (non-archived) categories. Orphans are dropped. */
 export function buildTree(categories: CategoryRow[]): CategoryNode[] {
   const active = categories.filter((c) => c.deleted_at === null);
@@ -64,17 +69,30 @@ export function categoryPath(id: string, byId: Map<string, CategoryRow>): string
   return names.join(" › ") + (own?.deleted_at ? " (archived)" : "");
 }
 
-/** Active categories in tree order with their path label, for pickers. */
-export function pickerOptions(categories: CategoryRow[]): { id: string; label: string; depth: number }[] {
+/**
+ * Active categories in tree order with their path label, for spending pickers.
+ * Calculated categories (Savings & Emergency Fund) are excluded by default because they cannot be logged against.
+ */
+export function pickerOptions(
+  categories: CategoryRow[],
+  options?: { includeCalculated?: boolean },
+): { id: string; label: string; depth: number }[] {
+  const includeCalculated = options?.includeCalculated ?? false;
+  const filtered = includeCalculated
+    ? categories
+    : categories.filter((c) => !isCalculatedCategory(c));
+
   const byId = new Map(categories.map((c) => [c.id, c]));
   const out: { id: string; label: string; depth: number }[] = [];
   const walk = (nodes: CategoryNode[]) => {
     for (const n of nodes) {
-      out.push({ id: n.id, label: categoryPath(n.id, byId), depth: n.depth });
+      if (includeCalculated || !isCalculatedCategory(n)) {
+        out.push({ id: n.id, label: categoryPath(n.id, byId), depth: n.depth });
+      }
       walk(n.children);
     }
   };
-  walk(buildTree(categories));
+  walk(buildTree(filtered));
   return out;
 }
 
@@ -88,4 +106,3 @@ export function canAddChild(parentId: string, byId: Map<string, CategoryRow>): b
   const depth = depthOf(parentId, byId);
   return depth > 0 && depth < MAX_DEPTH;
 }
-

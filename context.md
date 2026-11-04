@@ -20,14 +20,17 @@ Private expense tracker shared only between Sneha (admin) and Khanak (auditor, p
 - Main goal feature: a balance floor. Alert when the account balance drops below ₹15,000 (configurable setting), with an amber warning above it
 - Strictly two users, private, no public sign-ups, mandatory TOTP MFA (aal2)
 - Zero hard delete policies across all tables (strict soft delete via deleted_at)
+- Money model resolved in Phase 3 ([[Money Model]]): Total balance = opening balance + income received (gross - TDS) - all spending.
+- Savings is calculated (`income - spending`), never logged directly.
+- Emergency fund is an internal reserve within the total balance. Using it is flagged `from_emergency = true`; at month-end it is automatically topped back up from the main balance.
+- Usable balance = total balance - emergency reserve.
+- Opening balance and tracking start month are user-configurable in Settings.
 
 ## Open questions
-- Does money moved to Savings/Emergency Fund leave the main account (reduce the balance), or stay in it? (deferred to Phase 3)
-- Opening balance value to start from
 - What columns Khanak wants in her Excel export
 
 ## Status
-Phase 2.1 complete (2026-11-03). Security upgrade from Next.js 15.1.11 to Next.js 16.4.4 Active LTS and React 19.3.1. Transitive CVEs in postcss and sharp remediated via overrides; @supabase/supabase-js upgraded to 2.118.0. Zero production vulnerabilities remain. Middleware migrated to proxy.ts per Next 16 convention. Redirect gate (/login) and security headers verified via local curl smoke test. Unit tests (vitest), typecheck, lint, and build all pass.
+Phase 3 complete (2026-11-04). Settings, dashboard, emergency fund reserve, and balance floor alerting implemented. Migration `00004_emergency_fund_and_balance.sql` integrated and committed unchanged. All dashboard numbers derived directly from database RPC `balance_summary`. Spending against calculated categories blocked. Settings page with role-specific views (Admin edit with optimistic locking, Auditor read-only). Vitest unit tests (91 passing), TypeScript typecheck, ESLint, and Next.js build all pass.
 
 ## Build phases
 See [[Build Phases]] in /LLMWiki/raw.
@@ -61,3 +64,13 @@ See [[Build Phases]] in /LLMWiki/raw.
 - Production vulnerabilities: 0 (`npm audit --omit=dev`).
 - Local verification with curl confirmed 307 redirects to `/login` for unauthenticated visitors on `/`, `/income`, `/transactions`, `/categories`, and 200 OK with full CSP/security headers on `/login`.
 - Documentation created: [[Dependency Security Notes]].
+
+## Phase 3 (2026-11-04)
+- Sneha provided and applied `00004_emergency_fund_and_balance.sql` on the database; committed unchanged.
+- Pure utilities expanded: `parseRupeesAllowZero` allowing ₹0 for settings and buffers; `isCalculatedCategory` and calculated category filtering in `pickerOptions`.
+- Unit tests expanded from 67 to 91 tests covering zero parsing, settings validation, start month normalization, and calculated category filtering.
+- Settings page (`/settings`) built with optimistic locking on `updated_at`, historical entry modification warning, and role-based read-only display for Auditor.
+- Dashboard (`/`) calls `supabase.rpc('balance_summary', { p_month: 'YYYY-MM-01' })` as sole source of truth (no TypeScript recalculation).
+- Dashboard renders Balance Floor alerts (breach, warning, ok with icons, texts, and distance), Total and Usable Balance cards, Emergency Reserve status and progress, month-end refill notifications, and Monthly Flow & Savings breakdown. Honest empty states for unconfigured start month and pre-tracking months.
+- Quick entry drawer updated with "Paid from emergency fund" checkbox and remaining reserve display; income drawer updated with gross and TDS net received accounting.
+- Documentation created: [[Money Model]], [[Phase 3 Notes]], and [[Phase 3 Manual Test Plan]].
