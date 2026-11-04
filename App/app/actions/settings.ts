@@ -84,3 +84,4 @@ export async function checkLedgerEntriesExist(): Promise<ActionResult<{ hasEntri
   const count = (txCount ?? 0) + (incCount ?? 0);
   return { ok: true, hasEntries: count > 0, count };
 }
+

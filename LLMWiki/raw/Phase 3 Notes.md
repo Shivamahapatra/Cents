@@ -56,3 +56,4 @@ Phase 3 implements settings, the dashboard, emergency fund tracking, and balance
 ---
 
 Related: [[Build Phases]], [[Money Model]], [[Phase 3 Manual Test Plan]], [[Balance Floor]]
+

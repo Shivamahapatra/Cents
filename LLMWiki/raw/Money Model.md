@@ -94,3 +94,4 @@ The Cents money model resolves how balance, emergency funds, savings, and the ba
 ---
 
 Related: [[Build Phases]], [[Phase 3 Notes]], [[Balance Floor]], [[Cents Decisions]]
+

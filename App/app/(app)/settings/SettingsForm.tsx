@@ -325,3 +325,4 @@ export function SettingsForm({ initialSettings, canEdit, hasEntries }: Props) {
     </form>
   );
 }
+
