@@ -287,14 +287,23 @@ export default async function DashboardPage({ searchParams }: Props) {
 
           {/* Quick Shortcuts */}
           <div className="flex flex-wrap gap-2 pt-2">
+            <Link href="/ledger" className={link}>
+              Ledger
+            </Link>
+            <Link href="/summary" className={link}>
+              FY Summary
+            </Link>
+            <Link href="/notes" className={link}>
+              Audit Notes
+            </Link>
             <Link href={`/income?month=${month}`} className={link}>
-              View Income
+              Income
             </Link>
             <Link href={`/transactions?month=${month}`} className={link}>
-              View Spending
+              Spending
             </Link>
             <Link href="/categories" className={link}>
-              Manage Buckets
+              Buckets
             </Link>
             <Link href="/settings" className={link}>
               Settings

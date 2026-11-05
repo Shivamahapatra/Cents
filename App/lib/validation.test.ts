@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateCategoryName, validateIncome, validateSettings, validateTransaction } from "@/lib/validation";
+import { escapeLikeWildcards, validateCategoryName, validateIncome, validateNoteBody, validateSettings, validateTransaction } from "@/lib/validation";
 
 const incomeBase = {
   entry_date: "2026-11-03",
@@ -32,9 +32,19 @@ describe("validateIncome", () => {
         client: null,
         invoice_number: null,
         tds_paise: 0,
+        tax_flag: "unsure",
         note: null,
       },
     });
+  });
+
+  it("accepts valid tax flags and rejects invalid tax flag for income", () => {
+    const r1 = validateIncome({ ...incomeBase, tax_flag: "business" });
+    expect(r1.ok && r1.value.tax_flag).toBe("business");
+    const r2 = validateIncome({ ...incomeBase, tax_flag: "personal" });
+    expect(r2.ok && r2.value.tax_flag).toBe("personal");
+    const r3 = validateIncome({ ...incomeBase, tax_flag: "other" });
+    expect(r3.ok).toBe(false);
   });
 
   it("rejects TDS greater than the amount", () => {
@@ -159,6 +169,32 @@ describe("validateCategoryName", () => {
     expect(validateCategoryName("   ").ok).toBe(false);
     expect(validateCategoryName("x".repeat(61)).ok).toBe(false);
     expect(validateCategoryName(" Rent ")).toEqual({ ok: true, value: "Rent" });
+  });
+});
+
+describe("validateNoteBody", () => {
+  it("requires non-empty text", () => {
+    expect(validateNoteBody("   ").ok).toBe(false);
+    expect(validateNoteBody("").ok).toBe(false);
+  });
+
+  it("limits length to 2000 characters", () => {
+    expect(validateNoteBody("x".repeat(2001)).ok).toBe(false);
+    expect(validateNoteBody("x".repeat(2000)).ok).toBe(true);
+  });
+
+  it("trims and strips control characters", () => {
+    const res = validateNoteBody("  Please review\u0000this voucher.\n ");
+    expect(res).toEqual({ ok: true, value: "Please review this voucher." });
+  });
+});
+
+describe("escapeLikeWildcards", () => {
+  it("escapes %, _ and \\ safely", () => {
+    expect(escapeLikeWildcards("50% discount")).toBe("50\\% discount");
+    expect(escapeLikeWildcards("user_name")).toBe("user\\_name");
+    expect(escapeLikeWildcards("c:\\path")).toBe("c:\\\\path");
+    expect(escapeLikeWildcards("normal search")).toBe("normal search");
   });
 });
 

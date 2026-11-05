@@ -13,6 +13,11 @@ Settled:
 - Usable balance = total balance - emergency reserve.
 - Balance floor basis can be set to either 'total' or 'usable' in settings.
 - Opening balance and tracking start month are user-configurable in [[Phase 3 Notes|Settings]].
+- Income has tax flag: `personal`, `business`, `unsure` (default `unsure`) matching transactions.
+- Financial Year runs 1 April to 31 March (Asia/Kolkata timezone).
+- `period_totals` database RPC is the single source of truth for financial year income and spending aggregation.
+- Auditor has full read access to all books, change logs, and settings; write access is strictly limited to `ca_notes` (own notes).
+- Owner cannot edit or delete notes written by the auditor; owner can change status (`open` <-> `resolved`) and post replies.
 
 Parked:
 - Per-bucket goal logic (limit vs minimum target)

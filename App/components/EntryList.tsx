@@ -68,6 +68,9 @@ export function EntryList(props: Props) {
                   {inc.tds_paise > 0 && <span> (TDS {formatRupees(inc.tds_paise)})</span>}
                 </p>
               )}
+              {inc && (
+                <p>Tax: {inc.tax_flag.charAt(0).toUpperCase() + inc.tax_flag.slice(1)}</p>
+              )}
               {inc && (inc.client || inc.invoice_number) && (
                 <p>{[inc.client, inc.invoice_number && `Invoice ${inc.invoice_number}`].filter(Boolean).join(" · ")}</p>
               )}

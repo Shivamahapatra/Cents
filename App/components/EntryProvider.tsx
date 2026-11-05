@@ -179,7 +179,7 @@ function EntrySheet({
   const [tds, setTds] = useState(inc && inc.tds_paise > 0 ? formatRupees(inc.tds_paise).replace("₹", "").replace(/,/g, "") : "");
   const [note, setNote] = useState((inc ?? tx)?.note ?? "");
   const [method, setMethod] = useState(tx?.payment_method ?? "");
-  const [taxFlag, setTaxFlag] = useState<TaxFlag>(tx?.tax_flag ?? "unsure");
+  const [taxFlag, setTaxFlag] = useState<TaxFlag>((inc ?? tx)?.tax_flag ?? "unsure");
   const [fromEmergency, setFromEmergency] = useState(
     state.mode === "edit"
       ? Boolean(state.kind === "spend" && state.row.from_emergency)
@@ -229,6 +229,7 @@ function EntrySheet({
       setClient(res.income.client ?? "");
       setInvoice(res.income.invoice_number ?? "");
       setTds(res.income.tds_paise > 0 ? formatRupees(res.income.tds_paise).replace("₹", "").replace(/,/g, "") : "");
+      setTaxFlag(res.income.tax_flag ?? "unsure");
     }
     if (res.transaction) {
       setCategoryId(res.transaction.category_id);
@@ -259,7 +260,7 @@ function EntrySheet({
     startTransition(async () => {
       let res: ActionResult<{ id?: string }>;
       if (kind === "income") {
-        const input = { entry_date: date, amount, source, client, invoice_number: invoice, tds, note };
+        const input = { entry_date: date, amount, source, client, invoice_number: invoice, tds, tax_flag: taxFlag, note };
         res = inc ? await updateIncome(inc.id, loadedUpdatedAt, input) : await createIncome(input);
       } else {
         const input = {
@@ -401,6 +402,14 @@ function EntrySheet({
                     <label htmlFor="tds" className={labelClass}>TDS withheld by client (₹)</label>
                     <input id="tds" inputMode="decimal" value={tds} onChange={(e) => setTds(e.target.value)} placeholder="0" className={inputClass} />
                     <p className="mt-1 text-xs text-foreground-muted">Tax deducted at source by client.</p>
+                  </div>
+                  <div>
+                    <label htmlFor="tax-income" className={labelClass}>Tax flag</label>
+                    <select id="tax-income" value={taxFlag} onChange={(e) => setTaxFlag(e.target.value as TaxFlag)} className={inputClass}>
+                      <option value="unsure">Unsure</option>
+                      <option value="personal">Personal</option>
+                      <option value="business">Business</option>
+                    </select>
                   </div>
                 </>
               ) : (

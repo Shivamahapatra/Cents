@@ -36,7 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const role = session.role ?? "auditor"; // unknown accounts are treated as read-only
   const canEdit = session.role === "admin";
 
-  const [{ data: cats }, sourceRows, methodRows] = await Promise.all([
+  const [{ data: cats }, sourceRows, methodRows, notesRes] = await Promise.all([
     session.supabase.from("categories").select(CATEGORY_COLUMNS),
     canEdit
       ? session.supabase.from("income").select("source").is("deleted_at", null).order("created_at", { ascending: false }).limit(300)
@@ -44,11 +44,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     canEdit
       ? session.supabase.from("transactions").select("payment_method").is("deleted_at", null).order("created_at", { ascending: false }).limit(300)
       : Promise.resolve({ data: [] as { payment_method: string | null }[] }),
+    session.supabase
+      .from("ca_notes")
+      .select("id", { count: "exact", head: true })
+      .is("parent_note_id", null)
+      .eq("status", "open")
+      .is("deleted_at", null),
   ]);
 
   const categories = (cats ?? []) as CategoryRow[];
   const sources = distinct((sourceRows.data ?? []).map((r) => r.source));
   const methods = distinct((methodRows.data ?? []).map((r) => r.payment_method));
+  const openNotesCount = notesRes.count ?? 0;
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -77,7 +84,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </header>
-      <NavLinks />
+      <NavLinks openNotesCount={openNotesCount} />
 
       <EntryProvider canEdit={canEdit} categories={categories} sources={sources} methods={methods}>
         <main className="mx-auto w-full max-w-4xl flex-1 p-4 pb-28 sm:p-6 sm:pb-28">{children}</main>

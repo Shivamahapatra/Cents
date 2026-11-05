@@ -17,3 +17,6 @@ Start here. Notes in this vault:
 - [[Money Model]]
 - [[Phase 3 Notes]]
 - [[Phase 3 Manual Test Plan]]
+- [[Phase 5A Notes]]
+- [[Auditor Guide]]
+- [[Phase 5A Manual Test Plan]]

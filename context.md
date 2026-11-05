@@ -25,15 +25,30 @@ Private expense tracker shared only between Sneha (admin) and Khanak (auditor, p
 - Emergency fund is an internal reserve within the total balance. Using it is flagged `from_emergency = true`; at month-end it is automatically topped back up from the main balance.
 - Usable balance = total balance - emergency reserve.
 - Opening balance and tracking start month are user-configurable in Settings.
+- Income has tax classification (`personal`, `business`, `unsure`, default `unsure`), aligning with transactions.
+- Indian Financial Year (1 April - 31 March) in `Asia/Kolkata` time drives ledger ranges and summaries.
+- Database RPC `period_totals(p_from, p_to)` is the single source of truth for financial-year summary reporting.
+- Auditor has read-only access across all records and change histories; write access is restricted solely to `ca_notes` (inserting and updating own notes).
+- Owner cannot edit or delete notes written by the auditor; owner can toggle status (open/resolved) and post replies. Hard-deletes and timestamp alterations on notes are blocked at database level.
 
 ## Open questions
-- What columns Khanak wants in her Excel export
+- What columns Khanak wants in her Excel export (Phase 6)
 
 ## Status
-Phase 3 complete (2026-11-04). Settings, dashboard, emergency fund reserve, and balance floor alerting implemented. Migration `00004_emergency_fund_and_balance.sql` integrated and committed unchanged. All dashboard numbers derived directly from database RPC `balance_summary`. Spending against calculated categories blocked. Settings page with role-specific views (Admin edit with optimistic locking, Auditor read-only). Vitest unit tests (91 passing), TypeScript typecheck, ESLint, and Next.js build all pass.
+Phase 5A complete (2026-11-05). Auditor's ledger (`/ledger`), financial-year summary (`/summary`), and voucher notes (`/notes`, `ca_notes`) implemented. Migration `00005_auditor_support.sql` integrated and committed unchanged. All summary totals derived directly from database RPC `period_totals`. 50-row paginated ledger with URL-driven filters and sanitized search. Dedicated Notes inbox and dynamic open-notes count badge. Complete read-only enforcement for Auditor role (no Add, Edit, Delete, or Quick Add buttons). Vitest unit tests (123 passing across 7 test files), TypeScript typecheck, ESLint, and Next.js production build all pass cleanly.
 
 ## Build phases
 See [[Build Phases]] in /LLMWiki/raw.
+
+## Phase 5A (2026-11-05)
+- Income table updated with `tax_flag` column (`personal`, `business`, `unsure`) and index, mirroring transactions.
+- Pure financial year utilities implemented in `App/lib/financialYear.ts` for Indian tax year boundary math (1 April - 31 March) in `Asia/Kolkata` timezone with 11 comprehensive unit tests.
+- Ledger page (`/ledger`) uniting income and spending with 50-item pagination, URL state filters (type, range/FY, tax flag, category tree hierarchy, and search), and slide-over voucher details drawer.
+- Financial-year summary page (`/summary`) backed by `period_totals` RPC, with gross/net income, spending, net savings, personal vs. business tax breakdown, category hierarchy spending, and prominent Unsure review alert deep-linking into the ledger.
+- Threaded voucher notes (`ca_notes`) on income and transactions with reply threads, status toggle (open/resolved), edit/retract for author, and open notes counter badge in the navigation header.
+- Dedicated Notes Inbox (`/notes`) with Open/Resolved/All filter tabs.
+- Full role-based authorization: Auditor has complete read visibility across ledger, summary, categories, and settings, but no mutating controls; Owner cannot tamper with Auditor's notes.
+- Documentation created: [[Phase 5A Notes]], [[Auditor Guide]], and [[Phase 5A Manual Test Plan]]. Updated [[Build Phases]], [[Cents Decisions]], and [[Cents Index]].
 
 ## Phase 1A-fix (2026-11-03)
 - The first versions of 00001_initial_schema.sql and 00002_rls_policies.sql were run by mistake on an empty Supabase database (no users, no data). Sneha will wipe those objects with a teardown script before running the fixed versions.

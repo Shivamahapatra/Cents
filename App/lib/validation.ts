@@ -43,6 +43,7 @@ export interface IncomeInput {
   client: string;
   invoice_number: string;
   tds: string;
+  tax_flag?: string;
   note: string;
 }
 
@@ -53,6 +54,7 @@ export interface IncomeValues {
   client: string | null;
   invoice_number: string | null;
   tds_paise: number;
+  tax_flag: TaxFlag;
   note: string | null;
 }
 
@@ -72,6 +74,15 @@ export function validateIncome(input: IncomeInput): Validated<IncomeValues> {
   const note = cleanText(input.note, LIMITS.note, "Note", false);
   if (!note.ok) return note;
 
+  const flag = input?.tax_flag;
+  let taxFlag: TaxFlag = "unsure";
+  if (flag && flag !== "") {
+    if (flag !== "personal" && flag !== "business" && flag !== "unsure") {
+      return { ok: false, error: "Choose a tax flag." };
+    }
+    taxFlag = flag;
+  }
+
   let tdsPaise = 0;
   const tdsText = (input.tds ?? "").trim();
   if (tdsText !== "" && tdsText !== "0") {
@@ -90,6 +101,7 @@ export function validateIncome(input: IncomeInput): Validated<IncomeValues> {
       client: client.value,
       invoice_number: invoice.value,
       tds_paise: tdsPaise,
+      tax_flag: taxFlag,
       note: note.value,
     },
   };
@@ -215,5 +227,16 @@ export function validateSettings(input: SettingsInput): Validated<SettingsValues
       tracking_start_month: startMonth,
     },
   };
+}
+
+export function validateNoteBody(raw: unknown): Validated<string> {
+  const body = cleanText(raw, LIMITS.noteBody, "Note body", true);
+  if (!body.ok) return body;
+  return { ok: true, value: body.value as string };
+}
+
+/** Escapes Postgres LIKE / ILIKE wildcards (% and _) safely. */
+export function escapeLikeWildcards(input: string): string {
+  return input.replace(/[%_\\]/g, "\\$&");
 }
 
