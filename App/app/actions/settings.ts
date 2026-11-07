@@ -1,9 +1,25 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { GENERIC_ERROR, SIGNED_OUT, getSession, requireAdmin, type ActionResult } from "@/lib/session";
-import { SETTINGS_COLUMNS, type SettingsRow } from "@/lib/types";
-import { validateSettings, type SettingsInput } from "@/lib/validation";
+import {
+  GENERIC_ERROR,
+  SIGNED_OUT,
+  getSession,
+  requireCustomer,
+  type ActionResult,
+} from "@/lib/session";
+import {
+  CUSTOMER_COLUMNS,
+  SETTINGS_COLUMNS,
+  type CustomerRow,
+  type SettingsRow,
+} from "@/lib/types";
+import {
+  isUuid,
+  validateDisplayName,
+  validateSettings,
+  type SettingsInput,
+} from "@/lib/validation";
 
 const CONFLICT_MESSAGE =
   "Settings were updated somewhere else. Reload the latest version before saving.";
@@ -18,27 +34,70 @@ function dbMessage(error: { code?: string; message?: string; details?: string })
   return GENERIC_ERROR;
 }
 
-/** Returns the singleton settings row (id=1). Both admin and auditor can read. */
-export async function getSettings(): Promise<ActionResult<{ settings: SettingsRow | null }>> {
+/** Returns the customer's settings row. */
+export async function getSettings(
+  targetCustomerId?: string,
+): Promise<ActionResult<{ settings: SettingsRow | null }>> {
   const session = await getSession();
   if (!session) return SIGNED_OUT;
+
+  let customerId: string | null = null;
+  if (session.role === "customer") {
+    customerId = session.customerId;
+  } else if (session.role === "auditor") {
+    if (!targetCustomerId || !isUuid(targetCustomerId)) {
+      return { ok: false, error: "Invalid customer ID." };
+    }
+    customerId = targetCustomerId;
+  }
+
+  if (!customerId) return { ok: false, error: "Customer not identified." };
 
   const { data, error } = await session.supabase
     .from("settings")
     .select(SETTINGS_COLUMNS)
-    .eq("id", 1)
+    .eq("customer_id", customerId)
     .maybeSingle();
 
   if (error) return { ok: false, error: dbMessage(error) };
   return { ok: true, settings: (data as unknown as SettingsRow) ?? null };
 }
 
-/** Updates singleton settings with optimistic locking. Admin only. */
+/** Returns the customer's profile row (display_name, share_with_ca). */
+export async function getCustomerProfile(
+  targetCustomerId?: string,
+): Promise<ActionResult<{ customer: CustomerRow | null }>> {
+  const session = await getSession();
+  if (!session) return SIGNED_OUT;
+
+  let customerId: string | null = null;
+  if (session.role === "customer") {
+    customerId = session.customerId;
+  } else if (session.role === "auditor") {
+    if (!targetCustomerId || !isUuid(targetCustomerId)) {
+      return { ok: false, error: "Invalid customer ID." };
+    }
+    customerId = targetCustomerId;
+  }
+
+  if (!customerId) return { ok: false, error: "Customer not identified." };
+
+  const { data, error } = await session.supabase
+    .from("customers")
+    .select(CUSTOMER_COLUMNS)
+    .eq("id", customerId)
+    .maybeSingle();
+
+  if (error) return { ok: false, error: dbMessage(error) };
+  return { ok: true, customer: (data as unknown as CustomerRow) ?? null };
+}
+
+/** Updates customer's settings with optimistic locking. Customer only. */
 export async function updateSettings(
   loadedUpdatedAt: string,
   input: SettingsInput,
 ): Promise<ActionResult> {
-  const auth = await requireAdmin();
+  const auth = await requireCustomer();
   if ("fail" in auth) return auth.fail;
   if (typeof loadedUpdatedAt !== "string") return { ok: false, error: GENERIC_ERROR };
 
@@ -51,9 +110,9 @@ export async function updateSettings(
       ...v.value,
       updated_by: auth.session.user.id,
     })
-    .eq("id", 1)
+    .eq("customer_id", auth.session.customerId)
     .eq("updated_at", loadedUpdatedAt)
-    .select("id");
+    .select("customer_id");
 
   if (error) return { ok: false, error: dbMessage(error) };
   if (!data || data.length === 0) return { ok: false, error: CONFLICT_MESSAGE, conflict: true };
@@ -62,26 +121,66 @@ export async function updateSettings(
   return { ok: true };
 }
 
+/** Updates customer's display name and CA sharing preference. Customer only. */
+export async function updateCustomerProfile(
+  displayName: string,
+  shareWithCa: boolean,
+): Promise<ActionResult> {
+  const auth = await requireCustomer();
+  if ("fail" in auth) return auth.fail;
+
+  const validName = validateDisplayName(displayName);
+  if (!validName.ok) return { ok: false, error: validName.error };
+
+  const { error } = await auth.session.supabase
+    .from("customers")
+    .update({
+      display_name: validName.value,
+      share_with_ca: Boolean(shareWithCa),
+    })
+    .eq("id", auth.session.customerId);
+
+  if (error) return { ok: false, error: dbMessage(error) };
+
+  refresh();
+  return { ok: true };
+}
+
 /**
- * Checks whether any non-deleted transactions or income records exist.
+ * Checks whether any non-deleted transactions or income records exist for a customer.
  * Used to warn before modifying opening_balance or tracking_start_month.
  */
-export async function checkLedgerEntriesExist(): Promise<ActionResult<{ hasEntries: boolean; count: number }>> {
+export async function checkLedgerEntriesExist(
+  targetCustomerId?: string,
+): Promise<ActionResult<{ hasEntries: boolean; count: number }>> {
   const session = await getSession();
   if (!session) return SIGNED_OUT;
+
+  let customerId: string | null = null;
+  if (session.role === "customer") {
+    customerId = session.customerId;
+  } else if (session.role === "auditor") {
+    if (!targetCustomerId || !isUuid(targetCustomerId)) {
+      return { ok: false, error: "Invalid customer ID." };
+    }
+    customerId = targetCustomerId;
+  }
+
+  if (!customerId) return { ok: false, error: "Customer not identified." };
 
   const [{ count: txCount }, { count: incCount }] = await Promise.all([
     session.supabase
       .from("transactions")
       .select("id", { count: "exact", head: true })
+      .eq("customer_id", customerId)
       .is("deleted_at", null),
     session.supabase
       .from("income")
       .select("id", { count: "exact", head: true })
+      .eq("customer_id", customerId)
       .is("deleted_at", null),
   ]);
 
   const count = (txCount ?? 0) + (incCount ?? 0);
   return { ok: true, hasEntries: count > 0, count };
 }
-

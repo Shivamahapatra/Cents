@@ -20,6 +20,9 @@ interface Props {
   fys: FinancialYearInfo[];
   currentUserId: string;
   role: Role;
+  basePath?: string;
+  incomeBasePath?: string;
+  spendingBasePath?: string;
 }
 
 export function LedgerView({
@@ -31,6 +34,9 @@ export function LedgerView({
   fys,
   currentUserId,
   role,
+  basePath = "/ledger",
+  incomeBasePath = "/income",
+  spendingBasePath = "/transactions",
 }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -67,7 +73,7 @@ export function LedgerView({
     if (!("page" in patches)) {
       params.delete("page");
     }
-    router.push(`/ledger?${params.toString()}`);
+    router.push(`${basePath}?${params.toString()}`);
   }
 
   function handleSearchSubmit(e: React.FormEvent) {
@@ -367,10 +373,10 @@ export function LedgerView({
                     )}
                   </div>
 
-                  {/* Owner-only edit shortcut */}
-                  {role === "admin" && (
+                  {/* Customer-only edit shortcut */}
+                  {role === "customer" && (
                     <Link
-                      href={isInc ? `/income?month=${monthCode}` : `/transactions?month=${monthCode}`}
+                      href={isInc ? `${incomeBasePath}?month=${monthCode}` : `${spendingBasePath}?month=${monthCode}`}
                       className="text-foreground-muted hover:text-foreground"
                     >
                       Edit on {isInc ? "Income" : "Spending"} page ↗

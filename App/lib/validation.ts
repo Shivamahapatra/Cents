@@ -166,6 +166,12 @@ export function validateCategoryName(raw: unknown): Validated<string> {
   return { ok: true, value: name.value as string };
 }
 
+export function validateDisplayName(raw: unknown): Validated<string> {
+  const name = cleanText(raw, LIMITS.displayName, "Display name", true);
+  if (!name.ok) return name;
+  return { ok: true, value: name.value as string };
+}
+
 export interface SettingsInput {
   opening_balance: string;
   balance_floor: string;

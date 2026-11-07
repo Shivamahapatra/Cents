@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import {
   GENERIC_ERROR,
   SIGNED_OUT,
-  requireAdmin,
+  requireCustomer,
   getSession,
   type ActionResult,
 } from "@/lib/session";
@@ -57,14 +57,18 @@ function dbMessage(error: { code?: string; message?: string; details?: string })
 // ---------------------------------------------------------------- income
 
 export async function createIncome(input: IncomeInput): Promise<ActionResult<{ id: string }>> {
-  const auth = await requireAdmin();
+  const auth = await requireCustomer();
   if ("fail" in auth) return auth.fail;
   const v = validateIncome(input);
   if (!v.ok) return { ok: false, error: v.error };
 
   const { data, error } = await auth.session.supabase
     .from("income")
-    .insert({ ...v.value, created_by: auth.session.user.id })
+    .insert({
+      ...v.value,
+      customer_id: auth.session.customerId,
+      created_by: auth.session.user.id,
+    })
     .select("id")
     .single();
   if (error || !data) return { ok: false, error: error ? dbMessage(error) : GENERIC_ERROR };
@@ -77,7 +81,7 @@ export async function updateIncome(
   loadedUpdatedAt: string,
   input: IncomeInput,
 ): Promise<ActionResult> {
-  const auth = await requireAdmin();
+  const auth = await requireCustomer();
   if ("fail" in auth) return auth.fail;
   if (!isUuid(id) || typeof loadedUpdatedAt !== "string") return { ok: false, error: GENERIC_ERROR };
   const v = validateIncome(input);
@@ -87,6 +91,7 @@ export async function updateIncome(
     .from("income")
     .update(v.value)
     .eq("id", id)
+    .eq("customer_id", auth.session.customerId)
     .eq("updated_at", loadedUpdatedAt)
     .is("deleted_at", null)
     .select("id");
@@ -101,11 +106,13 @@ export async function updateIncome(
 async function categoryIsActive(
   supabase: NonNullable<Awaited<ReturnType<typeof getSession>>>["supabase"],
   categoryId: string,
+  customerId: string,
 ): Promise<boolean> {
   const { data } = await supabase
     .from("categories")
     .select("id")
     .eq("id", categoryId)
+    .eq("customer_id", customerId)
     .is("deleted_at", null)
     .maybeSingle();
   return Boolean(data);
@@ -114,18 +121,22 @@ async function categoryIsActive(
 export async function createTransaction(
   input: TransactionInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const auth = await requireAdmin();
+  const auth = await requireCustomer();
   if ("fail" in auth) return auth.fail;
   const v = validateTransaction(input);
   if (!v.ok) return { ok: false, error: v.error };
 
-  if (!(await categoryIsActive(auth.session.supabase, v.value.category_id))) {
+  if (!(await categoryIsActive(auth.session.supabase, v.value.category_id, auth.session.customerId))) {
     return { ok: false, error: "That category is archived or does not exist. Choose another." };
   }
 
   const { data, error } = await auth.session.supabase
     .from("transactions")
-    .insert({ ...v.value, created_by: auth.session.user.id })
+    .insert({
+      ...v.value,
+      customer_id: auth.session.customerId,
+      created_by: auth.session.user.id,
+    })
     .select("id")
     .single();
   if (error || !data) return { ok: false, error: error ? dbMessage(error) : GENERIC_ERROR };
@@ -138,7 +149,7 @@ export async function updateTransaction(
   loadedUpdatedAt: string,
   input: TransactionInput,
 ): Promise<ActionResult> {
-  const auth = await requireAdmin();
+  const auth = await requireCustomer();
   if ("fail" in auth) return auth.fail;
   if (!isUuid(id) || typeof loadedUpdatedAt !== "string") return { ok: false, error: GENERIC_ERROR };
   const v = validateTransaction(input);
@@ -149,9 +160,10 @@ export async function updateTransaction(
     .from("transactions")
     .select("category_id")
     .eq("id", id)
+    .eq("customer_id", auth.session.customerId)
     .maybeSingle();
   if (current && current.category_id !== v.value.category_id) {
-    if (!(await categoryIsActive(auth.session.supabase, v.value.category_id))) {
+    if (!(await categoryIsActive(auth.session.supabase, v.value.category_id, auth.session.customerId))) {
       return { ok: false, error: "That category is archived or does not exist. Choose another." };
     }
   }
@@ -160,6 +172,7 @@ export async function updateTransaction(
     .from("transactions")
     .update(v.value)
     .eq("id", id)
+    .eq("customer_id", auth.session.customerId)
     .eq("updated_at", loadedUpdatedAt)
     .is("deleted_at", null)
     .select("id");
@@ -177,7 +190,7 @@ export async function setEntryDeleted(
   id: string,
   deleted: boolean,
 ): Promise<ActionResult> {
-  const auth = await requireAdmin();
+  const auth = await requireCustomer();
   if ("fail" in auth) return auth.fail;
   if ((table !== "income" && table !== "transactions") || !isUuid(id)) {
     return { ok: false, error: GENERIC_ERROR };
@@ -187,7 +200,11 @@ export async function setEntryDeleted(
     ? { deleted_at: new Date().toISOString(), deleted_by: auth.session.user.id }
     : { deleted_at: null, deleted_by: null };
 
-  let query = auth.session.supabase.from(table).update(patch).eq("id", id);
+  let query = auth.session.supabase
+    .from(table)
+    .update(patch)
+    .eq("id", id)
+    .eq("customer_id", auth.session.customerId);
   query = deleted ? query.is("deleted_at", null) : query.not("deleted_at", "is", null);
   const { data, error } = await query.select("id");
   if (error) return { ok: false, error: dbMessage(error) };
@@ -256,13 +273,26 @@ const FIELD_LABELS: Record<string, string> = {
 
 /**
  * Returns emergency fund target, used, and remaining paise for a given month (YYYY-MM-01).
- * Can be called by both Admin and Auditor.
+ * Can be called by both Customer and Auditor.
  */
 export async function getEmergencyFundStatus(
   entryDate: string,
+  targetCustomerId?: string,
 ): Promise<ActionResult<{ targetPaise: number; usedPaise: number; remainingPaise: number }>> {
   const session = await getSession();
   if (!session) return SIGNED_OUT;
+
+  let customerId: string | null = null;
+  if (session.role === "customer") {
+    customerId = session.customerId;
+  } else if (session.role === "auditor") {
+    if (!targetCustomerId || !isUuid(targetCustomerId)) {
+      return { ok: false, error: "Invalid customer ID." };
+    }
+    customerId = targetCustomerId;
+  }
+
+  if (!customerId) return { ok: false, error: "Customer not identified." };
 
   const monthStart = entryDate.slice(0, 7) + "-01";
   const [yearStr, monthStr] = monthStart.split("-");
@@ -271,10 +301,15 @@ export async function getEmergencyFundStatus(
   const nextMonth = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, "0")}-01`;
 
   const [{ data: settingsData }, { data: txData }] = await Promise.all([
-    session.supabase.from("settings").select("emergency_target_paise").eq("id", 1).maybeSingle(),
+    session.supabase
+      .from("settings")
+      .select("emergency_target_paise")
+      .eq("customer_id", customerId)
+      .maybeSingle(),
     session.supabase
       .from("transactions")
       .select("amount_paise")
+      .eq("customer_id", customerId)
       .eq("from_emergency", true)
       .is("deleted_at", null)
       .gte("entry_date", monthStart)
@@ -292,11 +327,19 @@ export async function getEmergencyFundStatus(
 export async function getHistory(
   table: Table,
   id: string,
+  targetCustomerId?: string,
 ): Promise<ActionResult<{ items: HistoryItem[] }>> {
   const session = await getSession();
   if (!session) return SIGNED_OUT;
   if ((table !== "income" && table !== "transactions") || !isUuid(id)) {
     return { ok: false, error: GENERIC_ERROR };
+  }
+
+  let customerId: string | null = null;
+  if (session.role === "customer") {
+    customerId = session.customerId;
+  } else if (session.role === "auditor" && targetCustomerId && isUuid(targetCustomerId)) {
+    customerId = targetCustomerId;
   }
 
   const { data, error } = await session.supabase
@@ -313,13 +356,15 @@ export async function getHistory(
 
   let categories = new Map<string, CategoryRow>();
   if (table === "transactions") {
-    const { data: cats } = await session.supabase
+    let catQuery = session.supabase
       .from("categories")
       .select("id, parent_id, name, kind, sort_order, deleted_at");
+    if (customerId) catQuery = catQuery.eq("customer_id", customerId);
+    const { data: cats } = await catQuery;
     categories = new Map(((cats ?? []) as CategoryRow[]).map((c) => [c.id, c]));
   }
 
-  const other = session.role === "admin" ? "Auditor" : "Owner";
+  const isCustRole = session.role === "customer";
   const display = (field: string, value: unknown): string => {
     if (value === null || value === undefined || value === "") return "—";
     if (field === "amount_paise" || field === "tds_paise") return formatRupees(Number(value));
@@ -352,7 +397,16 @@ export async function getHistory(
       }
     }
 
-    const who = !row.actor_id ? "System" : row.actor_id === session.user.id ? "You" : other;
+    const who = !row.actor_id
+      ? "System"
+      : isCustRole
+      ? row.actor_id === session.user.id
+        ? "You"
+        : "Auditor"
+      : row.actor_id === session.user.id
+      ? "Auditor"
+      : "Customer";
+
     return { at: formatDateTimeIST(row.at as string), label, who, changes };
   });
 

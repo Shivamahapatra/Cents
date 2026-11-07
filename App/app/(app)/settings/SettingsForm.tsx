@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { updateSettings, getSettings } from "@/app/actions/settings";
+import { updateSettings, getSettings, updateCustomerProfile } from "@/app/actions/settings";
 import { formatRupees, parseRupeesAllowZero } from "@/lib/money";
-import type { SettingsRow } from "@/lib/types";
+import type { CustomerRow, SettingsRow } from "@/lib/types";
 
 const inputClass =
   "w-full min-h-11 rounded-lg border border-surface-border bg-background px-3 py-2 text-base text-foreground placeholder:text-foreground-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
@@ -11,11 +11,13 @@ const labelClass = "block text-sm font-medium text-foreground mb-1";
 
 interface Props {
   initialSettings: SettingsRow | null;
+  initialCustomer?: CustomerRow | null;
   canEdit: boolean;
   hasEntries: boolean;
 }
 
-export function SettingsForm({ initialSettings, canEdit, hasEntries }: Props) {
+export function SettingsForm({ initialSettings, initialCustomer, canEdit, hasEntries }: Props) {
+  // Settings state
   const [loadedUpdatedAt, setLoadedUpdatedAt] = useState(initialSettings?.updated_at ?? "");
   const [trackingMonth, setTrackingMonth] = useState(
     initialSettings?.tracking_start_month ? initialSettings.tracking_start_month.slice(0, 7) : "",
@@ -43,6 +45,11 @@ export function SettingsForm({ initialSettings, canEdit, hasEntries }: Props) {
   const [floorBasis, setFloorBasis] = useState<"total" | "usable">(
     initialSettings?.floor_basis ?? "total",
   );
+
+  // Profile & Privacy state
+  const [displayName, setDisplayName] = useState(initialCustomer?.display_name ?? "");
+  const [shareWithCa, setShareWithCa] = useState(Boolean(initialCustomer?.share_with_ca));
+  const [confirmingShareModal, setConfirmingShareModal] = useState(false);
 
   const [initialMonth] = useState(
     initialSettings?.tracking_start_month ? initialSettings.tracking_start_month.slice(0, 7) : "",
@@ -82,6 +89,21 @@ export function SettingsForm({ initialSettings, canEdit, hasEntries }: Props) {
     });
   }
 
+  function handleShareToggle(nextChecked: boolean) {
+    if (nextChecked) {
+      // Turning ON requires confirmation
+      setConfirmingShareModal(true);
+    } else {
+      // Turning OFF applies immediately
+      setShareWithCa(false);
+    }
+  }
+
+  function confirmShare() {
+    setShareWithCa(true);
+    setConfirmingShareModal(false);
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!canEdit) return;
@@ -89,6 +111,9 @@ export function SettingsForm({ initialSettings, canEdit, hasEntries }: Props) {
     setSaved(false);
 
     // Client-side quick check
+    if (!displayName.trim()) {
+      return setError("Display name is required.");
+    }
     const openRes = parseRupeesAllowZero(openingBalance);
     if (!openRes.ok) return setError(`Opening balance: ${openRes.error}`);
     const floorRes = parseRupeesAllowZero(balanceFloor);
@@ -99,7 +124,15 @@ export function SettingsForm({ initialSettings, canEdit, hasEntries }: Props) {
     if (!emgRes.ok) return setError(`Emergency target: ${emgRes.error}`);
 
     startTransition(async () => {
-      const res = await updateSettings(loadedUpdatedAt, {
+      // 1. Update customer profile (display name and share_with_ca)
+      const profRes = await updateCustomerProfile(displayName.trim(), shareWithCa);
+      if (!profRes.ok) {
+        setError(profRes.error);
+        return;
+      }
+
+      // 2. Update financial settings
+      const setRes = await updateSettings(loadedUpdatedAt, {
         opening_balance: openingBalance,
         balance_floor: balanceFloor,
         warning_buffer: warningBuffer,
@@ -108,11 +141,12 @@ export function SettingsForm({ initialSettings, canEdit, hasEntries }: Props) {
         tracking_start_month: trackingMonth ? `${trackingMonth}-01` : "",
       });
 
-      if (!res.ok) {
-        setError(res.error);
-        setConflict(Boolean(res.conflict));
+      if (!setRes.ok) {
+        setError(setRes.error);
+        setConflict(Boolean(setRes.conflict));
         return;
       }
+
       setSaved(true);
       setTimeout(() => setSaved(false), 5000);
     });
@@ -120,61 +154,172 @@ export function SettingsForm({ initialSettings, canEdit, hasEntries }: Props) {
 
   if (!canEdit) {
     return (
-      <div className="rounded-xl border border-surface-border bg-surface p-6 shadow-sm">
-        <div className="mb-4 flex items-center justify-between border-b border-surface-border pb-3">
-          <h2 className="text-base font-semibold">Ledger Settings</h2>
-          <span className="rounded border border-surface-border px-2 py-0.5 text-xs text-foreground-muted">
-            Read-only (Auditor)
-          </span>
+      <div className="space-y-6">
+        {/* Customer Profile (Read-only for Auditor) */}
+        <div className="rounded-xl border border-surface-border bg-surface p-6 shadow-sm">
+          <div className="mb-4 flex items-center justify-between border-b border-surface-border pb-3">
+            <h2 className="text-base font-semibold">Customer Profile & Sharing</h2>
+            <span className="rounded border border-surface-border px-2 py-0.5 text-xs text-foreground-muted">
+              Read-only (Auditor)
+            </span>
+          </div>
+          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-xs text-foreground-muted">Customer Name</dt>
+              <dd className="text-base font-medium">
+                {initialCustomer?.display_name || "Customer"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-foreground-muted">CA Sharing Status</dt>
+              <dd className="text-base font-medium text-emerald-400">
+                Active (Shared with CA)
+              </dd>
+            </div>
+          </dl>
         </div>
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <dt className="text-xs text-foreground-muted">Tracking Start Month</dt>
-            <dd className="text-base font-medium">
-              {initialSettings?.tracking_start_month
-                ? initialSettings.tracking_start_month.slice(0, 7)
-                : "Not configured"}
-            </dd>
+
+        {/* Ledger Settings (Read-only for Auditor) */}
+        <div className="rounded-xl border border-surface-border bg-surface p-6 shadow-sm">
+          <div className="mb-4 flex items-center justify-between border-b border-surface-border pb-3">
+            <h2 className="text-base font-semibold">Ledger & Balance Settings</h2>
+            <span className="rounded border border-surface-border px-2 py-0.5 text-xs text-foreground-muted">
+              Read-only (Auditor)
+            </span>
           </div>
-          <div>
-            <dt className="text-xs text-foreground-muted">Opening Balance</dt>
-            <dd className="text-base font-medium">
-              {formatRupees(initialSettings?.opening_balance_paise ?? 0)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-foreground-muted">Balance Floor</dt>
-            <dd className="text-base font-medium">
-              {formatRupees(initialSettings?.balance_floor_paise ?? 1500000)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-foreground-muted">Warning Buffer</dt>
-            <dd className="text-base font-medium">
-              {formatRupees(initialSettings?.warning_buffer_paise ?? 500000)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-foreground-muted">Emergency Fund Target</dt>
-            <dd className="text-base font-medium">
-              {formatRupees(initialSettings?.emergency_target_paise ?? 50000)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-foreground-muted">Floor Basis</dt>
-            <dd className="text-base font-medium">
-              {initialSettings?.floor_basis === "usable"
-                ? "Usable balance (Total − Reserve)"
-                : "Total balance"}
-            </dd>
-          </div>
-        </dl>
+          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-xs text-foreground-muted">Tracking Start Month</dt>
+              <dd className="text-base font-medium">
+                {initialSettings?.tracking_start_month
+                  ? initialSettings.tracking_start_month.slice(0, 7)
+                  : "Not configured"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-foreground-muted">Opening Balance</dt>
+              <dd className="text-base font-medium">
+                {formatRupees(initialSettings?.opening_balance_paise ?? 0)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-foreground-muted">Balance Floor</dt>
+              <dd className="text-base font-medium">
+                {formatRupees(initialSettings?.balance_floor_paise ?? 1500000)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-foreground-muted">Warning Buffer</dt>
+              <dd className="text-base font-medium">
+                {formatRupees(initialSettings?.warning_buffer_paise ?? 500000)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-foreground-muted">Emergency Fund Target</dt>
+              <dd className="text-base font-medium">
+                {formatRupees(initialSettings?.emergency_target_paise ?? 50000)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-foreground-muted">Floor Basis</dt>
+              <dd className="text-base font-medium">
+                {initialSettings?.floor_basis === "usable"
+                  ? "Usable balance (Total − Reserve)"
+                  : "Total balance"}
+              </dd>
+            </div>
+          </dl>
+        </div>
       </div>
     );
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Profile & Privacy Section */}
+      <div className="rounded-xl border border-surface-border bg-surface p-6 shadow-sm">
+        <h2 className="mb-4 text-base font-semibold">Profile & Privacy</h2>
+
+        <div className="space-y-5">
+          <div>
+            <label htmlFor="display_name" className={labelClass}>
+              Display Name
+            </label>
+            <input
+              id="display_name"
+              type="text"
+              maxLength={60}
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="Your name or nickname"
+              className={inputClass}
+            />
+            <p className="mt-1 text-xs text-foreground-muted">
+              Used to identify your account and personalize your ledger.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-surface-border bg-background p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <label htmlFor="share_with_ca" className="text-sm font-semibold text-foreground cursor-pointer">
+                  Share my ledger with the CA
+                </label>
+                <p className="mt-1 text-xs text-foreground-muted">
+                  When enabled, your CA (Khanak) can view your income, spending, balances, categories, and notes in read-only mode, and can leave notes on your entries. She cannot add, edit, or delete any of your financial records. Turning this off revokes her access immediately. Past notes and conversation history will remain safely preserved in your records.
+                </p>
+              </div>
+
+              <input
+                id="share_with_ca"
+                type="checkbox"
+                checked={shareWithCa}
+                onChange={(e) => handleShareToggle(e.target.checked)}
+                className="mt-1 h-5 w-5 rounded border-surface-border text-accent focus:ring-accent cursor-pointer"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Confirmation Modal for Sharing with CA */}
+      {confirmingShareModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-surface-border bg-surface p-6 shadow-2xl space-y-4">
+            <div className="flex items-center gap-3">
+              <span className="text-2xl" aria-hidden="true">🤝</span>
+              <h3 className="text-base font-bold text-foreground">
+                Share Ledger with CA Khanak?
+              </h3>
+            </div>
+            <p className="text-sm text-foreground-muted">
+              Are you sure you want to share your ledger? Khanak will be granted read-only visibility to inspect your vouchers, category breakdown, summaries, and leave audit notes. She will not be able to modify or delete any of your entries. You can revoke access at any time.
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmingShareModal(false)}
+                className="min-h-10 rounded-lg border border-surface-border px-4 text-xs font-semibold hover:bg-surface-raised"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmShare}
+                className="min-h-10 rounded-lg bg-accent px-4 text-xs font-semibold text-white hover:bg-accent-hover"
+              >
+                Confirm & Enable Sharing
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Ledger & Balance Settings */}
       <div className="rounded-xl border border-surface-border bg-surface p-6 shadow-sm">
         <h2 className="mb-4 text-base font-semibold">Ledger & Balance Settings</h2>
 
@@ -325,4 +470,3 @@ export function SettingsForm({ initialSettings, canEdit, hasEntries }: Props) {
     </form>
   );
 }
-

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { GENERIC_ERROR, getSession, requireAdmin, type ActionResult } from "@/lib/session";
+import { GENERIC_ERROR, getSession, requireCustomer, type ActionResult } from "@/lib/session";
 import { CATEGORY_COLUMNS, type CategoryRow } from "@/lib/types";
 import { MAX_DEPTH, canAddChild, isDefaultBucket } from "@/lib/categories";
 import { isUuid, validateCategoryName } from "@/lib/validation";
@@ -19,8 +19,15 @@ function dbMessage(error: { code?: string; message?: string }): string {
   return GENERIC_ERROR;
 }
 
-async function loadActive(supabase: NonNullable<Awaited<ReturnType<typeof getSession>>>["supabase"]) {
-  const { data } = await supabase.from("categories").select(CATEGORY_COLUMNS).is("deleted_at", null);
+async function loadActive(
+  supabase: NonNullable<Awaited<ReturnType<typeof getSession>>>["supabase"],
+  customerId: string,
+) {
+  const { data } = await supabase
+    .from("categories")
+    .select(CATEGORY_COLUMNS)
+    .eq("customer_id", customerId)
+    .is("deleted_at", null);
   return (data ?? []) as CategoryRow[];
 }
 
@@ -33,14 +40,14 @@ export async function addCategory(
   name: string,
   topLevelKind: "custom" | "investments" = "custom",
 ): Promise<ActionResult> {
-  const auth = await requireAdmin();
+  const auth = await requireCustomer();
   if ("fail" in auth) return auth.fail;
   const n = validateCategoryName(name);
   if (!n.ok) return { ok: false, error: n.error };
   if (parentId !== null && !isUuid(parentId)) return { ok: false, error: GENERIC_ERROR };
 
-  const { supabase, user } = auth.session;
-  const active = await loadActive(supabase);
+  const { supabase, user, customerId } = auth.session;
+  const active = await loadActive(supabase, customerId);
   const byId = new Map(active.map((c) => [c.id, c]));
 
   let kind: CategoryRow["kind"];
@@ -60,14 +67,21 @@ export async function addCategory(
 
   const { error } = await supabase
     .from("categories")
-    .insert({ parent_id: parentId, name: n.value, kind, sort_order: sortOrder, created_by: user.id });
+    .insert({
+      customer_id: customerId,
+      parent_id: parentId,
+      name: n.value,
+      kind,
+      sort_order: sortOrder,
+      created_by: user.id,
+    });
   if (error) return { ok: false, error: dbMessage(error) };
   refresh();
   return { ok: true };
 }
 
 export async function renameCategory(id: string, name: string): Promise<ActionResult> {
-  const auth = await requireAdmin();
+  const auth = await requireCustomer();
   if ("fail" in auth) return auth.fail;
   const n = validateCategoryName(name);
   if (!n.ok) return { ok: false, error: n.error };
@@ -77,6 +91,7 @@ export async function renameCategory(id: string, name: string): Promise<ActionRe
     .from("categories")
     .update({ name: n.value })
     .eq("id", id)
+    .eq("customer_id", auth.session.customerId)
     .is("deleted_at", null)
     .select("id");
   if (error) return { ok: false, error: dbMessage(error) };
@@ -87,12 +102,12 @@ export async function renameCategory(id: string, name: string): Promise<ActionRe
 
 /** Moves a bucket up or down among its siblings by renumbering sort_order 1..n. */
 export async function moveCategory(id: string, direction: "up" | "down"): Promise<ActionResult> {
-  const auth = await requireAdmin();
+  const auth = await requireCustomer();
   if ("fail" in auth) return auth.fail;
   if (!isUuid(id) || (direction !== "up" && direction !== "down")) return { ok: false, error: GENERIC_ERROR };
 
-  const { supabase } = auth.session;
-  const active = await loadActive(supabase);
+  const { supabase, customerId } = auth.session;
+  const active = await loadActive(supabase, customerId);
   const target = active.find((c) => c.id === id);
   if (!target) return { ok: false, error: "That bucket no longer exists." };
 
@@ -110,6 +125,7 @@ export async function moveCategory(id: string, direction: "up" | "down"): Promis
       .from("categories")
       .update({ sort_order: i + 1 })
       .eq("id", siblings[i].id)
+      .eq("customer_id", customerId)
       .is("deleted_at", null);
     if (error) return { ok: false, error: dbMessage(error) };
   }
@@ -119,12 +135,12 @@ export async function moveCategory(id: string, direction: "up" | "down"): Promis
 
 /** Archive = soft delete. Old transactions keep showing the category name. */
 export async function archiveCategory(id: string): Promise<ActionResult> {
-  const auth = await requireAdmin();
+  const auth = await requireCustomer();
   if ("fail" in auth) return auth.fail;
   if (!isUuid(id)) return { ok: false, error: GENERIC_ERROR };
 
-  const { supabase, user } = auth.session;
-  const active = await loadActive(supabase);
+  const { supabase, user, customerId } = auth.session;
+  const active = await loadActive(supabase, customerId);
   const target = active.find((c) => c.id === id);
   if (!target) return { ok: false, error: "That bucket no longer exists." };
   if (isDefaultBucket(target)) {
@@ -138,6 +154,7 @@ export async function archiveCategory(id: string): Promise<ActionResult> {
     .from("categories")
     .update({ deleted_at: new Date().toISOString(), deleted_by: user.id })
     .eq("id", id)
+    .eq("customer_id", customerId)
     .is("deleted_at", null);
   if (error) return { ok: false, error: dbMessage(error) };
   refresh();

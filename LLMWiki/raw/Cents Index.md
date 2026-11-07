@@ -20,3 +20,6 @@ Start here. Notes in this vault:
 - [[Phase 5A Notes]]
 - [[Auditor Guide]]
 - [[Phase 5A Manual Test Plan]]
+- [[Adding a Friend]]
+- [[Friend Guide]]
+- [[Multi-Customer Manual Test Plan]]

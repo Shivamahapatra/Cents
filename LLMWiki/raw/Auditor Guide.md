@@ -3,10 +3,11 @@
 A reference guide for [[Khanak]], Auditor preparing for CA examination and financial review.
 
 ## Overview
-Cents is designed to give you complete visibility into the financial records, receipts, and tax categorizations maintained by [[Sneha]].
+Cents provides complete visibility into the financial records, receipts, and tax categorizations maintained by customers who choose to share their ledgers with you.
 
 As the Auditor, your account has:
-- Complete read access to all income vouchers, spending transactions, category trees, settings, and change histories.
+- A customer portal (`/customers`) listing all customers who have shared their ledger with you.
+- Complete read access to shared customer income vouchers, spending transactions, category trees, settings, and change histories under `/c/[customerId]`.
 - Interactive audit notes capabilities: you can attach remarks, questions, or clarification requests to any entry.
 - A financial-year summary view structured around Indian income tax preparation (1 April to 31 March).
 
@@ -14,42 +15,38 @@ As the Auditor, your account has:
 1. Navigate to the Cents web application.
 2. Sign in with your registered email and password.
 3. Complete the two-factor authentication (MFA TOTP) prompt using your authenticator app.
-4. Your role is recognized as `auditor`, tailoring the interface for audit review.
+4. Your role is recognized as `auditor`. You are immediately directed to the Customer Directory (`/customers`).
 
 ## Navigating the Application
 
-### 1. Combined Ledger (`/ledger`)
-- Access the chronological ledger listing every income and spending transaction.
-- **Filters**:
-  - **Type**: Toggle between `All`, `Income`, and `Spending`.
-  - **Financial Year / Range**: Filter by standard Indian financial years (e.g., `FY 2024-25`) or select a custom date window.
-  - **Tax Classification**: Filter by `Personal`, `Business`, or `Unsure`.
-  - **Category**: Filter by any top-level bucket or sub-bucket. Choosing a parent bucket automatically includes all its sub-categories.
-  - **Search**: Search by description, merchant, remarks, or income source.
-- **Reviewing Details**: Click **View** on any entry to open the detail panel displaying full metadata, timestamps, and previous revisions.
+### 1. Customer Directory (`/customers`)
+- Displays all customers who have toggled **"Share my ledger with the CA"** to enabled.
+- Customers who have not enabled sharing (or who have revoked access) do not appear here.
+- Selecting a customer opens their audit workspace under `/c/[customerId]`.
 
-### 2. Financial Year Summary (`/summary`)
-- Review financial-year performance and tax breakdowns:
-  - **Total Net Income**: Net earnings received across all sources.
-  - **Gross Income & TDS**: Gross earnings and tax deducted at source.
-  - **Total Spending**: Complete operational and personal expenditures.
-  - **Net Savings**: Net income minus total spending.
-- **Tax Classification Summary**: Grouped breakdown of Business vs. Personal spending and income.
-- **Items Marked 'Unsure'**: A dedicated alert section highlighting transactions flagged as unsure. Click the link to jump directly to those entries in the ledger to review or query them.
-- **Spending by Category**: Detailed hierarchical breakdown showing totals per category path.
+### 2. Customer Audit Workspace (`/c/[customerId]`)
+When viewing a customer's workspace, a persistent banner reminds you that you are in a read-only auditor view for that specific customer.
 
-### 3. CA Notes & Queries (`/notes`)
-- You can leave notes directly on any voucher via the **View** drawer in the Ledger or on the Income/Transactions lists.
-- Use notes to ask for supporting receipts, question business tax justifications, or request invoice details.
-- Track all queries across the entire ledger using the **Notes Inbox** (`/notes`).
-  - **Open**: Notes awaiting response or clarification.
-  - **Resolved**: Closed audit points.
-  - **All**: Complete conversation history.
-- The top navigation bar displays a live badge indicating the number of open notes.
+- **Dashboard (`/c/[customerId]`)**: Overview of usable balance, emergency reserve status, and current month cash flow.
+- **Combined Ledger (`/c/[customerId]/ledger`)**:
+  - Chronological ledger of all inflows and outflows for that customer.
+  - **Filters**: Type (`All`, `Income`, `Spending`), Financial Year (e.g., `FY 2024-25`), Tax Classification (`Personal`, `Business`, `Unsure`), Category hierarchy, and full-text Search.
+  - **Reviewing Details**: Click **View** on any entry to open the detail panel displaying metadata, timestamps, and revision histories.
+- **Financial Year Summary (`/c/[customerId]/summary`)**:
+  - Net Income, Gross Income & TDS, Total Spending, Net Savings.
+  - Tax classification breakdown (Business vs Personal).
+  - Items marked 'Unsure' alerting you to ambiguous deductions.
+  - Category spending breakdown.
+- **Customer Notes (`/c/[customerId]/notes`)**:
+  - Filter notes for this specific customer (`Open`, `Addressed`, `Dismissed`, `All`).
+  - Open any note to review the conversation or reply.
+- **Customer Income & Transactions (`/c/[customerId]/income`, `/c/[customerId]/transactions`)**: Detailed lists with read-only view.
+- **Customer Settings (`/c/[customerId]/settings`)**: Read-only inspection of the customer's opening balance, balance floor, emergency fund target, and profile settings.
 
 ## Permissions & Data Security
-- **Read-Only Ledger**: You cannot alter, delete, or create financial entries or categories. Add/Edit/Delete actions are intentionally hidden.
-- **Authorship Control**: You have full control over your own notes (you can edit or retract remarks you posted).
-- **Protection of Audit Notes**: The system prohibits [[Sneha]] from editing or deleting your notes. She can reply to your notes and mark them as resolved, but cannot modify your written audit trail.
+- **Privacy by Default**: You can only access a customer's records if they have explicitly enabled **"Share my ledger with the CA"**. If a customer has not shared, navigating to `/c/<customerId>` returns: *"This customer ledger is either not shared with you or does not exist."*
+- **Read-Only Ledger**: You cannot alter, delete, or create financial entries, categories, or customer settings. Add/Edit/Delete actions are disabled and hidden.
+- **Audit Notes Rights**: You have full control over your own notes (you can create notes, reply, and edit remarks you posted).
+- **Audit Trail Integrity**: The customer cannot edit or delete your written notes. They can reply to your notes and update their status (e.g. from `open` to `addressed`), but cannot tamper with your audit trail.
 
-Related: [[CA Auditor Requirements]], [[Khanak]], [[Phase 5A Notes]], [[Build Phases]], [[Cents Decisions]]
+Related: [[CA Auditor Requirements]], [[Khanak]], [[Friend Guide]], [[Adding a Friend]], [[Build Phases]], [[Cents Decisions]]

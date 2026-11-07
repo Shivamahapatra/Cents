@@ -1,16 +1,31 @@
 # Security Checklist
 
-Goal: data stays between Sneha and [[Khanak]] only.
+Goal: zero data leakage, strict multi-customer tenant isolation, and controlled CA auditor access.
 
-- [ ] Public sign-ups disabled in Supabase Auth
-- [ ] Two accounts created manually; email allowlist table
-- [ ] Roles stored in a database table, not user metadata
-- [ ] RLS enabled on every table
-- [ ] Khanak: read-only, except inserting into ca_notes
-- [ ] Two-factor login on both accounts
-- [ ] Private Storage bucket for receipts
-- [ ] service_role key never in frontend code or Git
-- [ ] Private GitHub repo; .env ignored
-- [ ] No analytics or third-party trackers
-- [ ] Database backups enabled
-- [ ] Verified with a third account that it sees nothing
+## Access & Authentication
+- [x] Public sign-ups disabled in Supabase Auth (allowlist gate enforced).
+- [x] `public.allowed_users` table controls registration and login access.
+- [x] Roles stored in a database table (`allowed_users`), never in client-editable user metadata.
+- [x] Two roles supported: `'customer'` (multi-tenant) and `'auditor'` (Khanak).
+- [x] Multi-Factor Authentication (MFA / TOTP) enforced for all routes except `/login` and `/auth/*`.
+- [x] Session verification checks both `aal2` (MFA level 2) and `allowed_users` enrollment.
+
+## Tenant Isolation & Authorization
+- [x] Row Level Security (RLS) enabled and forced on every table.
+- [x] Every ledger table (`categories`, `income`, `transactions`, `ca_notes`, `settings`, `attachments`) has `customer_id` referencing `customers(id)`.
+- [x] Foreign keys use composite constraints `(id, customer_id)` to ensure entries cannot cross customer boundaries.
+- [x] Customers can only read, insert, and update their own records.
+- [x] Hard deletion disabled; soft delete via `deleted_at` everywhere.
+- [x] Auditor (`Khanak`) has read-only access to a customer's ledger ONLY when that customer's `share_with_ca = true`.
+- [x] Unshared customers return identical opaque 404/not found responses to the auditor (*"This customer ledger is either not shared with you or does not exist."*).
+- [x] Auditor can only insert and update her own `ca_notes`; cannot modify customer financial records.
+- [x] Customers can reply to CA notes and adjust status (`open` -> `addressed`), but cannot edit or delete the auditor's text.
+
+## Infrastructure & Secrets
+- [x] `service_role` key never exposed to frontend code, server actions, or Git history.
+- [x] Private GitHub repository; `.env`, `.env.local` strictly ignored.
+- [x] `.obsidian` UI cache strictly excluded from Git.
+- [x] No third-party trackers, external fonts, or analytics scripts.
+- [x] Security headers enforced: CSP, X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy strict-origin-when-cross-origin.
+
+See also: [[Adding a Friend]], [[Friend Guide]], [[Auditor Guide]], [[Multi-Customer Manual Test Plan]].

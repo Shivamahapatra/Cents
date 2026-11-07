@@ -16,6 +16,8 @@ interface Props {
   selectedFy: string;
   fys: FinancialYearInfo[];
   categories: CategoryRow[];
+  basePath?: string;
+  ledgerBasePath?: string;
 }
 
 interface TaxFlagSummary {
@@ -40,6 +42,8 @@ export function SummaryView({
   selectedFy,
   fys,
   categories,
+  basePath = "/summary",
+  ledgerBasePath = "/ledger",
 }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -51,13 +55,13 @@ export function SummaryView({
 
   function handleFyChange(code: string) {
     setShowCustomRange(false);
-    router.push(`/summary?fy=${code}`);
+    router.push(`${basePath}?fy=${code}`);
   }
 
   function handleCustomRangeSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (customFrom && customTo) {
-      router.push(`/summary?from=${customFrom}&to=${customTo}`);
+      router.push(`${basePath}?from=${customFrom}&to=${customTo}`);
     }
   }
 
@@ -141,8 +145,8 @@ export function SummaryView({
   const totalUnsurePaise = unsureIncome.gross_paise + unsureSpend.amount_paise;
 
   const ledgerUnsureLink = isCustom
-    ? `/ledger?tax=unsure&from=${startDate}&to=${endDate}`
-    : `/ledger?tax=unsure&fy=${selectedFy}`;
+    ? `${ledgerBasePath}?tax=unsure&from=${startDate}&to=${endDate}`
+    : `${ledgerBasePath}?tax=unsure&fy=${selectedFy}`;
 
   const periodNetPaise = totalIncomeNet - totalSpendAmount;
 

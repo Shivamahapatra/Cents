@@ -4,7 +4,7 @@ import type { CategoryRow } from "@/lib/types";
 
 // Literal structural inputs for pure-function tests (not ledger data).
 const row = (id: string, parent_id: string | null, name: string, sort_order: number, kind: CategoryRow["kind"] = "custom", deleted_at: string | null = null): CategoryRow => ({
-  id, parent_id, name, kind, sort_order, deleted_at,
+  id, customer_id: "cust-1", parent_id, name, kind, sort_order, deleted_at,
 });
 
 const cats: CategoryRow[] = [

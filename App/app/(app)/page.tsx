@@ -16,6 +16,8 @@ interface Props {
 export default async function DashboardPage({ searchParams }: Props) {
   const session = await getSession();
   if (!session) redirect("/login");
+  if (session.role === "auditor") redirect("/customers");
+  if (session.role !== "customer" || !session.customerId) redirect("/login");
 
   const params = await searchParams;
   const month =
@@ -25,7 +27,11 @@ export default async function DashboardPage({ searchParams }: Props) {
 
   const [summaryRes, settingsRes] = await Promise.all([
     session.supabase.rpc("balance_summary", { p_month: `${month}-01` }),
-    session.supabase.from("settings").select(SETTINGS_COLUMNS).eq("id", 1).maybeSingle(),
+    session.supabase
+      .from("settings")
+      .select(SETTINGS_COLUMNS)
+      .eq("customer_id", session.customerId)
+      .maybeSingle(),
   ]);
 
   const summary = (summaryRes.data?.[0] as BalanceSummaryRow | undefined) ?? null;

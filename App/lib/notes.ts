@@ -20,7 +20,7 @@ export function canDeleteNote(
   userId: string,
 ): boolean {
   if (note.deleted_at !== null && note.deleted_at !== undefined) return false;
-  // A user may only delete their own notes; the owner cannot delete the auditor's notes.
+  // A user may only delete their own notes; a customer cannot delete the auditor's notes.
   return note.author_id === userId;
 }
 
@@ -34,8 +34,8 @@ export function canChangeNoteStatus(
   // Status belongs only to top-level notes, not replies
   if (note.parent_note_id !== null && note.parent_note_id !== undefined) return false;
 
-  if (role === "admin") {
-    // Owner can change status on any top-level note
+  if (role === "customer") {
+    // Customer can change status on any top-level note on their ledger
     return true;
   }
   if (role === "auditor") {
@@ -46,7 +46,7 @@ export function canChangeNoteStatus(
 }
 
 /**
- * Returns a human-friendly role label ("Owner" or "Auditor"), never exposing user emails or raw IDs.
+ * Returns a human-friendly role label ("Customer" or "Auditor"), never exposing user emails or raw IDs.
  */
 export function authorDisplay(
   authorId: string,
@@ -55,9 +55,9 @@ export function authorDisplay(
 ): { label: string; isYou: boolean } {
   const isYou = authorId === currentUserId;
   if (isYou) {
-    const roleTitle = currentUserRole === "admin" ? "Owner" : "Auditor";
+    const roleTitle = currentUserRole === "customer" ? "Customer" : "Auditor";
     return { label: `You (${roleTitle})`, isYou: true };
   }
-  const otherTitle = currentUserRole === "admin" ? "Auditor" : "Owner";
+  const otherTitle = currentUserRole === "customer" ? "Auditor" : "Customer";
   return { label: otherTitle, isYou: false };
 }

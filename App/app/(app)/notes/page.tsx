@@ -12,6 +12,8 @@ interface Props {
 export default async function NotesPage({ searchParams }: Props) {
   const session = await getSession();
   if (!session) redirect("/login");
+  if (session.role === "auditor") redirect("/customers");
+  if (session.role !== "customer" || !session.customerId) redirect("/login");
 
   const params = await searchParams;
   const statusParam = params?.status === "resolved" ? "resolved" : params?.status === "all" ? "all" : "open";
@@ -24,15 +26,17 @@ export default async function NotesPage({ searchParams }: Props) {
       <div>
         <h1 className="text-xl font-bold tracking-tight">Audit Notes & Remarks</h1>
         <p className="text-xs text-foreground-muted sm:text-sm">
-          Communications and questions between Auditor and Owner regarding ledger vouchers.
+          Communications and questions between Auditor and Customer regarding ledger vouchers.
         </p>
       </div>
 
       <NotesList
         initialItems={items}
         currentUserId={session.user.id}
-        role={session.role ?? "auditor"}
+        role="customer"
         currentStatus={statusParam}
+        basePath="/notes"
+        ledgerBasePath="/ledger"
       />
     </div>
   );

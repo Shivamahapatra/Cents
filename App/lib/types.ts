@@ -1,9 +1,10 @@
-export type Role = "admin" | "auditor";
+export type Role = "customer" | "auditor";
 
 export type CategoryKind = "emergency_fund" | "savings" | "expenses" | "investments" | "custom";
 
 export interface CategoryRow {
   id: string;
+  customer_id: string;
   parent_id: string | null;
   name: string;
   kind: CategoryKind;
@@ -13,6 +14,7 @@ export interface CategoryRow {
 
 export interface IncomeRow {
   id: string;
+  customer_id: string;
   entry_date: string;
   amount_paise: number;
   source: string;
@@ -29,6 +31,7 @@ export type TaxFlag = "personal" | "business" | "unsure";
 
 export interface TransactionRow {
   id: string;
+  customer_id: string;
   entry_date: string;
   amount_paise: number;
   category_id: string;
@@ -40,8 +43,16 @@ export interface TransactionRow {
   deleted_at: string | null;
 }
 
+export interface CustomerRow {
+  id: string;
+  display_name: string;
+  share_with_ca: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface SettingsRow {
-  id: number;
+  customer_id: string;
   opening_balance_paise: number;
   balance_floor_paise: number;
   warning_buffer_paise: number;
@@ -73,18 +84,20 @@ export interface BalanceSummaryRow {
   floor_status: "ok" | "warning" | "breach";
 }
 
+export const CUSTOMER_COLUMNS = "id, display_name, share_with_ca, created_at, updated_at";
 export const INCOME_COLUMNS =
-  "id, entry_date, amount_paise, source, client, invoice_number, tds_paise, tax_flag, note, updated_at, deleted_at";
+  "id, customer_id, entry_date, amount_paise, source, client, invoice_number, tds_paise, tax_flag, note, updated_at, deleted_at";
 export const TRANSACTION_COLUMNS =
-  "id, entry_date, amount_paise, category_id, note, payment_method, tax_flag, from_emergency, updated_at, deleted_at";
-export const CATEGORY_COLUMNS = "id, parent_id, name, kind, sort_order, deleted_at";
+  "id, customer_id, entry_date, amount_paise, category_id, note, payment_method, tax_flag, from_emergency, updated_at, deleted_at";
+export const CATEGORY_COLUMNS = "id, customer_id, parent_id, name, kind, sort_order, deleted_at";
 export const SETTINGS_COLUMNS =
-  "id, opening_balance_paise, balance_floor_paise, warning_buffer_paise, emergency_target_paise, floor_basis, tracking_start_month, updated_at, updated_by";
+  "customer_id, opening_balance_paise, balance_floor_paise, warning_buffer_paise, emergency_target_paise, floor_basis, tracking_start_month, updated_at, updated_by";
 export const CA_NOTE_COLUMNS =
-  "id, transaction_id, income_id, body, status, author_id, parent_note_id, created_at, updated_at, deleted_at, deleted_by";
+  "id, customer_id, transaction_id, income_id, body, status, author_id, parent_note_id, created_at, updated_at, deleted_at, deleted_by";
 
 export interface CaNoteRow {
   id: string;
+  customer_id: string;
   transaction_id: string | null;
   income_id: string | null;
   body: string;
@@ -109,6 +122,7 @@ export interface PeriodTotalRow {
 
 /** Text field limits, enforced on the server. */
 export const LIMITS = {
+  displayName: 60,
   source: 80,
   client: 120,
   invoice: 60,

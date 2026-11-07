@@ -39,13 +39,23 @@ interface Props {
 export default async function LedgerPage({ searchParams }: Props) {
   const session = await getSession();
   if (!session) redirect("/login");
+  if (session.role === "auditor") redirect("/customers");
+  if (session.role !== "customer" || !session.customerId) redirect("/login");
 
+  const customerId = session.customerId;
   const params = await searchParams;
 
-  // 1. Fetch settings and categories
+  // 1. Fetch settings and categories scoped to customer
   const [settingsRes, catsRes] = await Promise.all([
-    session.supabase.from("settings").select(SETTINGS_COLUMNS).eq("id", 1).maybeSingle(),
-    session.supabase.from("categories").select(CATEGORY_COLUMNS),
+    session.supabase
+      .from("settings")
+      .select(SETTINGS_COLUMNS)
+      .eq("customer_id", customerId)
+      .maybeSingle(),
+    session.supabase
+      .from("categories")
+      .select(CATEGORY_COLUMNS)
+      .eq("customer_id", customerId),
   ]);
 
   const settings = (settingsRes.data as unknown as SettingsRow | null) ?? null;
@@ -86,6 +96,7 @@ export default async function LedgerPage({ searchParams }: Props) {
     const { data: openNotes } = await session.supabase
       .from("ca_notes")
       .select("transaction_id, income_id")
+      .eq("customer_id", customerId)
       .is("parent_note_id", null)
       .eq("status", "open")
       .is("deleted_at", null);
@@ -109,6 +120,7 @@ export default async function LedgerPage({ searchParams }: Props) {
         let q = session.supabase
           .from("income")
           .select(INCOME_COLUMNS)
+          .eq("customer_id", customerId)
           .gte("entry_date", startDate)
           .lte("entry_date", endDate);
 
@@ -137,6 +149,7 @@ export default async function LedgerPage({ searchParams }: Props) {
         let q = session.supabase
           .from("transactions")
           .select(TRANSACTION_COLUMNS)
+          .eq("customer_id", customerId)
           .gte("entry_date", startDate)
           .lte("entry_date", endDate);
 
@@ -226,6 +239,7 @@ export default async function LedgerPage({ searchParams }: Props) {
     let noteQuery = session.supabase
       .from("ca_notes")
       .select("id, transaction_id, income_id, status")
+      .eq("customer_id", customerId)
       .is("parent_note_id", null)
       .is("deleted_at", null);
 
@@ -274,7 +288,10 @@ export default async function LedgerPage({ searchParams }: Props) {
         categories={categories}
         fys={fys}
         currentUserId={session.user.id}
-        role={session.role ?? "auditor"}
+        role="customer"
+        basePath="/ledger"
+        incomeBasePath="/income"
+        spendingBasePath="/transactions"
       />
     </div>
   );

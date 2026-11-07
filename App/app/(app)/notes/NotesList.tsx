@@ -14,9 +14,18 @@ interface Props {
   currentUserId: string;
   role: Role;
   currentStatus: "open" | "resolved" | "all";
+  basePath?: string;
+  ledgerBasePath?: string;
 }
 
-export function NotesList({ initialItems, currentUserId, role, currentStatus }: Props) {
+export function NotesList({
+  initialItems,
+  currentUserId,
+  role,
+  currentStatus,
+  basePath = "/notes",
+  ledgerBasePath = "/ledger",
+}: Props) {
   const [items, setItems] = useState<InboxNoteItem[]>(initialItems);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -37,7 +46,7 @@ export function NotesList({ initialItems, currentUserId, role, currentStatus }: 
     });
   }
 
-  const filterHref = (s: string) => `/notes?status=${s}`;
+  const filterHref = (s: string) => `${basePath}?status=${s}`;
 
   return (
     <div className="space-y-4">
@@ -76,7 +85,7 @@ export function NotesList({ initialItems, currentUserId, role, currentStatus }: 
           </p>
           <div className="mt-4">
             <Link
-              href="/ledger"
+              href={ledgerBasePath}
               className="inline-flex min-h-11 items-center rounded-lg border border-surface-border bg-background px-4 text-xs font-semibold hover:bg-surface-raised"
             >
               Browse Ledger to leave notes
@@ -115,7 +124,7 @@ export function NotesList({ initialItems, currentUserId, role, currentStatus }: 
                     </div>
 
                     <Link
-                      href={`/ledger?q=${encodeURIComponent(target.title.slice(0, 30))}`}
+                      href={`${ledgerBasePath}?q=${encodeURIComponent(target.title.slice(0, 30))}`}
                       className="font-medium text-blue-400 hover:underline"
                     >
                       View in Ledger →

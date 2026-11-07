@@ -4,12 +4,20 @@ Build in order and review each phase before the next.
 
 0. **Foundations**: git, Supabase, Vercel, env (Done)
 1. **Login, roles, DB security**: auth, two roles, email allowlist, RLS, database schema ([[Security Checklist]]) (Done)
-2. **Logging income and transactions**: bucket tree, transaction logging, input forms ([[Phase 2 Notes]], [[Phase 2 Manual Test Plan]]) (Complete, awaiting manual verification)
-3. **Dashboard and balance floor**: settings, emergency reserve, [[Money Model]], [[Balance Floor]], [[Phase 3 Notes]], [[Phase 3 Manual Test Plan]] (Complete, awaiting manual verification)
-4. **Goals and red alerts**: budget limits and notifications
+2. **Logging income and transactions**: bucket tree, transaction logging, input forms ([[Phase 2 Notes]], [[Phase 2 Manual Test Plan]]) (Done)
+3. **Dashboard and balance floor**: settings, emergency reserve, [[Money Model]], [[Balance Floor]], [[Phase 3 Notes]], [[Phase 3 Manual Test Plan]] (Done)
+4. **Goals and red alerts**: budget limits and notifications (Parked)
 5. **Auditor view, notes, receipts**:
-   - 5A: Auditor ledger, financial-year summary, and CA notes ([[CA Auditor Requirements]], [[Auditor Guide]], [[Phase 5A Notes]], [[Phase 5A Manual Test Plan]]) (Complete, awaiting manual verification)
+   - 5A: Auditor ledger, financial-year summary, and CA notes ([[CA Auditor Requirements]], [[Auditor Guide]], [[Phase 5A Notes]], [[Phase 5A Manual Test Plan]]) (Done)
    - 5B: Receipts and attachments (Private Storage bucket)
+- **M2: Multi-Customer Platform**:
+  - Roles updated to `'customer'` and `'auditor'`.
+  - Multi-tenant architecture with composite foreign keys and PostgreSQL RLS.
+  - Customer directory for auditor (`/customers`) and dedicated workspaces (`/c/[customerId]`).
+  - Privacy and CA sharing controls (`share_with_ca` toggle with confirmation modal).
+  - Aliases `/spending` and `/buckets`.
+  - Complete eradication of `'admin'` role and terminology.
+  - Documentation: [[Adding a Friend]], [[Friend Guide]], [[Auditor Guide]], [[Multi-Customer Manual Test Plan]].
 6. **Export, PWA, backups, final security pass**: Excel export, mobile PWA, backups, end-to-end security review
 
-Related: [[Security Checklist]], [[CA Auditor Requirements]], [[Cents Decisions]], [[Phase 2 Notes]], [[Phase 3 Notes]], [[Phase 5A Notes]], [[Auditor Guide]], [[Money Model]]
+Related: [[Security Checklist]], [[CA Auditor Requirements]], [[Cents Decisions]], [[Adding a Friend]], [[Friend Guide]], [[Auditor Guide]], [[Multi-Customer Manual Test Plan]]

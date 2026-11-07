@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { GENERIC_ERROR, SIGNED_OUT, getSession, type ActionResult } from "@/lib/session";
-import { CA_NOTE_COLUMNS, type CaNoteRow } from "@/lib/types";
+import { CA_NOTE_COLUMNS, CATEGORY_COLUMNS, type CaNoteRow } from "@/lib/types";
 import { isUuid, validateNoteBody } from "@/lib/validation";
 
 const CONFLICT_MESSAGE =
@@ -15,11 +15,11 @@ function refresh() {
 function dbMessage(error: { code?: string; message?: string; details?: string }): string {
   console.error("db error (notes)", error.code, error.message);
   const text = `${error.message ?? ""} ${error.details ?? ""}`;
-  if (text.includes("The owner cannot edit or hide the auditor's notes")) {
-    return "The owner cannot edit or hide the auditor's notes (status changes only).";
+  if (text.includes("You cannot edit or hide the auditor's notes")) {
+    return "You cannot edit or hide the auditor's notes (status changes only).";
   }
-  if (text.includes("A note's author, target and creation time can never be changed")) {
-    return "A note's author, target and creation time can never be changed.";
+  if (text.includes("A note's author, owner, target and creation time can never be changed")) {
+    return "A note's author, owner, target and creation time can never be changed.";
   }
   if (error.code === "42501") return "You do not have permission to do that.";
   return GENERIC_ERROR;
@@ -45,7 +45,23 @@ export async function createNote(input: {
   if (!v.ok) return { ok: false, error: v.error };
 
   const isTx = input.targetType === "transaction";
+  const targetTable = isTx ? "transactions" : "income";
+
+  // Derive customer_id directly from the target voucher
+  const { data: targetEntry, error: targetErr } = await session.supabase
+    .from(targetTable)
+    .select("customer_id")
+    .eq("id", input.targetId)
+    .maybeSingle();
+
+  if (targetErr || !targetEntry) {
+    return { ok: false, error: "The entry you are commenting on could not be found." };
+  }
+
+  const customerId = targetEntry.customer_id;
+
   const newRow = {
+    customer_id: customerId,
     transaction_id: isTx ? input.targetId : null,
     income_id: isTx ? null : input.targetId,
     parent_note_id: input.parentNoteId ?? null,
@@ -131,7 +147,7 @@ export async function deleteNote(
   if (!session) return SIGNED_OUT;
   if (!isUuid(id) || typeof loadedUpdatedAt !== "string") return { ok: false, error: GENERIC_ERROR };
 
-  // Only the author can soft-delete their own note. Owner cannot delete auditor notes.
+  // Only the author can soft-delete their own note. Customer cannot delete auditor notes.
   const { data, error } = await session.supabase
     .from("ca_notes")
     .update({
@@ -189,17 +205,26 @@ export async function getNotesForEntry(
   return { ok: true, notes: topLevel };
 }
 
-export async function getOpenNotesCount(): Promise<ActionResult<{ count: number }>> {
+export async function getOpenNotesCount(
+  targetCustomerId?: string,
+): Promise<ActionResult<{ count: number }>> {
   const session = await getSession();
   if (!session) return SIGNED_OUT;
 
-  const { count, error } = await session.supabase
+  let query = session.supabase
     .from("ca_notes")
     .select("id", { count: "exact", head: true })
     .is("parent_note_id", null)
     .eq("status", "open")
     .is("deleted_at", null);
 
+  if (session.role === "customer" && session.customerId) {
+    query = query.eq("customer_id", session.customerId);
+  } else if (session.role === "auditor" && targetCustomerId && isUuid(targetCustomerId)) {
+    query = query.eq("customer_id", targetCustomerId);
+  }
+
+  const { count, error } = await query;
   if (error) {
     console.error("open notes count error", error.message);
     return { ok: true, count: 0 };
@@ -209,6 +234,7 @@ export async function getOpenNotesCount(): Promise<ActionResult<{ count: number 
 
 export interface InboxNoteItem {
   id: string;
+  customer_id: string;
   transaction_id: string | null;
   income_id: string | null;
   body: string;
@@ -229,9 +255,17 @@ export interface InboxNoteItem {
 
 export async function getInboxNotes(
   statusFilter: "open" | "resolved" | "all" = "open",
+  targetCustomerId?: string,
 ): Promise<ActionResult<{ items: InboxNoteItem[] }>> {
   const session = await getSession();
   if (!session) return SIGNED_OUT;
+
+  let customerId: string | null = null;
+  if (session.role === "customer") {
+    customerId = session.customerId;
+  } else if (session.role === "auditor" && targetCustomerId && isUuid(targetCustomerId)) {
+    customerId = targetCustomerId;
+  }
 
   let query = session.supabase
     .from("ca_notes")
@@ -239,6 +273,10 @@ export async function getInboxNotes(
     .is("parent_note_id", null)
     .is("deleted_at", null)
     .order("created_at", { ascending: false });
+
+  if (customerId) {
+    query = query.eq("customer_id", customerId);
+  }
 
   if (statusFilter === "open") query = query.eq("status", "open");
   if (statusFilter === "resolved") query = query.eq("status", "resolved");
@@ -252,6 +290,11 @@ export async function getInboxNotes(
   const noteIds = notes.map((n) => n.id);
   const txIds = notes.map((n) => n.transaction_id).filter((id): id is string => Boolean(id));
   const incIds = notes.map((n) => n.income_id).filter((id): id is string => Boolean(id));
+
+  let catQuery = session.supabase
+    .from("categories")
+    .select(CATEGORY_COLUMNS);
+  if (customerId) catQuery = catQuery.eq("customer_id", customerId);
 
   const [repliesRes, txRes, incRes, catsRes] = await Promise.all([
     session.supabase
@@ -271,9 +314,7 @@ export async function getInboxNotes(
           .select("id, entry_date, amount_paise, source, client, note")
           .in("id", incIds)
       : Promise.resolve({ data: [] }),
-    session.supabase
-      .from("categories")
-      .select("id, parent_id, name, kind, sort_order, deleted_at"),
+    catQuery,
   ]);
 
   const replyCounts = new Map<string, number>();
@@ -315,6 +356,7 @@ export async function getInboxNotes(
 
     return {
       id: n.id,
+      customer_id: n.customer_id,
       transaction_id: n.transaction_id,
       income_id: n.income_id,
       body: n.body,

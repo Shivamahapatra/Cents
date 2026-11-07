@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { escapeLikeWildcards, validateCategoryName, validateIncome, validateNoteBody, validateSettings, validateTransaction } from "@/lib/validation";
+import { escapeLikeWildcards, isUuid, validateCategoryName, validateDisplayName, validateIncome, validateNoteBody, validateSettings, validateTransaction } from "@/lib/validation";
 
 const incomeBase = {
   entry_date: "2026-11-03",
@@ -195,6 +195,26 @@ describe("escapeLikeWildcards", () => {
     expect(escapeLikeWildcards("user_name")).toBe("user\\_name");
     expect(escapeLikeWildcards("c:\\path")).toBe("c:\\\\path");
     expect(escapeLikeWildcards("normal search")).toBe("normal search");
+  });
+});
+
+describe("validateDisplayName", () => {
+  it("requires a display name and enforces max 60 characters", () => {
+    expect(validateDisplayName("   ").ok).toBe(false);
+    expect(validateDisplayName("").ok).toBe(false);
+    expect(validateDisplayName("x".repeat(61)).ok).toBe(false);
+    expect(validateDisplayName("x".repeat(60)).ok).toBe(true);
+    const trimmed = validateDisplayName(" Sneha Rao ");
+    expect(trimmed.ok && trimmed.value).toBe("Sneha Rao");
+  });
+});
+
+describe("isUuid", () => {
+  it("correctly identifies valid and invalid UUIDs", () => {
+    expect(isUuid("123e4567-e89b-12d3-a456-426614174000")).toBe(true);
+    expect(isUuid("not-a-uuid")).toBe(false);
+    expect(isUuid(null)).toBe(false);
+    expect(isUuid("")).toBe(false);
   });
 });
 

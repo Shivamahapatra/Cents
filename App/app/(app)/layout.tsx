@@ -33,29 +33,49 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const session = await getSession();
   if (!session) redirect("/login");
 
-  const role = session.role ?? "auditor"; // unknown accounts are treated as read-only
-  const canEdit = session.role === "admin";
+  const isCustomer = session.role === "customer";
+  const customerId = session.customerId;
 
-  const [{ data: cats }, sourceRows, methodRows, notesRes] = await Promise.all([
-    session.supabase.from("categories").select(CATEGORY_COLUMNS),
-    canEdit
-      ? session.supabase.from("income").select("source").is("deleted_at", null).order("created_at", { ascending: false }).limit(300)
-      : Promise.resolve({ data: [] as { source: string }[] }),
-    canEdit
-      ? session.supabase.from("transactions").select("payment_method").is("deleted_at", null).order("created_at", { ascending: false }).limit(300)
-      : Promise.resolve({ data: [] as { payment_method: string | null }[] }),
-    session.supabase
-      .from("ca_notes")
-      .select("id", { count: "exact", head: true })
-      .is("parent_note_id", null)
-      .eq("status", "open")
-      .is("deleted_at", null),
-  ]);
+  // For customers, fetch customer-scoped categories, autocomplete sources & methods, and open notes count
+  let categories: CategoryRow[] = [];
+  let sources: string[] = [];
+  let methods: string[] = [];
+  let openNotesCount = 0;
 
-  const categories = (cats ?? []) as CategoryRow[];
-  const sources = distinct((sourceRows.data ?? []).map((r) => r.source));
-  const methods = distinct((methodRows.data ?? []).map((r) => r.payment_method));
-  const openNotesCount = notesRes.count ?? 0;
+  if (isCustomer && customerId) {
+    const [{ data: cats }, sourceRows, methodRows, notesRes] = await Promise.all([
+      session.supabase
+        .from("categories")
+        .select(CATEGORY_COLUMNS)
+        .eq("customer_id", customerId),
+      session.supabase
+        .from("income")
+        .select("source")
+        .eq("customer_id", customerId)
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false })
+        .limit(300),
+      session.supabase
+        .from("transactions")
+        .select("payment_method")
+        .eq("customer_id", customerId)
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false })
+        .limit(300),
+      session.supabase
+        .from("ca_notes")
+        .select("id", { count: "exact", head: true })
+        .eq("customer_id", customerId)
+        .is("parent_note_id", null)
+        .eq("status", "open")
+        .is("deleted_at", null),
+    ]);
+
+    categories = (cats ?? []) as CategoryRow[];
+    sources = distinct((sourceRows.data ?? []).map((r) => r.source));
+    methods = distinct((methodRows.data ?? []).map((r) => r.payment_method));
+    openNotesCount = notesRes.count ?? 0;
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -65,31 +85,54 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <h1 className="text-lg font-bold tracking-tight">Cents</h1>
             <span
               className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
-                role === "admin" ? "border-blue-800 bg-blue-950/70 text-blue-300" : "border-slate-700 bg-slate-800 text-slate-300"
+                isCustomer
+                  ? "border-blue-800 bg-blue-950/70 text-blue-300"
+                  : "border-slate-700 bg-slate-800 text-slate-300"
               }`}
             >
-              {role === "admin" ? "Admin" : "Auditor (read-only)"}
+              {isCustomer
+                ? session.displayName
+                  ? `Customer (${session.displayName})`
+                  : "Customer"
+                : "Auditor (read-only)"}
             </span>
           </div>
           <div className="flex items-center gap-3">
-            <span className="hidden max-w-[200px] truncate text-xs text-foreground-muted sm:inline">{session.user.email}</span>
-            <Link href="/change-password" className="text-xs text-foreground-muted transition-colors hover:text-foreground">
+            <span className="hidden max-w-[200px] truncate text-xs text-foreground-muted sm:inline">
+              {session.user.email}
+            </span>
+            <Link
+              href="/change-password"
+              className="text-xs text-foreground-muted transition-colors hover:text-foreground"
+            >
               Password
             </Link>
             <form action="/auth/signout" method="post">
-              <button type="submit" className="text-xs text-red-400 transition-colors hover:text-red-300">
+              <button
+                type="submit"
+                className="text-xs text-red-400 transition-colors hover:text-red-300"
+              >
                 Sign Out
               </button>
             </form>
           </div>
         </div>
       </header>
-      <NavLinks openNotesCount={openNotesCount} />
 
-      <EntryProvider canEdit={canEdit} categories={categories} sources={sources} methods={methods}>
-        <main className="mx-auto w-full max-w-4xl flex-1 p-4 pb-28 sm:p-6 sm:pb-28">{children}</main>
-      </EntryProvider>
+      {/* Customer navigation and entry creation controls are active for customers */}
+      {isCustomer ? (
+        <>
+          <NavLinks openNotesCount={openNotesCount} />
+          <EntryProvider canEdit={true} categories={categories} sources={sources} methods={methods}>
+            <main className="mx-auto w-full max-w-4xl flex-1 p-4 pb-28 sm:p-6 sm:pb-28">
+              {children}
+            </main>
+          </EntryProvider>
+        </>
+      ) : (
+        /* Auditor navigation is context-driven (handled by /customers and /c/[customerId]/layout) */
+        children
+      )}
     </div>
   );
 }
-

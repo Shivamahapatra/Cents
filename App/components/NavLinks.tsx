@@ -3,28 +3,35 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export function NavLinks({ openNotesCount = 0 }: { openNotesCount?: number }) {
+export function NavLinks({
+  basePath = "",
+  openNotesCount = 0,
+}: {
+  basePath?: string;
+  openNotesCount?: number;
+}) {
   const pathname = usePathname();
+  const rootHref = basePath || "/";
 
   const links = [
-    { href: "/", label: "Home" },
-    { href: "/ledger", label: "Ledger" },
-    { href: "/summary", label: "Summary" },
+    { href: rootHref, label: "Home" },
+    { href: `${basePath}/ledger`, label: "Ledger" },
+    { href: `${basePath}/summary`, label: "Summary" },
     {
-      href: "/notes",
+      href: `${basePath}/notes`,
       label: openNotesCount > 0 ? `Notes (${openNotesCount})` : "Notes",
     },
-    { href: "/income", label: "Income" },
-    { href: "/transactions", label: "Spending" },
-    { href: "/categories", label: "Buckets" },
-    { href: "/settings", label: "Settings" },
+    { href: `${basePath}/income`, label: "Income" },
+    { href: `${basePath}/transactions`, label: "Spending" },
+    { href: `${basePath}/categories`, label: "Buckets" },
+    { href: `${basePath}/settings`, label: "Settings" },
   ];
 
   return (
     <nav aria-label="Main" className="border-b border-surface-border bg-surface">
       <ul className="mx-auto flex max-w-4xl gap-1 overflow-x-auto px-2">
         {links.map((l) => {
-          const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
+          const active = l.href === rootHref ? pathname === rootHref : pathname.startsWith(l.href);
           return (
             <li key={l.href}>
               <Link

@@ -156,7 +156,7 @@ export function NotesThread({ targetType, targetId, currentUserId, role, onCount
 
       {notes !== null && notes.length === 0 && (
         <p className="rounded-lg border border-surface-border bg-background/50 p-3 text-xs text-foreground-muted">
-          No notes on this entry yet. Both Auditor and Owner can leave remarks.
+          No notes on this entry yet. Both Auditor and Customer can leave remarks.
         </p>
       )}
 

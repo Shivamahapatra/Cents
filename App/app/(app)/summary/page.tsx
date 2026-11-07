@@ -24,13 +24,23 @@ interface Props {
 export default async function SummaryPage({ searchParams }: Props) {
   const session = await getSession();
   if (!session) redirect("/login");
+  if (session.role === "auditor") redirect("/customers");
+  if (session.role !== "customer" || !session.customerId) redirect("/login");
 
+  const customerId = session.customerId;
   const params = await searchParams;
 
-  // 1. Settings & Categories
+  // 1. Settings & Categories scoped to customer
   const [settingsRes, catsRes] = await Promise.all([
-    session.supabase.from("settings").select(SETTINGS_COLUMNS).eq("id", 1).maybeSingle(),
-    session.supabase.from("categories").select(CATEGORY_COLUMNS),
+    session.supabase
+      .from("settings")
+      .select(SETTINGS_COLUMNS)
+      .eq("customer_id", customerId)
+      .maybeSingle(),
+    session.supabase
+      .from("categories")
+      .select(CATEGORY_COLUMNS)
+      .eq("customer_id", customerId),
   ]);
 
   const settings = (settingsRes.data as unknown as SettingsRow | null) ?? null;
@@ -52,7 +62,7 @@ export default async function SummaryPage({ searchParams }: Props) {
     endDate = bounds.end;
   }
 
-  // 3. Call database function period_totals (both dates inclusive)
+  // 3. Call database function period_totals (both dates inclusive, customer omits p_customer_id)
   const { data, error } = await session.supabase.rpc("period_totals", {
     p_from: startDate,
     p_to: endDate,
@@ -80,6 +90,8 @@ export default async function SummaryPage({ searchParams }: Props) {
         selectedFy={selectedFy}
         fys={fys}
         categories={categories}
+        basePath="/summary"
+        ledgerBasePath="/ledger"
       />
     </div>
   );
