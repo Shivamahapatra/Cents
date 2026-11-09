@@ -66,3 +66,4 @@ Re-evaluate this decision when:
 - [[Security Checklist]] — Mandatory `aal2` session requirements and RLS policies.
 - [[Build Phases]] — Phase status and roadmap.
 - [[Friend Guide]] — Guidance on password manager biometric convenience.
+
