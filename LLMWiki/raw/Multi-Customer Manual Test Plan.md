@@ -81,3 +81,4 @@ Set up 4 accounts in `public.allowed_users`:
 4. **Cross-Tenant Note Injection Defense**:
    - Attempt to call `createNote` or `createReply` targeting an entry owned by Meera while logged in as Arjun or targeting an unshared customer as Khanak.
    - Database trigger and composite foreign key constraint reject the operation with an error.
+

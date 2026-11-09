@@ -195,6 +195,7 @@ export function NotesList({
                       targetId={target.id}
                       currentUserId={currentUserId}
                       role={role}
+                      customerId={item.customer_id}
                     />
                   </div>
                 )}

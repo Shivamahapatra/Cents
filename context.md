@@ -42,7 +42,7 @@ Private multi-customer personal finance platform supporting individual customer 
 - What columns Khanak wants in her Excel export (Phase 6)
 
 ## Status
-Phase M2 complete (2026-11-07). Multi-customer architecture, tenant isolation, CA sharing toggle, customer clean URLs, auditor directory (`/customers`), customer audit workspaces (`/c/[customerId]`), route aliases (`/spending`, `/buckets`), and complete eradication of `'admin'` role and terminology implemented. Migration `00006_multi_customer.sql` committed unchanged. Vitest unit tests (125 passing across 7 test files), TypeScript typecheck, ESLint, and Next.js production build all pass cleanly.
+Phase M2 security sweep complete and hardened (2026-11-09). Multi-customer architecture, tenant isolation, CA sharing toggle, customer clean URLs, auditor directory (`/customers`), customer audit workspaces (`/c/[customerId]`), route aliases (`/spending`, `/buckets`), and complete eradication of `'admin'` role and terminology implemented. Security sweep fixes (M-1 `getEntry` tenant scoping, M-2 `getNotesForEntry` pre-verification and scoping, L-1 `setNoteStatus` customer scoping, L-2 production CSP `'unsafe-eval'` removal, L-3 `.env.example` sanitization) verified and covered with pure unit tests. Vitest unit tests (129 passing across 8 test files), TypeScript typecheck, ESLint, and Next.js production build all pass cleanly.
 
 ## Build phases
 See [[Build Phases]] in /LLMWiki/raw.
@@ -55,3 +55,11 @@ See [[Build Phases]] in /LLMWiki/raw.
 - Opaque 404/not found error message (*"This customer ledger is either not shared with you or does not exist."*) returned to auditor when accessing unshared or non-existent customer UUIDs.
 - Clean customer routes (`/`, `/income`, `/transactions`, `/spending`, `/categories`, `/buckets`, `/ledger`, `/summary`, `/notes`, `/settings`) with mutual redirect protections: auditor visiting clean URLs is redirected to `/customers`; customers visiting `/customers` or `/c/...` are redirected to `/`.
 - Documentation created: [[Adding a Friend]], [[Friend Guide]], and [[Multi-Customer Manual Test Plan]]. Updated [[Auditor Guide]], [[Security Checklist]], [[CA Auditor Requirements]], [[Cents Overview]], [[Cents Decisions]], [[Build Phases]], and [[Cents Index]].
+
+## Phase M2 Security Hardening (2026-11-09)
+- M-1: `getEntry` updated in `App/app/actions/entries.ts` to explicitly enforce `customer_id` matching for customer sessions and validated active customer ID for auditor sessions.
+- M-2: `getNotesForEntry` updated in `App/app/actions/notes.ts` to pre-verify target voucher ownership/sharing before reading notes, and filter `ca_notes` by `customer_id`. `LedgerEntry`, `LedgerView`, `NotesList`, and `NotesThread` updated to thread customer ID.
+- L-1: `setNoteStatus` updated in `App/app/actions/notes.ts` to filter by `customer_id` for customer sessions.
+- L-2: CSP in `App/next.config.mjs` hardened to omit `'unsafe-eval'` in production; pure helper and unit tests added in `App/lib/csp.ts` and `App/lib/csp.test.ts`.
+- L-3: `App/.env.example` sanitized to generic placeholders (`https://your-project.supabase.co`) with no secrets; confirmed `App/.env.local` remains Git-ignored.
+- Documentation: Updated [[Security Sweep M2]] with Resolution table.

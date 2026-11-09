@@ -66,3 +66,4 @@ If the user requests complete removal of all financial records:
    delete from auth.users where email = '<friend_email_lowercase>';
    ```
 2. Due to `ON DELETE CASCADE` on `customer_id` across `customers`, `settings`, `categories`, `income`, `transactions`, and `ca_notes`, all customer ledger entries and notes are cleanly removed.
+

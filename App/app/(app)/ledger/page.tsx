@@ -117,28 +117,28 @@ export default async function LedgerPage({ searchParams }: Props) {
 
   const incomePromise: Promise<IncomeRow[]> = shouldFetchIncome
     ? (async () => {
-        let q = session.supabase
-          .from("income")
-          .select(INCOME_COLUMNS)
-          .eq("customer_id", customerId)
-          .gte("entry_date", startDate)
-          .lte("entry_date", endDate);
+      let q = session.supabase
+        .from("income")
+        .select(INCOME_COLUMNS)
+        .eq("customer_id", customerId)
+        .gte("entry_date", startDate)
+        .lte("entry_date", endDate);
 
-        if (!showDeleted) q = q.is("deleted_at", null);
-        if (taxFilter !== "all") q = q.eq("tax_flag", taxFilter);
-        if (safeQ) {
-          q = q.or(
-            `source.ilike.%${safeQ}%,client.ilike.%${safeQ}%,invoice_number.ilike.%${safeQ}%,note.ilike.%${safeQ}%`,
-          );
-        }
-        if (openNotesOnly) {
-          if (!openIncIds || openIncIds.length === 0) return [];
-          q = q.in("id", openIncIds);
-        }
+      if (!showDeleted) q = q.is("deleted_at", null);
+      if (taxFilter !== "all") q = q.eq("tax_flag", taxFilter);
+      if (safeQ) {
+        q = q.or(
+          `source.ilike.%${safeQ}%,client.ilike.%${safeQ}%,invoice_number.ilike.%${safeQ}%,note.ilike.%${safeQ}%`,
+        );
+      }
+      if (openNotesOnly) {
+        if (!openIncIds || openIncIds.length === 0) return [];
+        q = q.in("id", openIncIds);
+      }
 
-        const { data } = await q.order("entry_date", { ascending: false });
-        return (data ?? []) as unknown as IncomeRow[];
-      })()
+      const { data } = await q.order("entry_date", { ascending: false });
+      return (data ?? []) as unknown as IncomeRow[];
+    })()
     : Promise.resolve([]);
 
   // 6. Query Transactions (unless typeFilter is 'income')
@@ -146,31 +146,31 @@ export default async function LedgerPage({ searchParams }: Props) {
 
   const spendPromise: Promise<TransactionRow[]> = shouldFetchSpend
     ? (async () => {
-        let q = session.supabase
-          .from("transactions")
-          .select(TRANSACTION_COLUMNS)
-          .eq("customer_id", customerId)
-          .gte("entry_date", startDate)
-          .lte("entry_date", endDate);
+      let q = session.supabase
+        .from("transactions")
+        .select(TRANSACTION_COLUMNS)
+        .eq("customer_id", customerId)
+        .gte("entry_date", startDate)
+        .lte("entry_date", endDate);
 
-        if (!showDeleted) q = q.is("deleted_at", null);
-        if (taxFilter !== "all") q = q.eq("tax_flag", taxFilter);
-        if (emergencyOnly) q = q.eq("from_emergency", true);
-        if (categoryId) {
-          const catIds = getCategoryAndDescendantIds(categoryId, categories);
-          q = q.in("category_id", catIds);
-        }
-        if (safeQ) {
-          q = q.or(`note.ilike.%${safeQ}%,payment_method.ilike.%${safeQ}%`);
-        }
-        if (openNotesOnly) {
-          if (!openTxIds || openTxIds.length === 0) return [];
-          q = q.in("id", openTxIds);
-        }
+      if (!showDeleted) q = q.is("deleted_at", null);
+      if (taxFilter !== "all") q = q.eq("tax_flag", taxFilter);
+      if (emergencyOnly) q = q.eq("from_emergency", true);
+      if (categoryId) {
+        const catIds = getCategoryAndDescendantIds(categoryId, categories);
+        q = q.in("category_id", catIds);
+      }
+      if (safeQ) {
+        q = q.or(`note.ilike.%${safeQ}%,payment_method.ilike.%${safeQ}%`);
+      }
+      if (openNotesOnly) {
+        if (!openTxIds || openTxIds.length === 0) return [];
+        q = q.in("id", openTxIds);
+      }
 
-        const { data } = await q.order("entry_date", { ascending: false });
-        return (data ?? []) as unknown as TransactionRow[];
-      })()
+      const { data } = await q.order("entry_date", { ascending: false });
+      return (data ?? []) as unknown as TransactionRow[];
+    })()
     : Promise.resolve([]);
 
   const [incomeRows, spendRows] = await Promise.all([incomePromise, spendPromise]);
@@ -182,6 +182,7 @@ export default async function LedgerPage({ searchParams }: Props) {
     combined.push({
       kind: "income",
       id: i.id,
+      customer_id: i.customer_id,
       entry_date: i.entry_date,
       amount_paise: i.amount_paise,
       tax_flag: i.tax_flag,
@@ -199,6 +200,7 @@ export default async function LedgerPage({ searchParams }: Props) {
     combined.push({
       kind: "spend",
       id: t.id,
+      customer_id: t.customer_id,
       entry_date: t.entry_date,
       amount_paise: t.amount_paise,
       tax_flag: t.tax_flag,

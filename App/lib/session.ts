@@ -39,8 +39,8 @@ export async function getSession(): Promise<Session | null> {
     allowed?.role === "customer"
       ? "customer"
       : allowed?.role === "auditor"
-      ? "auditor"
-      : null;
+        ? "auditor"
+        : null;
 
   let customerId: string | null = null;
   let displayName: string | null = allowed?.display_name ?? null;

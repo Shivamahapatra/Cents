@@ -127,9 +127,11 @@ export async function setNoteStatus(
     .eq("updated_at", loadedUpdatedAt)
     .is("deleted_at", null);
 
-  // If auditor, enforce updating only her own note
+  // If auditor, enforce updating only her own note. If customer, enforce updating only notes on own ledger.
   if (session.role === "auditor") {
     query = query.eq("author_id", session.user.id);
+  } else if (session.role === "customer" && session.customerId) {
+    query = query.eq("customer_id", session.customerId);
   }
 
   const { data, error } = await query.select("id");
@@ -169,15 +171,45 @@ export async function deleteNote(
 export async function getNotesForEntry(
   targetType: "transaction" | "income",
   targetId: string,
+  targetCustomerId?: string,
 ): Promise<ActionResult<{ notes: NoteWithReplies[] }>> {
   const session = await getSession();
   if (!session) return SIGNED_OUT;
   if (!isUuid(targetId)) return { ok: false, error: GENERIC_ERROR };
 
   const isTx = targetType === "transaction";
+  const targetTable = isTx ? "transactions" : "income";
+
+  // 1. Verify the entry belongs to the caller (customer) or to the active shared customer (auditor)
+  let entryQuery = session.supabase
+    .from(targetTable)
+    .select("customer_id")
+    .eq("id", targetId);
+
+  if (session.role === "customer") {
+    if (!session.customerId) return { ok: false, error: "Customer not identified." };
+    entryQuery = entryQuery.eq("customer_id", session.customerId);
+  } else if (session.role === "auditor") {
+    if (targetCustomerId) {
+      if (!isUuid(targetCustomerId)) return { ok: false, error: "Invalid customer ID." };
+      entryQuery = entryQuery.eq("customer_id", targetCustomerId);
+    }
+  } else {
+    return { ok: false, error: GENERIC_ERROR };
+  }
+
+  const { data: targetEntry, error: targetErr } = await entryQuery.maybeSingle();
+  if (targetErr || !targetEntry) {
+    return { ok: false, error: "The entry could not be found." };
+  }
+
+  const customerId = targetEntry.customer_id;
+
+  // 2. Filter ca_notes by customer_id as well
   const { data, error } = await session.supabase
     .from("ca_notes")
     .select(CA_NOTE_COLUMNS)
+    .eq("customer_id", customerId)
     .eq(isTx ? "transaction_id" : "income_id", targetId)
     .is("deleted_at", null)
     .order("created_at", { ascending: true });

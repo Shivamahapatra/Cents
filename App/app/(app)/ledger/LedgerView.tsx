@@ -527,6 +527,7 @@ export function LedgerView({
                 targetId={activeEntry.id}
                 currentUserId={currentUserId}
                 role={role}
+                customerId={activeEntry.customer_id}
                 onCountChange={(cnt) => {
                   setActiveEntry((prev) => (prev ? { ...prev, open_notes_count: cnt } : null));
                 }}

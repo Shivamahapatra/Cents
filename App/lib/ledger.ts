@@ -3,6 +3,7 @@ import type { CategoryRow, TaxFlag } from "@/lib/types";
 export interface LedgerEntry {
   kind: "income" | "spend";
   id: string;
+  customer_id: string;
   entry_date: string;
   amount_paise: number;
   tax_flag: TaxFlag;

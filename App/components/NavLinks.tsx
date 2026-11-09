@@ -37,11 +37,10 @@ export function NavLinks({
               <Link
                 href={l.href}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                  active
-                    ? "border-accent text-foreground"
-                    : "border-transparent text-foreground-muted hover:text-foreground"
-                }`}
+                className={`inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${active
+                  ? "border-accent text-foreground"
+                  : "border-transparent text-foreground-muted hover:text-foreground"
+                  }`}
               >
                 {l.label}
               </Link>

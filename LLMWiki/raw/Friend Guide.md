@@ -52,3 +52,4 @@ Khanak is our chartered accountant / auditor preparing records for tax filings.
 
 ### Technical Transparency
 Sneha is the technical administrator and database owner of the Supabase project hosting Cents. While application permissions strictly segment data by account, Sneha has administrative access to the underlying cloud database infrastructure. Cents stores no bank account numbers, passwords, card numbers, or live credentials.
+

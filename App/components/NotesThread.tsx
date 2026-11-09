@@ -21,10 +21,11 @@ interface Props {
   targetId: string;
   currentUserId: string;
   role: Role;
+  customerId?: string;
   onCountChange?: (count: number) => void;
 }
 
-export function NotesThread({ targetType, targetId, currentUserId, role, onCountChange }: Props) {
+export function NotesThread({ targetType, targetId, currentUserId, role, customerId, onCountChange }: Props) {
   const [notes, setNotes] = useState<NoteWithReplies[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [newBody, setNewBody] = useState("");
@@ -35,7 +36,7 @@ export function NotesThread({ targetType, targetId, currentUserId, role, onCount
   const [pending, startTransition] = useTransition();
 
   async function loadNotes() {
-    const res = await getNotesForEntry(targetType, targetId);
+    const res = await getNotesForEntry(targetType, targetId, customerId);
     if (res.ok) {
       setNotes(res.notes);
       const openCount = res.notes.filter((n) => n.status === "open").length;
@@ -47,7 +48,7 @@ export function NotesThread({ targetType, targetId, currentUserId, role, onCount
 
   useEffect(() => {
     let cancelled = false;
-    getNotesForEntry(targetType, targetId).then((res) => {
+    getNotesForEntry(targetType, targetId, customerId).then((res) => {
       if (cancelled) return;
       if (res.ok) {
         setNotes(res.notes);
@@ -60,7 +61,7 @@ export function NotesThread({ targetType, targetId, currentUserId, role, onCount
     return () => {
       cancelled = true;
     };
-  }, [targetType, targetId, onCountChange]);
+  }, [targetType, targetId, customerId, onCountChange]);
 
   function handleCreateTop(e: React.FormEvent) {
     e.preventDefault();

@@ -223,14 +223,33 @@ export async function setEntryDeleted(
 export async function getEntry(
   table: Table,
   id: string,
+  targetCustomerId?: string,
 ): Promise<ActionResult<{ income?: IncomeRow; transaction?: TransactionRow }>> {
   const session = await getSession();
   if (!session) return SIGNED_OUT;
   if ((table !== "income" && table !== "transactions") || !isUuid(id)) {
     return { ok: false, error: GENERIC_ERROR };
   }
+
+  let customerId: string | null = null;
+  if (session.role === "customer") {
+    customerId = session.customerId;
+  } else if (session.role === "auditor") {
+    if (!targetCustomerId || !isUuid(targetCustomerId)) {
+      return { ok: false, error: "Invalid customer ID." };
+    }
+    customerId = targetCustomerId;
+  }
+
+  if (!customerId) return { ok: false, error: "Customer not identified." };
+
   if (table === "income") {
-    const { data } = await session.supabase.from("income").select(INCOME_COLUMNS).eq("id", id).maybeSingle();
+    const { data } = await session.supabase
+      .from("income")
+      .select(INCOME_COLUMNS)
+      .eq("id", id)
+      .eq("customer_id", customerId)
+      .maybeSingle();
     if (!data) return { ok: false, error: "Entry not found." };
     return { ok: true, income: data as unknown as IncomeRow };
   }
@@ -238,6 +257,7 @@ export async function getEntry(
     .from("transactions")
     .select(TRANSACTION_COLUMNS)
     .eq("id", id)
+    .eq("customer_id", customerId)
     .maybeSingle();
   if (!data) return { ok: false, error: "Entry not found." };
   return { ok: true, transaction: data as unknown as TransactionRow };

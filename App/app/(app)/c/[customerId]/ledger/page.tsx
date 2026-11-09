@@ -184,6 +184,7 @@ export default async function AuditorLedgerPage({ params, searchParams }: Props)
     combined.push({
       kind: "income",
       id: i.id,
+      customer_id: i.customer_id,
       entry_date: i.entry_date,
       amount_paise: i.amount_paise,
       tax_flag: i.tax_flag,
@@ -201,6 +202,7 @@ export default async function AuditorLedgerPage({ params, searchParams }: Props)
     combined.push({
       kind: "spend",
       id: t.id,
+      customer_id: t.customer_id,
       entry_date: t.entry_date,
       amount_paise: t.amount_paise,
       tax_flag: t.tax_flag,
