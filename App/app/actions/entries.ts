@@ -420,12 +420,12 @@ export async function getHistory(
     const who = !row.actor_id
       ? "System"
       : isCustRole
-      ? row.actor_id === session.user.id
-        ? "You"
-        : "Auditor"
-      : row.actor_id === session.user.id
-      ? "Auditor"
-      : "Customer";
+        ? row.actor_id === session.user.id
+          ? "You"
+          : "Auditor"
+        : row.actor_id === session.user.id
+          ? "Auditor"
+          : "Customer";
 
     return { at: formatDateTimeIST(row.at as string), label, who, changes };
   });

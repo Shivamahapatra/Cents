@@ -2,9 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EntryProvider } from "@/components/EntryProvider";
 import { NavLinks } from "@/components/NavLinks";
+import { PrivacyAcknowledgementGate } from "@/components/PrivacyAcknowledgementGate";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getSession } from "@/lib/session";
-import { CATEGORY_COLUMNS, type CategoryRow } from "@/lib/types";
+import { needsPrivacyAck } from "@/lib/privacy";
+import { CATEGORY_COLUMNS, CUSTOMER_COLUMNS, type CategoryRow, type CustomerRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -41,9 +43,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   let sources: string[] = [];
   let methods: string[] = [];
   let openNotesCount = 0;
+  let showPrivacyGate = false;
 
   if (isCustomer && customerId) {
-    const [{ data: cats }, sourceRows, methodRows, notesRes] = await Promise.all([
+    const [{ data: cats }, sourceRows, methodRows, notesRes, custRes] = await Promise.all([
       session.supabase
         .from("categories")
         .select(CATEGORY_COLUMNS)
@@ -69,12 +72,20 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         .is("parent_note_id", null)
         .eq("status", "open")
         .is("deleted_at", null),
+      session.supabase
+        .from("customers")
+        .select(CUSTOMER_COLUMNS)
+        .eq("id", customerId)
+        .maybeSingle(),
     ]);
 
     categories = (cats ?? []) as CategoryRow[];
     sources = distinct((sourceRows.data ?? []).map((r) => r.source));
     methods = distinct((methodRows.data ?? []).map((r) => r.payment_method));
     openNotesCount = notesRes.count ?? 0;
+
+    const customerRow = custRes.data as unknown as CustomerRow | null;
+    showPrivacyGate = needsPrivacyAck(session.role, customerRow?.privacy_ack_at ?? null);
   }
 
   return (
@@ -102,6 +113,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               {session.user.email}
             </span>
             <Link
+              href="/privacy"
+              className="text-xs text-foreground-muted transition-colors hover:text-foreground"
+            >
+              Privacy
+            </Link>
+            <Link
               href="/change-password"
               className="text-xs text-foreground-muted transition-colors hover:text-foreground"
             >
@@ -122,6 +139,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {/* Customer navigation and entry creation controls are active for customers */}
       {isCustomer ? (
         <>
+          {showPrivacyGate && <PrivacyAcknowledgementGate />}
           <NavLinks openNotesCount={openNotesCount} />
           <EntryProvider canEdit={true} categories={categories} sources={sources} methods={methods}>
             <main className="mx-auto w-full max-w-4xl flex-1 p-4 pb-28 sm:p-6 sm:pb-28">

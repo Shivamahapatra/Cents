@@ -1,6 +1,11 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
-import { checkLedgerEntriesExist, getCustomerProfile, getSettings } from "@/app/actions/settings";
+import {
+  checkLedgerEntriesExist,
+  getCustomerProfile,
+  getExportLogs,
+  getSettings,
+} from "@/app/actions/settings";
 import { isUuid } from "@/lib/validation";
 import { SettingsForm } from "@/app/(app)/settings/SettingsForm";
 
@@ -18,15 +23,17 @@ export default async function AuditorCustomerSettingsPage({ params }: Props) {
   const { customerId } = await params;
   if (!isUuid(customerId)) redirect("/customers");
 
-  const [settingsRes, profileRes, entriesRes] = await Promise.all([
+  const [settingsRes, profileRes, entriesRes, logsRes] = await Promise.all([
     getSettings(customerId),
     getCustomerProfile(customerId),
     checkLedgerEntriesExist(customerId),
+    getExportLogs(customerId),
   ]);
 
   const initialSettings = settingsRes.ok ? settingsRes.settings : null;
   const initialCustomer = profileRes.ok ? profileRes.customer : null;
   const hasEntries = entriesRes.ok ? entriesRes.hasEntries : false;
+  const initialExportLogs = logsRes.ok ? logsRes.logs : [];
 
   return (
     <div className="space-y-6">
@@ -40,6 +47,7 @@ export default async function AuditorCustomerSettingsPage({ params }: Props) {
       <SettingsForm
         initialSettings={initialSettings}
         initialCustomer={initialCustomer}
+        initialExportLogs={initialExportLogs}
         canEdit={false}
         hasEntries={hasEntries}
       />

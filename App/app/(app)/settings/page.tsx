@@ -1,6 +1,11 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
-import { checkLedgerEntriesExist, getCustomerProfile, getSettings } from "@/app/actions/settings";
+import {
+  checkLedgerEntriesExist,
+  getCustomerProfile,
+  getExportLogs,
+  getSettings,
+} from "@/app/actions/settings";
 import { SettingsForm } from "./SettingsForm";
 
 export const dynamic = "force-dynamic";
@@ -11,15 +16,17 @@ export default async function SettingsPage() {
   if (session.role === "auditor") redirect("/customers");
   if (session.role !== "customer" || !session.customerId) redirect("/login");
 
-  const [settingsRes, profileRes, entriesRes] = await Promise.all([
+  const [settingsRes, profileRes, entriesRes, logsRes] = await Promise.all([
     getSettings(),
     getCustomerProfile(),
     checkLedgerEntriesExist(),
+    getExportLogs(),
   ]);
 
   const initialSettings = settingsRes.ok ? settingsRes.settings : null;
   const initialCustomer = profileRes.ok ? profileRes.customer : null;
   const hasEntries = entriesRes.ok ? entriesRes.hasEntries : false;
+  const initialExportLogs = logsRes.ok ? logsRes.logs : [];
 
   return (
     <div className="space-y-6">
@@ -33,6 +40,7 @@ export default async function SettingsPage() {
       <SettingsForm
         initialSettings={initialSettings}
         initialCustomer={initialCustomer}
+        initialExportLogs={initialExportLogs}
         canEdit={true}
         hasEntries={hasEntries}
       />

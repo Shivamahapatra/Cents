@@ -18,6 +18,12 @@ Build in order and review each phase before the next.
   - Aliases `/spending` and `/buckets`.
   - Complete eradication of `'admin'` role and terminology.
   - Documentation: [[Adding a Friend]], [[Friend Guide]], [[Auditor Guide]], [[Multi-Customer Manual Test Plan]].
-6. **Export, PWA, backups, final security pass**: Excel export, mobile PWA, backups, end-to-end security review
+6. **Export, data rights, privacy notice, backups, and go-live checks**:
+   - Excel workbook export (`/export` for customers, `/c/[customerId]/export` for CA) via audited `exceljs`.
+   - Formula injection defenses, 2-decimal precision, and row caps.
+   - Full JSON data dump (`/export/full-data`) including marked soft-deleted records.
+   - Export logging (`export_log` table) and customer visibility.
+   - Plain-language privacy notice (`/privacy`) and first-login blocking agreement gate.
+   - Operations & Runbooks: [[Removing a Customer]], [[Backups]], [[Go-Live Checklist]], [[Phase 6 Manual Test Plan]]. (Done)
 
-Related: [[Security Checklist]], [[CA Auditor Requirements]], [[Cents Decisions]], [[Adding a Friend]], [[Friend Guide]], [[Auditor Guide]], [[Multi-Customer Manual Test Plan]]
+Related: [[Security Checklist]], [[CA Auditor Requirements]], [[Cents Decisions]], [[Adding a Friend]], [[Friend Guide]], [[Auditor Guide]], [[Multi-Customer Manual Test Plan]], [[Removing a Customer]], [[Backups]], [[Go-Live Checklist]], [[Phase 6 Manual Test Plan]]

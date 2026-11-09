@@ -27,3 +27,4 @@ export function buildCspDirectives(nodeEnv?: string): string[] {
 export function buildCspHeader(nodeEnv?: string): string {
   return buildCspDirectives(nodeEnv).join("; ");
 }
+

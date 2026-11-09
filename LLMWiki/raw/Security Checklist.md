@@ -28,4 +28,14 @@ Goal: zero data leakage, strict multi-customer tenant isolation, and controlled 
 - [x] No third-party trackers, external fonts, or analytics scripts.
 - [x] Security headers enforced: CSP, X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy strict-origin-when-cross-origin.
 
-See also: [[Adding a Friend]], [[Friend Guide]], [[Auditor Guide]], [[Multi-Customer Manual Test Plan]].
+## Export & Privacy Hygiene (Phase 6)
+- [x] Formula injection defenses: all text cells prefixed with `'` when starting with `=`, `+`, `-`, `@`, `\t`, `\r`.
+- [x] Integer paise math with exact 2-decimal conversion to prevent floating point inaccuracies.
+- [x] Export limits enforced (10,000 rows max per sheet) to prevent server memory exhaustion.
+- [x] Export logging: every export is logged with caller identity, period, and row counts; customer can audit their history.
+- [x] Plain-language privacy notice (`/privacy`) with blocking acknowledgement gate on first customer login.
+- [x] Customer data destruction and wipe procedures documented with SQL scripts ([[Removing a Customer]]).
+- [x] Weekly encrypted manual backup procedure documented ([[Backups]]).
+- [x] Go-live operational readiness checklist ([[Go-Live Checklist]]).
+
+See also: [[Adding a Friend]], [[Friend Guide]], [[Auditor Guide]], [[Multi-Customer Manual Test Plan]], [[Removing a Customer]], [[Backups]], [[Go-Live Checklist]], [[Phase 6 Manual Test Plan]].

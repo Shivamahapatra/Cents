@@ -23,3 +23,7 @@ Start here. Notes in this vault:
 - [[Adding a Friend]]
 - [[Friend Guide]]
 - [[Multi-Customer Manual Test Plan]]
+- [[Removing a Customer]]
+- [[Backups]]
+- [[Go-Live Checklist]]
+- [[Phase 6 Manual Test Plan]]

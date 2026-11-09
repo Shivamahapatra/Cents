@@ -35,3 +35,4 @@ describe("buildCspDirectives and buildCspHeader", () => {
     expect(devHeader).toContain("unsafe-eval");
   });
 });
+

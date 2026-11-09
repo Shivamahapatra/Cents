@@ -24,10 +24,16 @@ Settled:
 - `period_totals` database RPC is the single source of truth for financial year income and spending aggregation.
 - Auditor has full read access to shared customer books, change logs, and settings; write access is strictly limited to `ca_notes` (own notes).
 - Customers cannot edit or delete notes written by the auditor; customers can change status (`open` <-> `addressed` <-> `dismissed`) and post replies.
+- Phase 6 Data Rights & Export architecture:
+  - Excel workbook export uses `exceljs` with `uuid: "^11.1.1"` override for zero production vulnerabilities.
+  - Centralized column configuration (`App/lib/exportColumns.ts`) generates 6 sheets: Info, Summary, Income, Spending, Notes, Buckets.
+  - Spreadsheet Formula Injection Defense: strings starting with `=`, `+`, `-`, `@`, `\t`, `\r` are prefixed with `'` and written as explicit strings.
+  - 2-decimal rupee precision rendered numerically without floating point precision issues.
+  - Full customer data JSON dump available on demand under Settings.
+  - Export auditing: every export is recorded in `export_log` via security definer RPC `log_export` and visible to the customer.
+  - Privacy Notice: plain-language policy at `/privacy` with mandatory first-login blocking agreement gate.
+  - Operations & Data Removal: manual procedures via SQL Editor for customer deletion and test data wiping ([[Removing a Customer]], [[Backups]], [[Go-Live Checklist]]).
 
 Parked:
 - Per-bucket goal logic (limit vs minimum target)
 - Automatic data entry / bank scraping (explicitly deferred)
-
-Open:
-- What columns Khanak wants in her Excel export (see [[CA Auditor Requirements]])

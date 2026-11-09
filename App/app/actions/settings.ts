@@ -12,6 +12,7 @@ import {
   CUSTOMER_COLUMNS,
   SETTINGS_COLUMNS,
   type CustomerRow,
+  type ExportLogRow,
   type SettingsRow,
 } from "@/lib/types";
 import {
@@ -183,4 +184,61 @@ export async function checkLedgerEntriesExist(
 
   const count = (txCount ?? 0) + (incCount ?? 0);
   return { ok: true, hasEntries: count > 0, count };
+}
+
+/**
+ * Records privacy notice acknowledgement for the current customer session.
+ */
+export async function acknowledgePrivacyNotice(): Promise<ActionResult> {
+  const auth = await requireCustomer();
+  if ("fail" in auth) return auth.fail;
+
+  const now = new Date().toISOString();
+  const { error } = await auth.session.supabase
+    .from("customers")
+    .update({ privacy_ack_at: now })
+    .eq("id", auth.session.customerId);
+
+  if (error) return { ok: false, error: dbMessage(error) };
+
+  refresh();
+  return { ok: true };
+}
+
+/**
+ * Retrieves the recent export log entries for the active customer.
+ */
+export async function getExportLogs(
+  targetCustomerId?: string,
+): Promise<ActionResult<{ logs: ExportLogRow[] }>> {
+  const session = await getSession();
+  if (!session) return SIGNED_OUT;
+
+  let customerId: string | null = null;
+  if (session.role === "customer") {
+    customerId = session.customerId;
+  } else if (session.role === "auditor") {
+    if (!targetCustomerId || !isUuid(targetCustomerId)) {
+      return { ok: false, error: "Invalid customer ID." };
+    }
+    customerId = targetCustomerId;
+  }
+
+  if (!customerId) return { ok: false, error: "Customer not identified." };
+
+  const { data, error } = await session.supabase
+    .from("export_log")
+    .select("id, customer_id, exported_by, kind, period_from, period_to, row_counts, created_at")
+    .eq("customer_id", customerId)
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  if (error) return { ok: false, error: dbMessage(error) };
+
+  const logs = ((data ?? []) as unknown as ExportLogRow[]).map((row) => ({
+    ...row,
+    row_counts: (row.row_counts ?? null) as Record<string, number> | null,
+  }));
+
+  return { ok: true, logs };
 }

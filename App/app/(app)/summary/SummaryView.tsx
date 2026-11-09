@@ -180,13 +180,26 @@ export function SummaryView({
             </select>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowCustomRange(!showCustomRange)}
-            className="text-xs text-blue-400 hover:underline"
-          >
-            {showCustomRange ? "Hide custom range ▲" : "Pick custom range ▼"}
-          </button>
+          <div className="flex items-center gap-3">
+            <a
+              href={
+                isCustom
+                  ? `${basePath.endsWith("/summary") ? basePath.replace(/\/summary$/, "/export") : "/export"}?from=${startDate}&to=${endDate}`
+                  : `${basePath.endsWith("/summary") ? basePath.replace(/\/summary$/, "/export") : "/export"}?fy=${selectedFy}`
+              }
+              className="inline-flex min-h-9 items-center justify-center rounded-lg border border-surface-border bg-background px-3 text-xs font-semibold text-foreground hover:bg-surface-raised"
+            >
+              Export to Excel (.xlsx)
+            </a>
+
+            <button
+              type="button"
+              onClick={() => setShowCustomRange(!showCustomRange)}
+              className="text-xs text-blue-400 hover:underline"
+            >
+              {showCustomRange ? "Hide custom range ▲" : "Pick custom range ▼"}
+            </button>
+          </div>
         </div>
 
         {showCustomRange && (

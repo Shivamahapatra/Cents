@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { updateSettings, getSettings, updateCustomerProfile } from "@/app/actions/settings";
 import { formatRupees, parseRupeesAllowZero } from "@/lib/money";
-import type { CustomerRow, SettingsRow } from "@/lib/types";
+import { formatDate } from "@/lib/dates";
+import { fyOf, listFys } from "@/lib/financialYear";
+import type { CustomerRow, ExportLogRow, SettingsRow } from "@/lib/types";
 
 const inputClass =
   "w-full min-h-11 rounded-lg border border-surface-border bg-background px-3 py-2 text-base text-foreground placeholder:text-foreground-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
@@ -12,11 +15,18 @@ const labelClass = "block text-sm font-medium text-foreground mb-1";
 interface Props {
   initialSettings: SettingsRow | null;
   initialCustomer?: CustomerRow | null;
+  initialExportLogs?: ExportLogRow[];
   canEdit: boolean;
   hasEntries: boolean;
 }
 
-export function SettingsForm({ initialSettings, initialCustomer, canEdit, hasEntries }: Props) {
+export function SettingsForm({
+  initialSettings,
+  initialCustomer,
+  initialExportLogs = [],
+  canEdit,
+  hasEntries,
+}: Props) {
   // Settings state
   const [loadedUpdatedAt, setLoadedUpdatedAt] = useState(initialSettings?.updated_at ?? "");
   const [trackingMonth, setTrackingMonth] = useState(
@@ -50,6 +60,14 @@ export function SettingsForm({ initialSettings, initialCustomer, canEdit, hasEnt
   const [displayName, setDisplayName] = useState(initialCustomer?.display_name ?? "");
   const [shareWithCa, setShareWithCa] = useState(Boolean(initialCustomer?.share_with_ca));
   const [confirmingShareModal, setConfirmingShareModal] = useState(false);
+
+  // Export controls state
+  const fys = listFys(initialSettings?.tracking_start_month ?? null);
+  const currentFy = fyOf(new Date()).code;
+  const [exportFy, setExportFy] = useState(currentFy);
+  const [exportCustomFrom, setExportCustomFrom] = useState("");
+  const [exportCustomTo, setExportCustomTo] = useState("");
+  const [useCustomExportRange, setUseCustomExportRange] = useState(false);
 
   const [initialMonth] = useState(
     initialSettings?.tracking_start_month ? initialSettings.tracking_start_month.slice(0, 7) : "",
@@ -465,6 +483,171 @@ export function SettingsForm({ initialSettings, initialCustomer, canEdit, hasEnt
           >
             {pending ? "Saving…" : "Save Settings"}
           </button>
+        </div>
+      </div>
+
+      {/* Your Data & Export Section */}
+      <div className="rounded-xl border border-surface-border bg-surface p-6 shadow-sm">
+        <h2 className="text-base font-semibold text-foreground">Your Data</h2>
+        <p className="mt-1 text-xs text-foreground-muted">
+          Download records in open formats or review past exports of your data.
+        </p>
+
+        {/* Excel Export */}
+        <div className="mt-6 space-y-3 rounded-lg border border-surface-border bg-background p-4">
+          <h3 className="text-sm font-semibold text-foreground">Export to Excel (.xlsx)</h3>
+          <p className="text-xs text-foreground-muted">
+            Includes summary, inflows, spending, CA review notes, and bucket definitions. All money figures are exported with exact 2-decimal precision.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex items-center gap-2">
+              <label htmlFor="export-fy" className="text-xs font-semibold text-foreground-muted">
+                Period:
+              </label>
+              <select
+                id="export-fy"
+                value={useCustomExportRange ? "custom" : exportFy}
+                onChange={(e) => {
+                  if (e.target.value === "custom") {
+                    setUseCustomExportRange(true);
+                  } else {
+                    setUseCustomExportRange(false);
+                    setExportFy(e.target.value);
+                  }
+                }}
+                className="min-h-10 rounded-lg border border-surface-border bg-surface px-3 text-xs font-medium text-foreground"
+              >
+                {fys.map((f) => (
+                  <option key={f.code} value={f.code}>
+                    {f.label} ({formatDate(f.start)} – {formatDate(f.end)})
+                  </option>
+                ))}
+                <option value="custom">Custom Date Range…</option>
+              </select>
+            </div>
+
+            <a
+              href={
+                useCustomExportRange && exportCustomFrom && exportCustomTo
+                  ? `/export?from=${exportCustomFrom}&to=${exportCustomTo}`
+                  : `/export?fy=${exportFy}`
+              }
+              className="inline-flex min-h-10 items-center justify-center rounded-lg bg-accent px-4 text-xs font-semibold text-white hover:bg-accent-hover"
+            >
+              Download Workbook (.xlsx)
+            </a>
+          </div>
+
+          {useCustomExportRange && (
+            <div className="flex flex-wrap items-center gap-2 border-t border-surface-border pt-3">
+              <span className="text-xs text-foreground-muted">From:</span>
+              <input
+                type="date"
+                value={exportCustomFrom}
+                onChange={(e) => setExportCustomFrom(e.target.value)}
+                className="min-h-9 rounded-lg border border-surface-border bg-surface px-2 text-xs"
+              />
+              <span className="text-xs text-foreground-muted">To:</span>
+              <input
+                type="date"
+                value={exportCustomTo}
+                onChange={(e) => setExportCustomTo(e.target.value)}
+                className="min-h-9 rounded-lg border border-surface-border bg-surface px-2 text-xs"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* JSON Full Data Download */}
+        <div className="mt-4 space-y-2 rounded-lg border border-surface-border bg-background p-4">
+          <h3 className="text-sm font-semibold text-foreground">Download all my data (.json)</h3>
+          <p className="text-xs text-foreground-muted">
+            Downloads a single structured JSON file containing all your records (profile, settings, buckets, income, spending, CA notes, change logs, and export logs), including marked soft-deleted entries.
+          </p>
+          <div className="pt-2">
+            <a
+              href="/export/full-data"
+              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-surface-border bg-surface px-4 text-xs font-semibold text-foreground hover:bg-surface-raised"
+            >
+              Download Full Data Dump (.json)
+            </a>
+          </div>
+        </div>
+
+        {/* Privacy Link */}
+        <div className="mt-4 flex items-center justify-between rounded-lg border border-surface-border bg-background p-4">
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">Privacy Notice</h3>
+            <p className="text-xs text-foreground-muted">
+              Review who has access to your data, how backups are handled, and how to request account deletion.
+            </p>
+          </div>
+          <Link
+            href="/privacy"
+            className="text-xs font-semibold text-blue-400 hover:underline"
+          >
+            Read Notice →
+          </Link>
+        </div>
+
+        {/* Exports of my data log */}
+        <div className="mt-6">
+          <h3 className="text-sm font-semibold text-foreground">Exports of my data</h3>
+          <p className="mt-0.5 text-xs text-foreground-muted">
+            Every workbook or data export generated by you or the CA is recorded here.
+          </p>
+
+          {initialExportLogs.length === 0 ? (
+            <div className="mt-3 rounded-lg border border-surface-border bg-background/50 p-4 text-center text-xs text-foreground-muted">
+              No exports have been recorded yet.
+            </div>
+          ) : (
+            <div className="mt-3 overflow-x-auto rounded-lg border border-surface-border">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-surface-border bg-surface-raised text-foreground-muted">
+                  <tr>
+                    <th className="px-3 py-2 font-semibold">Date (IST)</th>
+                    <th className="px-3 py-2 font-semibold">Exporter</th>
+                    <th className="px-3 py-2 font-semibold">Type</th>
+                    <th className="px-3 py-2 font-semibold">Period</th>
+                    <th className="px-3 py-2 font-semibold">Rows</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-surface-border bg-background">
+                  {initialExportLogs.map((log) => {
+                    const isSelf = initialCustomer && log.exported_by === initialCustomer.id;
+                    const counts = log.row_counts ?? {};
+                    const countSummary = Object.entries(counts)
+                      .map(([k, v]) => `${k}: ${v}`)
+                      .join(", ");
+
+                    return (
+                      <tr key={log.id} className="hover:bg-surface/50">
+                        <td className="whitespace-nowrap px-3 py-2 text-foreground-muted">
+                          {formatDate(log.created_at)}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 font-medium text-foreground">
+                          {isSelf ? "You" : "The CA"}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-foreground-muted">
+                          {log.kind === "workbook" ? "Excel Workbook" : "Full Data JSON"}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-foreground-muted">
+                          {log.period_from && log.period_to
+                            ? `${formatDate(log.period_from)} – ${formatDate(log.period_to)}`
+                            : "All time"}
+                        </td>
+                        <td className="max-w-xs truncate px-3 py-2 text-foreground-muted" title={countSummary}>
+                          {countSummary || "—"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
     </form>

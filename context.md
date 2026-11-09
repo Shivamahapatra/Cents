@@ -39,13 +39,21 @@ Private multi-customer personal finance platform supporting individual customer 
 - Customers cannot edit or delete notes written by the auditor; customers can toggle status (open/addressed/dismissed) and post replies. Hard-deletes and timestamp alterations on notes are blocked at database level.
 
 ## Open questions
-- What columns Khanak wants in her Excel export (Phase 6)
+- None. All Phase 6 export, privacy, and backup requirements resolved.
 
 ## Status
-Phase M2 security sweep complete and hardened (2026-11-09). Multi-customer architecture, tenant isolation, CA sharing toggle, customer clean URLs, auditor directory (`/customers`), customer audit workspaces (`/c/[customerId]`), route aliases (`/spending`, `/buckets`), and complete eradication of `'admin'` role and terminology implemented. Security sweep fixes (M-1 `getEntry` tenant scoping, M-2 `getNotesForEntry` pre-verification and scoping, L-1 `setNoteStatus` customer scoping, L-2 production CSP `'unsafe-eval'` removal, L-3 `.env.example` sanitization) verified and covered with pure unit tests. Vitest unit tests (129 passing across 8 test files), TypeScript typecheck, ESLint, and Next.js production build all pass cleanly.
+Phase 6 complete and fully verified (2026-11-09). Excel workbook export (`/export`, `/c/[customerId]/export`) and full data JSON dump (`/export/full-data`) implemented using audited `exceljs` with `uuid: "^11.1.1"` override (0 production vulnerabilities). Centralized export columns defined in `App/lib/exportColumns.ts`. Spreadsheet formula injection defenses applied to all text cells starting with `=`, `+`, `-`, `@`, `\t`, `\r`. Exact 2-decimal rupee precision rendered with numeric formatting. Row caps (10,000 per sheet) enforced. Export auditing logged to `export_log` table via security definer RPC `log_export` and visible to customers in Settings under "Your data". Plain-language `/privacy` notice implemented with first-login blocking agreement gate (`PrivacyAcknowledgementGate`). Operational procedures documented in `/LLMWiki/raw`: [[Removing a Customer]], [[Backups]], [[Go-Live Checklist]], [[Phase 6 Manual Test Plan]]. All 146 unit tests across 11 test files, TypeScript typecheck, ESLint, and Next.js production build pass with zero errors. Git commit created locally; remote push paused pending user confirmation.
 
 ## Build phases
 See [[Build Phases]] in /LLMWiki/raw.
+
+## Phase 6 (2026-11-09)
+- Excel workbook export: Route handlers at `/export` (customers) and `/c/[customerId]/export` (auditor). Six sheets generated: Info, Summary, Income, Spending, Notes, Buckets.
+- Full JSON data dump: Route handler at `/export/full-data` providing complete records (profile, settings, buckets, income, spending, CA notes, change logs, export logs) with soft-deleted rows marked.
+- Export security & auditing: Security definer RPC `log_export` records all exports; customers inspect their export history in Settings under "Exports of my data". Formula injection neutralized via `'` prefixing.
+- Privacy & Consent: Plain-language `/privacy` page; blocking modal gate on first customer login until acknowledged (`customers.privacy_ack_at`).
+- Operational Runbooks: [[Removing a Customer]] (verbatim scripts for full account deletion and ledger wipe), [[Backups]] (weekly manual `pg_dump` via Session pooler, encrypted offline storage, quarterly restore verification, and Supabase free tier inactivity pause warnings), [[Go-Live Checklist]], and [[Phase 6 Manual Test Plan]].
+- Test coverage: Pure unit tests added for `exportUtils` (formula sanitization, paise conversion, filename sanitation), `exportColumns`, and `privacy` gating.
 
 ## Phase M2 (2026-11-07)
 - Multi-customer data model and types: `Role = "customer" | "auditor"`. All types and schema updated with `customer_id`.

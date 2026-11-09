@@ -47,6 +47,7 @@ export interface CustomerRow {
   id: string;
   display_name: string;
   share_with_ca: boolean;
+  privacy_ack_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -84,7 +85,7 @@ export interface BalanceSummaryRow {
   floor_status: "ok" | "warning" | "breach";
 }
 
-export const CUSTOMER_COLUMNS = "id, display_name, share_with_ca, created_at, updated_at";
+export const CUSTOMER_COLUMNS = "id, display_name, share_with_ca, privacy_ack_at, created_at, updated_at";
 export const INCOME_COLUMNS =
   "id, customer_id, entry_date, amount_paise, source, client, invoice_number, tds_paise, tax_flag, note, updated_at, deleted_at";
 export const TRANSACTION_COLUMNS =
@@ -94,6 +95,20 @@ export const SETTINGS_COLUMNS =
   "customer_id, opening_balance_paise, balance_floor_paise, warning_buffer_paise, emergency_target_paise, floor_basis, tracking_start_month, updated_at, updated_by";
 export const CA_NOTE_COLUMNS =
   "id, customer_id, transaction_id, income_id, body, status, author_id, parent_note_id, created_at, updated_at, deleted_at, deleted_by";
+
+export interface ExportLogRow {
+  id: string;
+  customer_id: string;
+  exported_by: string;
+  kind: "workbook" | "full_data";
+  period_from: string | null;
+  period_to: string | null;
+  row_counts: Record<string, number> | null;
+  created_at: string;
+}
+
+export const EXPORT_LOG_COLUMNS =
+  "id, customer_id, exported_by, kind, period_from, period_to, row_counts, created_at";
 
 export interface CaNoteRow {
   id: string;
