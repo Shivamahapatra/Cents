@@ -5,7 +5,7 @@ import { isValidDate } from "@/lib/dates";
 import { categoryPath } from "@/lib/categories";
 import { isUuid } from "@/lib/validation";
 import { generateExcelWorkbook } from "@/lib/exportWorkbook";
-import { EXPORT_LIMITS, sanitizeFileName } from "@/lib/exportUtils";
+import { EXPORT_LIMITS, decideExportDeliveryOnLogFailure, sanitizeFileName } from "@/lib/exportUtils";
 import {
   CATEGORY_COLUMNS,
   CUSTOMER_COLUMNS,
@@ -23,6 +23,8 @@ import {
 } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+export const maxDuration = 60;
 
 interface RouteContext {
   params: Promise<{ customerId: string }>;
@@ -255,6 +257,12 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
   if (logErr) {
     console.error("log_export rpc error (auditor)", logErr.message);
+    const decision = decideExportDeliveryOnLogFailure("auditor");
+    if (!decision.deliverFile) {
+      return new NextResponse(decision.errorMessage ?? "Export failed to log.", {
+        status: decision.httpStatus ?? 500,
+      });
+    }
   }
 
   const sanitizedName = sanitizeFileName(displayName);

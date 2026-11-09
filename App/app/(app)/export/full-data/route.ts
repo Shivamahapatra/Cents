@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
-import { sanitizeFileName } from "@/lib/exportUtils";
+import { decideExportDeliveryOnLogFailure, sanitizeFileName } from "@/lib/exportUtils";
 import {
   CATEGORY_COLUMNS,
   CUSTOMER_COLUMNS,
@@ -13,6 +13,8 @@ import {
 } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+export const maxDuration = 60;
 
 export async function GET(request: NextRequest) {
   const session = await getSession();
@@ -110,8 +112,16 @@ export async function GET(request: NextRequest) {
     p_counts: counts,
   });
 
+  let logWarningHeader: string | null = null;
   if (logErr) {
     console.error("log_export rpc error (full_data)", logErr.message);
+    const decision = decideExportDeliveryOnLogFailure("customer");
+    if (!decision.deliverFile) {
+      return new NextResponse(decision.errorMessage ?? "Export failed to log.", {
+        status: decision.httpStatus ?? 500,
+      });
+    }
+    logWarningHeader = decision.warningHeader;
   }
 
   // 3. Assemble JSON export package
@@ -141,12 +151,19 @@ export async function GET(request: NextRequest) {
   const sanitizedName = sanitizeFileName(customer?.display_name || "Customer");
   const filename = `Cents_${sanitizedName}_full_data_${nowStr}.json`;
 
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Content-Disposition": `attachment; filename="${filename}"`,
+    "Cache-Control": "no-store",
+  };
+
+  if (logWarningHeader) {
+    headers["X-Cents-Export-Warning"] = logWarningHeader;
+  }
+
   return new NextResponse(jsonString, {
     status: 200,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${filename}"`,
-      "Cache-Control": "no-store",
-    },
+    headers,
   });
 }
+

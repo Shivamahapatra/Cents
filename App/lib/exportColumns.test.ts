@@ -109,3 +109,4 @@ describe("exportColumns configuration", () => {
     expect(row[4]).toBe(1);
   });
 });
+

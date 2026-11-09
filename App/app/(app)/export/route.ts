@@ -4,7 +4,7 @@ import { fyBounds, fyOf } from "@/lib/financialYear";
 import { isValidDate } from "@/lib/dates";
 import { categoryPath } from "@/lib/categories";
 import { generateExcelWorkbook } from "@/lib/exportWorkbook";
-import { EXPORT_LIMITS, sanitizeFileName } from "@/lib/exportUtils";
+import { EXPORT_LIMITS, decideExportDeliveryOnLogFailure, sanitizeFileName } from "@/lib/exportUtils";
 import {
   CATEGORY_COLUMNS,
   CUSTOMER_COLUMNS,
@@ -22,6 +22,8 @@ import {
 } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+export const maxDuration = 60;
 
 export async function GET(request: NextRequest) {
   const session = await getSession();
@@ -238,19 +240,33 @@ export async function GET(request: NextRequest) {
     p_counts: counts,
   });
 
+  let logWarningHeader: string | null = null;
   if (logErr) {
     console.error("log_export rpc error", logErr.message);
+    const decision = decideExportDeliveryOnLogFailure("customer");
+    if (!decision.deliverFile) {
+      return new NextResponse(decision.errorMessage ?? "Export failed to log.", {
+        status: decision.httpStatus ?? 500,
+      });
+    }
+    logWarningHeader = decision.warningHeader;
   }
 
   const sanitizedName = sanitizeFileName(displayName);
   const filename = `Cents_${sanitizedName}_${periodLabel}.xlsx`;
 
+  const headers: Record<string, string> = {
+    "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "Content-Disposition": `attachment; filename="${filename}"`,
+    "Cache-Control": "no-store",
+  };
+
+  if (logWarningHeader) {
+    headers["X-Cents-Export-Warning"] = logWarningHeader;
+  }
+
   return new NextResponse(buffer as unknown as BodyInit, {
     status: 200,
-    headers: {
-      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="${filename}"`,
-      "Cache-Control": "no-store",
-    },
+    headers,
   });
 }

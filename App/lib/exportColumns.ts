@@ -114,3 +114,4 @@ export const BUCKETS_EXPORT_COLUMNS: ExportColumn<BucketExportItem>[] = [
   { header: "Status", key: "status", width: 22, format: "text", getValue: (b) => b.status },
   { header: "Sort order", key: "sort_order", width: 12, format: "number", getValue: (b) => b.sort_order },
 ];
+

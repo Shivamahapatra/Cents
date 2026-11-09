@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   EXPORT_LIMITS,
+  decideExportDeliveryOnLogFailure,
   paiseToRupeeDecimal,
   sanitizeFileName,
   sanitizeFormulaText,
@@ -53,6 +54,26 @@ describe("sanitizeFormulaText (Formula Injection Mitigation)", () => {
   });
 });
 
+describe("decideExportDeliveryOnLogFailure", () => {
+  it("blocks delivery and returns a friendly error for AUDITOR export log failure", () => {
+    const decision = decideExportDeliveryOnLogFailure("auditor");
+    expect(decision.deliverFile).toBe(false);
+    expect(decision.httpStatus).toBe(500);
+    expect(decision.errorMessage).toContain(
+      "Export cancelled: could not record this audit export in the customer's activity log",
+    );
+    expect(decision.warningHeader).toBeNull();
+  });
+
+  it("permits delivery and includes a warning header for CUSTOMER export log failure", () => {
+    const decision = decideExportDeliveryOnLogFailure("customer");
+    expect(decision.deliverFile).toBe(true);
+    expect(decision.httpStatus).toBe(200);
+    expect(decision.errorMessage).toBeNull();
+    expect(decision.warningHeader).toContain("could not record an entry in your export history log");
+  });
+});
+
 describe("sanitizeFileName", () => {
   it("strips path characters, control characters, and spaces", () => {
     expect(sanitizeFileName("Sneha Rao")).toBe("Sneha_Rao");
@@ -72,3 +93,4 @@ describe("EXPORT_LIMITS", () => {
     expect(EXPORT_LIMITS.maxRowsPerSheet).toBe(10000);
   });
 });
+

@@ -50,10 +50,13 @@ See [[Build Phases]] in /LLMWiki/raw.
 ## Phase 6 (2026-11-09)
 - Excel workbook export: Route handlers at `/export` (customers) and `/c/[customerId]/export` (auditor). Six sheets generated: Info, Summary, Income, Spending, Notes, Buckets.
 - Full JSON data dump: Route handler at `/export/full-data` providing complete records (profile, settings, buckets, income, spending, CA notes, change logs, export logs) with soft-deleted rows marked.
-- Export security & auditing: Security definer RPC `log_export` records all exports; customers inspect their export history in Settings under "Exports of my data". Formula injection neutralized via `'` prefixing.
+- Export runtime & duration: Explicitly configured with `export const runtime = 'nodejs'` and `export const maxDuration = 60` across `/export`, `/export/full-data`, and `/c/[customerId]/export`.
+- Export transparency promise & failure handling: Implemented in `App/lib/exportUtils.ts` (`decideExportDeliveryOnLogFailure`). If `log_export` fails for an auditor export, delivery is strictly blocked (HTTP 500 friendly message) so unlogged auditor downloads never occur. For a customer's own exports, the file is delivered with an `X-Cents-Export-Warning` header. Unit test coverage added.
+- Spreadsheet safety & formula injection: Checked with Context7 and official specs regarding `quotePrefix`. ExcelJS does not have native cell-level `quotePrefix` support; retained literal apostrophe (`'`) prefixing on cells starting with `=`, `+`, `-`, `@`, `\t`, `\r` and verified formula injection tests.
+- Export security & auditing: Security definer RPC `log_export` records all exports; customers inspect their export history in Settings under "Exports of my data".
 - Privacy & Consent: Plain-language `/privacy` page; blocking modal gate on first customer login until acknowledged (`customers.privacy_ack_at`).
 - Operational Runbooks: [[Removing a Customer]] (verbatim scripts for full account deletion and ledger wipe), [[Backups]] (weekly manual `pg_dump` via Session pooler, encrypted offline storage, quarterly restore verification, and Supabase free tier inactivity pause warnings), [[Go-Live Checklist]], and [[Phase 6 Manual Test Plan]].
-- Test coverage: Pure unit tests added for `exportUtils` (formula sanitization, paise conversion, filename sanitation), `exportColumns`, and `privacy` gating.
+- Test coverage: Pure unit tests added for `exportUtils` (formula sanitization, paise conversion, filename sanitation, log export failure decision), `exportColumns`, and `privacy` gating (148 tests passing).
 
 ## Phase M2 (2026-11-07)
 - Multi-customer data model and types: `Role = "customer" | "auditor"`. All types and schema updated with `customer_id`.

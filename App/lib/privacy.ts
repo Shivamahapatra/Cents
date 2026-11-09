@@ -11,3 +11,4 @@ export function needsPrivacyAck(
   if (role !== "customer") return false;
   return !privacyAckAt || typeof privacyAckAt !== "string" || privacyAckAt.trim() === "";
 }
+

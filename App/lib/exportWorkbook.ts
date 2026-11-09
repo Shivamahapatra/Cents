@@ -350,3 +350,4 @@ function formatMoneyCells(row: ExcelJS.Row, colIndexes: number[]) {
     }
   }
 }
+

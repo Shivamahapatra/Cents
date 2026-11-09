@@ -6,6 +6,41 @@ export const EXPORT_LIMITS = {
   maxRowsPerSheet: 10000,
 };
 
+export type ExportRole = "customer" | "auditor";
+
+export interface LogExportDecision {
+  deliverFile: boolean;
+  warningHeader: string | null;
+  errorMessage: string | null;
+  httpStatus?: number;
+}
+
+/**
+ * Determines whether to deliver an export file when the database log_export RPC fails.
+ * - For an AUDITOR export: the file must NOT be delivered because the customer's export log
+ *   is an immutable transparency promise. Return a friendly error instead.
+ * - For a CUSTOMER's OWN export: still deliver the file so their self-service data access
+ *   is not blocked, but surface an audit warning header.
+ */
+export function decideExportDeliveryOnLogFailure(role: ExportRole): LogExportDecision {
+  if (role === "auditor") {
+    return {
+      deliverFile: false,
+      warningHeader: null,
+      errorMessage:
+        "Export cancelled: could not record this audit export in the customer's activity log. Please try again.",
+      httpStatus: 500,
+    };
+  }
+
+  return {
+    deliverFile: true,
+    warningHeader: "Export completed, but could not record an entry in your export history log.",
+    errorMessage: null,
+    httpStatus: 200,
+  };
+}
+
 /**
  * Converts integer paise into an exact 2-decimal rupee number without floating-point math.
  * Example: 12345 paise -> 123.45.

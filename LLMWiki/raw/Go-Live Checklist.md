@@ -44,3 +44,4 @@ This checklist details every mandatory verification step required before onboard
 - [[Backups]] — Snapshot routines.
 - [[Removing a Customer]] — Data disposal routines.
 - [[Phase 6 Manual Test Plan]] — Pre-launch test execution.
+

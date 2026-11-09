@@ -23,3 +23,4 @@ describe("needsPrivacyAck", () => {
     expect(needsPrivacyAck(null, null)).toBe(false);
   });
 });
+
