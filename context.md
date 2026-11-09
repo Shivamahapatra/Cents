@@ -39,13 +39,19 @@ Private multi-customer personal finance platform supporting individual customer 
 - Customers cannot edit or delete notes written by the auditor; customers can toggle status (open/addressed/dismissed) and post replies. Hard-deletes and timestamp alterations on notes are blocked at database level.
 
 ## Open questions
-- None. All Phase 6 export, privacy, and backup requirements resolved.
+- None. All Phase 6 export, privacy, and backup requirements resolved. Phase 7 passkeys evaluated and deferred.
 
 ## Status
-Phase 6 complete and fully verified (2026-11-09). Excel workbook export (`/export`, `/c/[customerId]/export`) and full data JSON dump (`/export/full-data`) implemented using audited `exceljs` with `uuid: "^11.1.1"` override (0 production vulnerabilities). Centralized export columns defined in `App/lib/exportColumns.ts`. Spreadsheet formula injection defenses applied to all text cells starting with `=`, `+`, `-`, `@`, `\t`, `\r`. Exact 2-decimal rupee precision rendered with numeric formatting. Row caps (10,000 per sheet) enforced. Export auditing logged to `export_log` table via security definer RPC `log_export` and visible to customers in Settings under "Your data". Plain-language `/privacy` notice implemented with first-login blocking agreement gate (`PrivacyAcknowledgementGate`). Operational procedures documented in `/LLMWiki/raw`: [[Removing a Customer]], [[Backups]], [[Go-Live Checklist]], [[Phase 6 Manual Test Plan]]. All 146 unit tests across 11 test files, TypeScript typecheck, ESLint, and Next.js production build pass with zero errors. Git commit created locally; remote push paused pending user confirmation.
+Phase 7 passkeys research completed and decision settled (Option B: deferred, 2026-11-09). Step 0 research determined that Supabase Auth passkeys currently issue `aal1` tokens and production WebAuthn MFA does not issue `aal2`. To preserve Cents' non-negotiable `aal2` access gate and database `app_role()` enforcement without weakening security, passkeys are not being built at this time. Zero application code modified. Documentation created: [[Passkeys Decision]]; updated [[Friend Guide]] (password manager biometric guidance), [[Build Phases]], [[Security Checklist]], and [[Cents Index]]. All 148 unit tests pass cleanly, TypeScript and ESLint pass with zero errors, and Next.js production build succeeds. Local commit created; push paused.
 
 ## Build phases
 See [[Build Phases]] in /LLMWiki/raw.
+
+## Phase 7 (2026-11-09)
+- Researched Supabase Auth passkeys & WebAuthn support via official documentation and client libraries.
+- Confirmed passkeys issue `aal1` and no production WebAuthn MFA factor issues `aal2`.
+- Decided on Option B: deferred to keep the codebase lean and prevent weakening Cents' strict `aal2` database security model.
+- Documented revisit triggers and password manager biometric guidance in [[Passkeys Decision]] and [[Friend Guide]].
 
 ## Phase 6 (2026-11-09)
 - Excel workbook export: Route handlers at `/export` (customers) and `/c/[customerId]/export` (auditor). Six sheets generated: Info, Summary, Income, Spending, Notes, Buckets.

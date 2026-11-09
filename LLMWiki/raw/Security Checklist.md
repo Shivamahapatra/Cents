@@ -38,4 +38,9 @@ Goal: zero data leakage, strict multi-customer tenant isolation, and controlled 
 - [x] Weekly encrypted manual backup procedure documented ([[Backups]]).
 - [x] Go-live operational readiness checklist ([[Go-Live Checklist]]).
 
-See also: [[Adding a Friend]], [[Friend Guide]], [[Auditor Guide]], [[Multi-Customer Manual Test Plan]], [[Removing a Customer]], [[Backups]], [[Go-Live Checklist]], [[Phase 6 Manual Test Plan]].
+## Biometric & Passkey Policy (Phase 7)
+- [x] Passkey research completed: Supabase Auth passkey sign-in currently issues `aal1` sessions only; production WebAuthn MFA does not issue `aal2`.
+- [x] Evaluated and deferred to uphold strict non-negotiable `aal2` access gate and database `app_role()` enforcement without weakening security ([[Passkeys Decision]]).
+- [x] Biometric convenience option documented for password managers in [[Friend Guide]].
+
+See also: [[Adding a Friend]], [[Friend Guide]], [[Auditor Guide]], [[Multi-Customer Manual Test Plan]], [[Removing a Customer]], [[Backups]], [[Go-Live Checklist]], [[Phase 6 Manual Test Plan]], [[Passkeys Decision]].

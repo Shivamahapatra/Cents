@@ -25,5 +25,9 @@ Build in order and review each phase before the next.
    - Export logging (`export_log` table) and customer visibility.
    - Plain-language privacy notice (`/privacy`) and first-login blocking agreement gate.
    - Operations & Runbooks: [[Removing a Customer]], [[Backups]], [[Go-Live Checklist]], [[Phase 6 Manual Test Plan]]. (Done)
+7. **Passkey (biometric) sign-in**:
+   - Evaluated in Step 0 research ([[Passkeys Decision]]).
+   - Supabase passkeys currently issue `aal1` tokens and no production WebAuthn factor achieves `aal2`.
+   - Deferred to preserve strict `aal2` database constraint (`app_role()`) without compromising security. (Deferred)
 
-Related: [[Security Checklist]], [[CA Auditor Requirements]], [[Cents Decisions]], [[Adding a Friend]], [[Friend Guide]], [[Auditor Guide]], [[Multi-Customer Manual Test Plan]], [[Removing a Customer]], [[Backups]], [[Go-Live Checklist]], [[Phase 6 Manual Test Plan]]
+Related: [[Security Checklist]], [[CA Auditor Requirements]], [[Cents Decisions]], [[Adding a Friend]], [[Friend Guide]], [[Auditor Guide]], [[Multi-Customer Manual Test Plan]], [[Removing a Customer]], [[Backups]], [[Go-Live Checklist]], [[Phase 6 Manual Test Plan]], [[Passkeys Decision]]
