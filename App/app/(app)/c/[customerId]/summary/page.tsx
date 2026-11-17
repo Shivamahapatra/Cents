@@ -33,24 +33,7 @@ export default async function AuditorSummaryPage({ params, searchParams }: Props
 
   const sParams = await searchParams;
 
-  // 1. Settings & Categories scoped to customer
-  const [settingsRes, catsRes] = await Promise.all([
-    session.supabase
-      .from("settings")
-      .select(SETTINGS_COLUMNS)
-      .eq("customer_id", customerId)
-      .maybeSingle(),
-    session.supabase
-      .from("categories")
-      .select(CATEGORY_COLUMNS)
-      .eq("customer_id", customerId),
-  ]);
-
-  const settings = (settingsRes.data as unknown as SettingsRow | null) ?? null;
-  const categories = (catsRes.data ?? []) as CategoryRow[];
-
-  // 2. Resolve Financial Years and Date Range
-  const fys = listFys(settings?.tracking_start_month ?? null);
+  // 1. Resolve Financial Years and Date Range from parameters
   const currentFy = fyOf(new Date()).code;
   const selectedFy = sParams?.fy && /^\d{4}-\d{2}$/.test(sParams.fy) ? sParams.fy : currentFy;
 
@@ -65,18 +48,33 @@ export default async function AuditorSummaryPage({ params, searchParams }: Props
     endDate = bounds.end;
   }
 
-  // 3. Call database function period_totals for this customer
-  const { data, error } = await session.supabase.rpc("period_totals", {
-    p_from: startDate,
-    p_to: endDate,
-    p_customer_id: customerId,
-  });
+  // 2. Concurrently fetch settings, categories, and period_totals RPC in one database roundtrip
+  const [settingsRes, catsRes, totalsRes] = await Promise.all([
+    session.supabase
+      .from("settings")
+      .select(SETTINGS_COLUMNS)
+      .eq("customer_id", customerId)
+      .maybeSingle(),
+    session.supabase
+      .from("categories")
+      .select(CATEGORY_COLUMNS)
+      .eq("customer_id", customerId),
+    session.supabase.rpc("period_totals", {
+      p_from: startDate,
+      p_to: endDate,
+      p_customer_id: customerId,
+    }),
+  ]);
 
-  if (error) {
-    console.error("period_totals rpc error (auditor)", error.message);
+  const settings = (settingsRes.data as unknown as SettingsRow | null) ?? null;
+  const categories = (catsRes.data ?? []) as CategoryRow[];
+  const fys = listFys(settings?.tracking_start_month ?? null);
+
+  if (totalsRes.error) {
+    console.error("period_totals rpc error (auditor)", totalsRes.error.message);
   }
 
-  const rows = (data ?? []) as unknown as PeriodTotalRow[];
+  const rows = (totalsRes.data ?? []) as unknown as PeriodTotalRow[];
 
   return (
     <div className="space-y-6">
