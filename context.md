@@ -49,7 +49,12 @@ All 6 screens of the Stitch design system restyling are completed and committed 
 - Screen 4: Ledger (`/ledger` & `/c/[customerId]/ledger` with desktop table, mobile cards, filter drawer, and toolbar Excel export)
 - Screen 5: Settings (`/settings` & `/c/[customerId]/settings` with CA sharing toggle, safety floors, full exports, and read-only auditor view)
 - Screen 6: Auditor views (`/customers` directory, `/c/[customerId]` client overview, `/summary` & `/c/[customerId]/summary` FY summary, `/notes` & `/c/[customerId]/notes` audit inbox, and `/c/[customerId]/categories`).
-All 165 unit tests, typecheck, lint, and Next.js production build pass cleanly with 0 errors. Changes committed locally; pending final user verification across phone and PC before remote push.
+Performance optimizations implemented and committed:
+- Request-scoped cache on `createClient` and `getSession` with in-request mutation invalidation (`invalidateSessionCache`).
+- Removed duplicate `customers` query in `AppLayout` using `session.privacyAckAt`.
+- Parallelised summary queries (`period_totals` with `settings` + `categories`).
+- Parallelised ledger queries (`income` + `transactions` with `settings` + `categories`).
+All 168 unit tests, typecheck, lint, and Next.js production build pass cleanly with 0 errors. Changes committed locally; pending final user verification across phone and PC before remote push.
 
 ## Build phases
 See [[Build Phases]] in /LLMWiki/raw.
