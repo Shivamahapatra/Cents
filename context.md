@@ -42,7 +42,13 @@ Private multi-customer personal finance platform supporting individual customer 
 - None. All Phase 6 export, privacy, and backup requirements resolved. Phase 7 passkeys evaluated and deferred.
 
 ## Status
-Screen 3 (Add Transaction modal & sheet `EntryProvider.tsx`), Screen 2 (Dashboard `/`), and Screen 1 (Login & 2FA) restyled to match the Stitch design system. Auditor navigation reviewed and hardened (strictly auditor-appropriate links, client workspace switcher, zero edit controls). All 162 unit tests, typecheck, lint, and Next.js production build pass cleanly. Changes committed locally; pending user review on phone and PC before proceeding to Screen 4 (Ledger).
+Screen 4 (Ledger `/ledger` and `/c/[customerId]/ledger`), Screen 3 (Add Transaction modal & sheet `EntryProvider.tsx`), Screen 2 (Dashboard `/`), and Screen 1 (Login & 2FA) restyled to match the Stitch design system. Verified:
+- `EntryProvider.tsx` diff confirms zero changes to saving, validation, parsing, or RPC calls beyond UI.
+- Inputs inside collapsible "Additional Details" stay mounted in the DOM, so values for client, invoice, TDS, tax flag, payment method, and note are preserved and submitted.
+- Exact paise arithmetic via `addRupeesExact` ensures integer math with zero floating point drift (e.g. 100.50 + 500 = 600.50) and quick-clear resets only the amount.
+- Auditor sidebar link "Client Settings" (/c/[customerId]/settings) renders read-only definition lists with `canEdit={false}` and zero edit actions.
+- Ledger restyled with Stitch desktop data table and mobile cards, grounded copy ("Protected ledger"), real data and Indian rupee formatting (`₹1,25,000`), no receipts/paperclip column (pending Phase 5B review).
+All 165 unit tests, typecheck, lint, and Next.js production build pass cleanly. Changes committed locally; pending user review on phone and PC before proceeding to Screen 5 (Settings).
 
 ## Build phases
 See [[Build Phases]] in /LLMWiki/raw.
@@ -53,12 +59,19 @@ See [[Build Phases]] in /LLMWiki/raw.
   - Hardened Auditor Navigation: Dedicated auditor portal headers, client switching banner, and 5 clean bottom-navigation tabs with zero customer-only elements.
 - Screen 3: Add Transaction modal (desktop) and bottom sheet (mobile) in `EntryProvider.tsx`:
   - Segmented Expense vs Income selector with active blue/emerald glowing indicator.
-  - Hero Amount card with large Indian Rupee formatting (`₹`), quick stepper increment pills (`+₹100`, `+₹500`, `+₹1,000`, `+₹5,000`), and quick-clear.
+  - Hero Amount card with large Indian Rupee formatting (`₹`), quick stepper increment pills (`+₹100`, `+₹500`, `+₹1,000`, `+₹5,000`), exact integer paise math (`addRupeesExact`), and quick-clear.
   - Category / Bucket selector and Source datalist matching Stitch styling tokens.
   - "Paid from emergency fund" toggle card with live reserve status calculation.
-  - Expandable "Additional Details" section for client, invoice, TDS withheld, tax flag, and payment method.
+  - Collapsible "Additional Details" section for client, invoice, TDS withheld, tax flag, and payment method (DOM-persistent state).
   - Action footer with "Protected ledger" badge, Cancel, and Save actions. Receipt upload kept out as requested.
-- Next in queue: Screen 4: Ledger (`/ledger` & `/c/[customerId]/ledger`).
+- Screen 4: Ledger (`/ledger` & `/c/[customerId]/ledger`):
+  - Desktop responsive data table with sticky headers, hover highlights, tax classification badges, soft-delete indicator, and direct note count indicators.
+  - Mobile card feed with touch-friendly layout, clear date/type/amount hierarchy, and remark triggers.
+  - Collapsible search and filter drawer (FY, entry type, tax classification, category/sub-bucket, custom dates, open audit notes, emergency fund, soft-deleted entries).
+  - Summary status bar with active search clear button and responsive pagination.
+  - Slide-over detail dialog with audit thread inspection (`NotesThread`) and direct edit navigation for customers.
+  - Receipt upload / paperclip column excluded until Phase 5B review.
+- Next in queue: Screen 5: Settings (`/settings` & `/c/[customerId]/settings`).
 
 ## Phase 5B (2026-11-17)
 - Storage & Schema: Migration `00008_receipts_storage.sql` created private bucket `receipts`, metadata columns on `public.attachments`, and strict `storage.objects` RLS policies.
