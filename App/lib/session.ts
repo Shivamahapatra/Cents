@@ -1,6 +1,8 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import type { Role } from "@/lib/types";
+import { cache } from "react";
+import { AsyncLocalStorage } from "node:async_hooks";
 
 export interface Session {
   supabase: SupabaseClient;
@@ -10,22 +12,79 @@ export interface Session {
   /** When role === 'customer', customerId === user.id. When role === 'auditor', customerId === null. */
   customerId: string | null;
   displayName: string | null;
+  privacyAckAt?: string | null;
+  shareWithCa?: boolean;
+}
+
+export interface RequestSessionStore {
+  session: Session | null | undefined;
+}
+
+const asyncLocalStorage = new AsyncLocalStorage<RequestSessionStore>();
+
+/**
+ * Request-scoped session store powered by React's cache().
+ * Yields an isolated container for each HTTP request, preventing leakage across requests.
+ */
+const getReactRequestStore = cache((): RequestSessionStore => {
+  return { session: undefined };
+});
+
+export function getRequestSessionStore(): RequestSessionStore {
+  const store = asyncLocalStorage.getStore();
+  if (store) return store;
+  return getReactRequestStore();
+}
+
+/**
+ * Executes a function within an explicit session store scope.
+ * Primarily used by unit tests and background jobs to simulate request boundaries.
+ */
+export function runWithSessionStore<T>(store: RequestSessionStore, fn: () => T): T {
+  return asyncLocalStorage.run(store, fn);
+}
+
+/**
+ * Clears the cached session for the current request.
+ * Call this immediately following any in-request mutation (such as privacy acknowledgement
+ * or profile updates) so downstream server component re-renders receive fresh database state.
+ */
+export function invalidateSessionCache(): void {
+  const store = getRequestSessionStore();
+  store.session = undefined;
 }
 
 /** Returns the logged-in user's session and role, or null when logged out. Runs as the user (RLS applies). */
-export async function getSession(): Promise<Session | null> {
+export async function getSession(options?: { forceFresh?: boolean }): Promise<Session | null> {
+  const store = getRequestSessionStore();
+  if (!options?.forceFresh && store.session !== undefined) {
+    return store.session;
+  }
+
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return null;
+  if (!user) {
+    store.session = null;
+    return null;
+  }
 
-  let { data: allowed } = await supabase
-    .from("allowed_users")
-    .select("role, display_name, user_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  // Fetch allowed_users and customers concurrently in a single database roundtrip
+  const [allowedRes, custRes] = await Promise.all([
+    supabase
+      .from("allowed_users")
+      .select("role, display_name, user_id")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("customers")
+      .select("display_name, privacy_ack_at, share_with_ca")
+      .eq("id", user.id)
+      .maybeSingle(),
+  ]);
 
+  let allowed = allowedRes.data;
   if (!allowed && user.email) {
     const { data: byEmail } = await supabase
       .from("allowed_users")
@@ -43,21 +102,26 @@ export async function getSession(): Promise<Session | null> {
         : null;
 
   let customerId: string | null = null;
-  let displayName: string | null = allowed?.display_name ?? null;
+  let displayName: string | null = custRes.data?.display_name ?? allowed?.display_name ?? null;
+  const privacyAckAt: string | null = custRes.data?.privacy_ack_at ?? null;
+  const shareWithCa: boolean = Boolean(custRes.data?.share_with_ca);
 
   if (role === "customer") {
     customerId = user.id;
-    const { data: cust } = await supabase
-      .from("customers")
-      .select("display_name")
-      .eq("id", user.id)
-      .maybeSingle();
-    if (cust?.display_name) {
-      displayName = cust.display_name;
-    }
   }
 
-  return { supabase, user, role, customerId, displayName };
+  const session: Session = {
+    supabase,
+    user,
+    role,
+    customerId,
+    displayName,
+    privacyAckAt,
+    shareWithCa,
+  };
+
+  store.session = session;
+  return session;
 }
 
 export type ActionResult<T extends object = object> =

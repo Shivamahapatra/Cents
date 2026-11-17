@@ -5,6 +5,7 @@ import {
   GENERIC_ERROR,
   SIGNED_OUT,
   getSession,
+  invalidateSessionCache,
   requireCustomer,
   type ActionResult,
 } from "@/lib/session";
@@ -118,6 +119,7 @@ export async function updateSettings(
   if (error) return { ok: false, error: dbMessage(error) };
   if (!data || data.length === 0) return { ok: false, error: CONFLICT_MESSAGE, conflict: true };
 
+  invalidateSessionCache();
   refresh();
   return { ok: true };
 }
@@ -143,6 +145,7 @@ export async function updateCustomerProfile(
 
   if (error) return { ok: false, error: dbMessage(error) };
 
+  invalidateSessionCache();
   refresh();
   return { ok: true };
 }
@@ -201,6 +204,7 @@ export async function acknowledgePrivacyNotice(): Promise<ActionResult> {
 
   if (error) return { ok: false, error: dbMessage(error) };
 
+  invalidateSessionCache();
   refresh();
   return { ok: true };
 }
