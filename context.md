@@ -42,10 +42,15 @@ Private multi-customer personal finance platform supporting individual customer 
 - None. All Phase 6 export, privacy, and backup requirements resolved. Phase 7 passkeys evaluated and deferred.
 
 ## Status
-Next.js security upgrade to 16.4.6 deployed to main (b015e27). Phase 5B receipts and attachments implemented: database migration `00008_receipts_storage.sql` applied to Supabase; private storage bucket `receipts` configured with 10MB limit and RLS; content-based magic-byte validation (JPEG, PNG, WebP, PDF); storage path sanitization; short-lived ~60s signed preview/download URLs; physical storage object deletion on attachment removal; customer upload and paperclip badge in ledger and entry forms; CA auditor read-only inspection for shared ledgers; full JSON data dump extended with attachment metadata and active download links; and administrative runbooks updated to automate storage object purges. Pure unit tests added (162 tests passing).
+Screen 1 (Login & 2FA) restyled to match Stitch design system with accurate, grounded security copy. Next.js security upgrade to 16.4.6 deployed to main (b015e27). Phase 5B receipts and attachments implemented: database migration `00008_receipts_storage.sql` applied to Supabase; private storage bucket `receipts` configured with 10MB limit and RLS; content-based magic-byte validation (JPEG, PNG, WebP, PDF); storage path sanitization; short-lived ~60s signed preview/download URLs; physical storage object deletion on attachment removal; customer upload and paperclip badge in ledger and entry forms; CA auditor read-only inspection for shared ledgers; full JSON data dump extended with attachment metadata and active download links; and administrative runbooks updated to automate storage object purges. Pure unit tests added (162 tests passing).
 
 ## Build phases
 See [[Build Phases]] in /LLMWiki/raw.
+
+## UI Restyling — Stitch Design System (2026-11-17)
+- Screen 1: Login & 2FA (`/login`, `/mfa/verify`, `/mfa/enroll`) restyled to match Stitch midnight palette (`#051424`, `#122131`, `#1c2b3c`, `#273647`, `#2563eb`, `#b4c5ff`, `#4edea3`, `#db0228`).
+- Strict UI copy policy enforced: removed exaggerated claims ("Zero-Knowledge Enclave", "AES-256 GCM", "unencrypted remote servers") and replaced with accurate, grounded wording reflecting Supabase Auth, Row Level Security, mandatory TOTP MFA at AAL2, and private storage with RLS.
+- Visual elements preserved: radial backdrop glow, coin emblem `¢`, status dot, top micro-emitter accent line, and responsive cards.
 
 ## Phase 5B (2026-11-17)
 - Storage & Schema: Migration `00008_receipts_storage.sql` created private bucket `receipts`, metadata columns on `public.attachments`, and strict `storage.objects` RLS policies.
