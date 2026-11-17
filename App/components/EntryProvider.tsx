@@ -1,13 +1,10 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { uploadAttachment } from "@/app/actions/attachments";
 import { createIncome, createTransaction, getEmergencyFundStatus, getEntry, setEntryDeleted, updateIncome, updateTransaction } from "@/app/actions/entries";
-import { EntryAttachments } from "@/components/EntryAttachments";
-import { ATTACHMENT_ERRORS, MAX_ATTACHMENT_SIZE_BYTES, validateAttachmentMagicBytes } from "@/lib/attachments";
 import { categoryPath, pickerOptions } from "@/lib/categories";
 import { todayIST } from "@/lib/dates";
-import { formatRupees, parseRupees } from "@/lib/money";
+import { addRupeesExact, formatRupees, parseRupees } from "@/lib/money";
 import type { ActionResult } from "@/lib/session";
 import { LIMITS, type CategoryRow, type IncomeRow, type TaxFlag, type TransactionRow } from "@/lib/types";
 
@@ -41,8 +38,8 @@ export function useOptionalEntryUi(): EntryUi | null {
 }
 
 const inputClass =
-  "w-full min-h-11 rounded-lg border border-surface-border bg-background px-3 py-2 text-base text-foreground placeholder:text-foreground-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
-const labelClass = "block text-sm font-medium text-foreground mb-1";
+  "w-full min-h-11 rounded-xl border border-surface-container-highest bg-surface-container px-3.5 py-2 text-sm text-on-surface placeholder:text-outline-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container transition-all";
+const labelClass = "block text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5";
 
 export function EntryProvider({
   canEdit,
@@ -109,16 +106,16 @@ export function EntryProvider({
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-24 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-lg border border-surface-border bg-surface-raised px-4 py-3 text-sm shadow-xl"
+          className="fixed bottom-24 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-surface-container-highest bg-surface-container-low px-4 py-3 text-xs sm:text-sm shadow-2xl backdrop-blur-xl"
         >
-          <span>{notice.message}</span>
+          <span className="text-on-surface font-medium">{notice.message}</span>
           <span className="flex items-center gap-3">
             {notice.undo && (
               <button
                 type="button"
                 onClick={runUndo}
                 disabled={undoing}
-                className="min-h-11 px-2 font-semibold text-blue-300 underline hover:text-blue-200 disabled:opacity-60"
+                className="min-h-9 px-2 font-semibold text-primary-soft underline hover:text-white disabled:opacity-60 cursor-pointer"
               >
                 {undoing ? "Undoing…" : "Undo"}
               </button>
@@ -127,7 +124,7 @@ export function EntryProvider({
               type="button"
               onClick={() => setNotice(null)}
               aria-label="Dismiss message"
-              className="min-h-11 px-2 text-foreground-muted hover:text-foreground"
+              className="min-h-9 px-2 text-on-surface-variant hover:text-on-surface cursor-pointer"
             >
               ✕
             </button>
@@ -193,32 +190,13 @@ function EntrySheet({
       : Boolean(state.mode === "create" && state.fromEmergency),
   );
   const [reserveInfo, setReserveInfo] = useState<{ targetPaise: number; remainingPaise: number } | null>(null);
-  const [createFile, setCreateFile] = useState<File | null>(null);
 
-  async function handleCreateFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
-    setError(null);
-    const file = e.target.files?.[0];
-    if (!file) {
-      setCreateFile(null);
-      return;
-    }
-    if (file.size > MAX_ATTACHMENT_SIZE_BYTES) {
-      setError(ATTACHMENT_ERRORS.TOO_LARGE);
-      e.target.value = "";
-      return;
-    }
-    try {
-      const buf = await file.slice(0, 32).arrayBuffer();
-      const val = validateAttachmentMagicBytes(buf);
-      if (!val.ok) {
-        setError(val.error);
-        e.target.value = "";
-        return;
-      }
-    } catch {
-      // ignore client slice error
-    }
-    setCreateFile(file);
+  function adjustAmount(delta: number) {
+    setAmount((prev) => addRupeesExact(prev, delta));
+  }
+
+  function resetAmount() {
+    setAmount("");
   }
 
   useEffect(() => {
@@ -318,21 +296,7 @@ function EntrySheet({
       const table = kind === "income" ? "income" : "transactions";
       const id = "id" in res ? res.id : undefined;
 
-      if (!editing && id && createFile) {
-        const formData = new FormData();
-        formData.append("file", createFile);
-        formData.append("targetType", kind === "income" ? "income" : "transaction");
-        formData.append("targetId", id);
-        const attRes = await uploadAttachment(formData);
-        if (!attRes.ok) {
-          notify(`Entry saved, but receipt upload failed: ${attRes.error}`);
-        } else {
-          notify(
-            kind === "income" ? "Income and receipt saved." : "Spending and receipt saved.",
-            () => setEntryDeleted(table, id, true),
-          );
-        }
-      } else if (!editing && id) {
+      if (!editing && id) {
         notify(kind === "income" ? "Income saved." : "Spending saved.", () => setEntryDeleted(table, id, true));
       } else {
         notify("Changes saved.");
@@ -340,55 +304,193 @@ function EntrySheet({
     });
   }
 
-  const title = editing ? (kind === "income" ? "Edit income" : "Edit spending") : "Add entry";
+  const title = editing ? (kind === "income" ? "Edit Income" : "Edit Expense") : (kind === "income" ? "Add Income" : "Record Expense");
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-surface-container-lowest/80 backdrop-blur-md overflow-y-auto sm:items-center sm:p-4"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
       <form
         role="dialog"
         aria-modal="true"
         aria-labelledby="entry-sheet-title"
         onSubmit={submit}
-        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-surface-border bg-surface p-4 shadow-2xl sm:rounded-2xl sm:p-6"
+        className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-[28px] sm:rounded-2xl border-t sm:border border-surface-container-highest bg-surface-container-low shadow-[0_20px_40px_-15px_rgba(2,6,23,0.9)] my-auto flex flex-col"
       >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 id="entry-sheet-title" className="text-lg font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="min-h-11 min-w-11 text-foreground-muted hover:text-foreground">✕</button>
+        {/* Subtle Top Glow Indicator Bar */}
+        <div
+          className={`h-1 w-full transition-colors duration-300 ${
+            kind === "income" ? "bg-secondary-emerald" : "bg-primary-container"
+          }`}
+        />
+
+        {/* Mobile Drag Handle */}
+        <div className="sm:hidden w-full flex justify-center pt-2.5 pb-1">
+          <div className="w-12 h-1.5 rounded-full bg-surface-container-highest" />
         </div>
 
-        {!editing && (
-          <div className="mb-4 grid grid-cols-2 gap-2" role="group" aria-label="Entry type">
-            {(["spend", "income"] as const).map((k) => (
+        {/* Header Section */}
+        <div className="px-5 sm:px-7 pt-4 pb-3 flex items-center justify-between border-b border-surface-container-highest/50">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-surface-container border border-surface-container-highest flex items-center justify-center text-primary-soft shadow-sm">
+              {kind === "income" ? (
+                <svg className="w-5 h-5 text-secondary-emerald" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 11l5-5m0 0l5 5m-5-5v12" />
+                </svg>
+              ) : (
+                <svg className="w-5 h-5 text-primary-soft" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 13l-5 5m0 0l-5-5m5 5V6" />
+                </svg>
+              )}
+            </div>
+            <div className="flex flex-col">
+              <div className="flex items-center gap-2">
+                <h2 id="entry-sheet-title" className="text-base sm:text-lg font-bold text-on-surface tracking-tight">
+                  {title}
+                </h2>
+                <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container border border-surface-container-highest text-secondary-emerald text-[10px] font-semibold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald" />
+                  <span>Private ledger</span>
+                </span>
+              </div>
+              <p className="text-xs text-on-surface-variant">
+                {editing ? "Update entry values in your private ledger" : "Log directly to your private ledger"}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="w-8 h-8 rounded-lg bg-surface-container border border-surface-container-highest/60 flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* Form Body */}
+        <div className="px-5 sm:px-7 py-5 flex flex-col gap-4 overflow-y-auto">
+          {/* Segmented Type Toggle (when creating) */}
+          {!editing && (
+            <div className="flex p-1 bg-surface-container rounded-xl gap-1 border border-surface-container-highest/60" role="group" aria-label="Entry type">
               <button
-                key={k}
                 type="button"
-                aria-pressed={kind === k}
-                onClick={() => { setKind(k); setError(null); }}
-                className={`min-h-11 rounded-lg border text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                  kind === k ? "border-accent bg-accent text-white" : "border-surface-border bg-background text-foreground-muted"
+                aria-pressed={kind === "spend"}
+                onClick={() => { setKind("spend"); setError(null); }}
+                className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  kind === "spend"
+                    ? "bg-primary-container text-on-primary-container shadow-[0_0_12px_rgba(37,99,235,0.35)]"
+                    : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
-                {k === "spend" ? "− Spend" : "+ Income"}
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 13l-5 5m0 0l-5-5m5 5V6" />
+                </svg>
+                <span>Expense</span>
               </button>
-            ))}
-          </div>
-        )}
+              <button
+                type="button"
+                aria-pressed={kind === "income"}
+                onClick={() => { setKind("income"); setError(null); }}
+                className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  kind === "income"
+                    ? "bg-secondary-emerald text-black shadow-[0_0_12px_rgba(78,222,163,0.35)] font-bold"
+                    : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 11l5-5m0 0l5 5m-5-5v12" />
+                </svg>
+                <span>Income</span>
+              </button>
+            </div>
+          )}
 
-        <div className="space-y-4">
-          <div>
-            <label htmlFor="amount" className={labelClass}>
-              {kind === "income" ? "Amount (gross, ₹)" : "Amount (₹)"}
-            </label>
-            <input id="amount" inputMode="decimal" autoComplete="off" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" className={`${inputClass} text-xl`} />
+          {/* Hero Amount Field with Stepper Buttons */}
+          <div className="bg-surface-container p-4 rounded-2xl flex flex-col gap-2 border border-surface-container-highest/60 shadow-inner">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-on-surface-variant uppercase tracking-wider">
+                {kind === "income" ? "Amount (Gross, ₹)" : "Transaction Amount (₹)"}
+              </span>
+              <span className="text-[11px] text-primary-soft font-medium">
+                Indian Rupee (INR)
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 py-1">
+              <span className="text-3xl sm:text-4xl font-extrabold text-on-surface select-none">
+                ₹
+              </span>
+              <input
+                id="amount"
+                inputMode="decimal"
+                autoComplete="off"
+                autoFocus
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="0.00"
+                className="w-full bg-transparent text-3xl sm:text-4xl font-extrabold text-on-surface border-0 outline-none p-0 focus:ring-0 tracking-tight placeholder:text-outline-border"
+              />
+            </div>
+
+            {/* Quick Stepper Pills */}
+            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-surface-container-highest/40">
+              <button
+                type="button"
+                onClick={() => adjustAmount(100)}
+                className="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-primary-soft text-xs font-semibold transition-all cursor-pointer"
+              >
+                +₹100
+              </button>
+              <button
+                type="button"
+                onClick={() => adjustAmount(500)}
+                className="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-primary-soft text-xs font-semibold transition-all cursor-pointer"
+              >
+                +₹500
+              </button>
+              <button
+                type="button"
+                onClick={() => adjustAmount(1000)}
+                className="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-primary-soft text-xs font-semibold transition-all cursor-pointer"
+              >
+                +₹1,000
+              </button>
+              <button
+                type="button"
+                onClick={() => adjustAmount(5000)}
+                className="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-primary-soft text-xs font-semibold transition-all cursor-pointer"
+              >
+                +₹5,000
+              </button>
+              {amount && (
+                <button
+                  type="button"
+                  onClick={resetAmount}
+                  className="px-2 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant hover:text-on-surface text-xs font-medium ml-auto transition-all cursor-pointer"
+                  title="Clear amount"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+
             {kind === "income" && (
-              <p className="mt-1 text-xs text-foreground-muted">Your balance counts amount minus TDS withheld.</p>
+              <p className="text-[11px] text-on-surface-variant pt-1">
+                Your balance counts gross amount minus TDS withheld.
+              </p>
             )}
           </div>
 
+          {/* Core Fields */}
           {kind === "spend" ? (
             <>
               <div>
-                <label htmlFor="category" className={labelClass}>Category</label>
+                <label htmlFor="category" className={labelClass}>
+                  Category / Bucket
+                </label>
                 <select id="category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={inputClass}>
                   <option value="">Choose a category…</option>
                   {options.map((o) => (
@@ -397,25 +499,34 @@ function EntrySheet({
                 </select>
               </div>
 
-              <div className="rounded-lg border border-surface-border bg-surface-raised/40 p-3">
-                <label className="flex cursor-pointer items-center gap-2.5">
+              {/* Paid from Emergency Reserve Card */}
+              <div className="rounded-xl border border-surface-container-highest/60 bg-surface-container p-3.5 transition-all">
+                <label className="flex cursor-pointer items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-base" aria-hidden="true">🚨</span>
+                    <div>
+                      <span className="text-xs font-bold text-on-surface block">Paid from emergency fund</span>
+                      <span className="text-[11px] text-on-surface-variant block">
+                        Does not reduce usable budget; refilled automatically at month end
+                      </span>
+                    </div>
+                  </div>
                   <input
                     type="checkbox"
                     checked={fromEmergency}
                     onChange={(e) => setFromEmergency(e.target.checked)}
-                    className="h-4 w-4 rounded border-surface-border text-accent focus:ring-accent"
+                    className="h-4 w-4 rounded border-surface-container-highest bg-surface-container-high text-primary-container focus:ring-primary-container cursor-pointer"
                   />
-                  <span className="text-sm font-medium text-foreground">Paid from emergency fund</span>
                 </label>
                 {fromEmergency && (
-                  <div className="mt-2 space-y-1 text-xs">
-                    <p className="text-foreground-muted">
-                      Emergency spending does not reduce your usable budget. Refills automatically at month end.
-                    </p>
-                    {reserveInfo && (
-                      <p className="font-semibold text-blue-300">
-                        Remaining reserve this month: {formatRupees(reserveInfo.remainingPaise)} of {formatRupees(reserveInfo.targetPaise)}
-                      </p>
+                  <div className="mt-2.5 pt-2 border-t border-surface-container-highest/50 text-xs flex items-center justify-between">
+                    <span className="text-on-surface-variant text-[11px]">Available reserve:</span>
+                    {reserveInfo ? (
+                      <span className="font-semibold text-secondary-emerald">
+                        {formatRupees(reserveInfo.remainingPaise)} of {formatRupees(reserveInfo.targetPaise)}
+                      </span>
+                    ) : (
+                      <span className="text-on-surface-variant text-[11px]">Calculating…</span>
                     )}
                   </div>
                 )}
@@ -423,114 +534,155 @@ function EntrySheet({
             </>
           ) : (
             <div>
-              <label htmlFor="source" className={labelClass}>Source</label>
-              <input id="source" list="source-suggestions" maxLength={LIMITS.source} value={source} onChange={(e) => setSource(e.target.value)} className={inputClass} />
-              <datalist id="source-suggestions">{sources.map((s) => <option key={s} value={s} />)}</datalist>
+              <label htmlFor="source" className={labelClass}>
+                Source / Payer
+              </label>
+              <input
+                id="source"
+                list="source-suggestions"
+                maxLength={LIMITS.source}
+                value={source}
+                onChange={(e) => setSource(e.target.value)}
+                placeholder="e.g. Salary, Client retainer, Dividend"
+                className={inputClass}
+              />
+              <datalist id="source-suggestions">
+                {sources.map((s) => <option key={s} value={s} />)}
+              </datalist>
             </div>
           )}
 
           <div>
-            <label htmlFor="date" className={labelClass}>Date</label>
-            <input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
+            <label htmlFor="date" className={labelClass}>
+              Date
+            </label>
+            <input
+              id="date"
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className={inputClass}
+            />
           </div>
 
-          <details open={editing} className="rounded-lg border border-surface-border px-3 py-2">
-            <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-foreground-muted">More details</summary>
-            <div className="space-y-4 pb-2 pt-2">
+          {/* Collapsible Additional Details */}
+          <details open={editing} className="group rounded-xl border border-surface-container-highest/60 bg-surface-container/40 px-4 py-2.5 transition-all">
+            <summary className="cursor-pointer py-1 text-xs font-semibold text-on-surface-variant hover:text-on-surface flex items-center justify-between select-none">
+              <span>Additional Details (Tax, Method, Memo)</span>
+              <span className="text-[11px] group-open:rotate-180 transition-transform">▼</span>
+            </summary>
+            <div className="space-y-3.5 pt-3 pb-1 border-t border-surface-container-highest/40 mt-2">
               {kind === "income" ? (
                 <>
-                  <div>
-                    <label htmlFor="client" className={labelClass}>Client</label>
-                    <input id="client" maxLength={LIMITS.client} value={client} onChange={(e) => setClient(e.target.value)} className={inputClass} />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="client" className={labelClass}>Client</label>
+                      <input id="client" maxLength={LIMITS.client} value={client} onChange={(e) => setClient(e.target.value)} placeholder="Client / Payer entity" className={inputClass} />
+                    </div>
+                    <div>
+                      <label htmlFor="invoice" className={labelClass}>Invoice Number</label>
+                      <input id="invoice" maxLength={LIMITS.invoice} value={invoice} onChange={(e) => setInvoice(e.target.value)} placeholder="INV-2026-001" className={inputClass} />
+                    </div>
                   </div>
-                  <div>
-                    <label htmlFor="invoice" className={labelClass}>Invoice number</label>
-                    <input id="invoice" maxLength={LIMITS.invoice} value={invoice} onChange={(e) => setInvoice(e.target.value)} className={inputClass} />
-                  </div>
-                  <div>
-                    <label htmlFor="tds" className={labelClass}>TDS withheld by client (₹)</label>
-                    <input id="tds" inputMode="decimal" value={tds} onChange={(e) => setTds(e.target.value)} placeholder="0" className={inputClass} />
-                    <p className="mt-1 text-xs text-foreground-muted">Tax deducted at source by client.</p>
-                  </div>
-                  <div>
-                    <label htmlFor="tax-income" className={labelClass}>Tax flag</label>
-                    <select id="tax-income" value={taxFlag} onChange={(e) => setTaxFlag(e.target.value as TaxFlag)} className={inputClass}>
-                      <option value="unsure">Unsure</option>
-                      <option value="personal">Personal</option>
-                      <option value="business">Business</option>
-                    </select>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="tds" className={labelClass}>TDS Withheld (₹)</label>
+                      <input id="tds" inputMode="decimal" value={tds} onChange={(e) => setTds(e.target.value)} placeholder="0.00" className={inputClass} />
+                      <p className="mt-1 text-[11px] text-on-surface-variant">Tax deducted at source</p>
+                    </div>
+                    <div>
+                      <label htmlFor="tax-income" className={labelClass}>Tax Classification</label>
+                      <select id="tax-income" value={taxFlag} onChange={(e) => setTaxFlag(e.target.value as TaxFlag)} className={inputClass}>
+                        <option value="unsure">Unsure</option>
+                        <option value="personal">Personal</option>
+                        <option value="business">Business</option>
+                      </select>
+                    </div>
                   </div>
                 </>
               ) : (
-                <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor="method" className={labelClass}>Payment method</label>
-                    <input id="method" list="method-suggestions" maxLength={LIMITS.paymentMethod} value={method} onChange={(e) => setMethod(e.target.value)} className={inputClass} />
-                    <datalist id="method-suggestions">{methods.map((m) => <option key={m} value={m} />)}</datalist>
+                    <label htmlFor="method" className={labelClass}>Payment Method / Mode</label>
+                    <input id="method" list="method-suggestions" maxLength={LIMITS.paymentMethod} value={method} onChange={(e) => setMethod(e.target.value)} placeholder="e.g. UPI, HDFC Card, Cash" className={inputClass} />
+                    <datalist id="method-suggestions">
+                      {methods.map((m) => <option key={m} value={m} />)}
+                    </datalist>
                   </div>
                   <div>
-                    <label htmlFor="tax" className={labelClass}>Tax flag</label>
+                    <label htmlFor="tax" className={labelClass}>Tax Classification</label>
                     <select id="tax" value={taxFlag} onChange={(e) => setTaxFlag(e.target.value as TaxFlag)} className={inputClass}>
                       <option value="unsure">Unsure</option>
                       <option value="personal">Personal</option>
                       <option value="business">Business</option>
                     </select>
                   </div>
-                </>
+                </div>
               )}
+
               <div>
-                <label htmlFor="note" className={labelClass}>Note</label>
-                <textarea id="note" rows={2} maxLength={LIMITS.note} value={note} onChange={(e) => setNote(e.target.value)} className={inputClass} />
+                <label htmlFor="note" className={labelClass}>Memo / Description</label>
+                <textarea id="note" rows={2} maxLength={LIMITS.note} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional transaction note..." className={inputClass} />
               </div>
             </div>
           </details>
-
-          {!editing && (
-            <div className="rounded-lg border border-surface-border bg-surface-raised/40 p-3 space-y-1.5">
-              <label htmlFor="create-receipt-file" className="block text-xs font-medium text-foreground">
-                📎 Attach a receipt or bill (Optional)
-              </label>
-              <input
-                id="create-receipt-file"
-                type="file"
-                accept="image/jpeg,image/png,image/webp,application/pdf"
-                onChange={handleCreateFileSelect}
-                disabled={pending}
-                className="block w-full text-xs text-foreground-muted file:mr-3 file:min-h-9 file:rounded-lg file:border-0 file:bg-surface-raised file:px-3 file:py-1 file:text-xs file:font-semibold file:text-foreground hover:file:bg-surface-border cursor-pointer"
-              />
-              <p className="text-[11px] text-foreground-muted pt-0.5">
-                🔒 Receipts are private and visible only to you and, if sharing is on, the CA. (JPEG, PNG, WebP, PDF up to 10MB)
-              </p>
-            </div>
-          )}
-
-          {editing && (inc || tx) && (
-            <div className="rounded-lg border border-surface-border p-3">
-              <EntryAttachments
-                targetType={kind === "income" ? "income" : "transaction"}
-                targetId={(inc ?? tx)!.id}
-                customerId={(inc ?? tx)!.customer_id}
-                canUpload={true}
-                canDelete={true}
-              />
-            </div>
-          )}
         </div>
 
+        {/* Error Notification */}
         {error && (
-          <p role="alert" className="mt-4 rounded-lg border border-alert-red/60 bg-red-950/40 px-3 py-2 text-sm text-red-200">
-            <span aria-hidden="true">⚠ </span>{error}
-          </p>
-        )}
-        {conflict && (
-          <button type="button" onClick={reload} disabled={pending} className="mt-2 min-h-11 rounded-lg border border-surface-border px-4 text-sm font-medium hover:bg-surface-raised">
-            Reload latest version
-          </button>
+          <div className="mx-5 sm:mx-7 mb-2 rounded-xl border border-alert-red/70 bg-red-950/40 p-3 text-xs text-red-200 flex items-center gap-2">
+            <span aria-hidden="true">⚠</span>
+            <span>{error}</span>
+          </div>
         )}
 
-        <button type="submit" disabled={pending} className="mt-5 min-h-12 w-full rounded-lg bg-accent text-base font-semibold text-white hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-60">
-          {pending ? "Saving…" : "Save"}
-        </button>
+        {conflict && (
+          <div className="mx-5 sm:mx-7 mb-2">
+            <button
+              type="button"
+              onClick={reload}
+              disabled={pending}
+              className="px-4 py-2 rounded-xl border border-surface-container-highest bg-surface-container text-xs font-medium hover:bg-surface-container-high transition-colors cursor-pointer"
+            >
+              Reload latest version
+            </button>
+          </div>
+        )}
+
+        {/* Action Footer */}
+        <div className="px-5 sm:px-7 py-4 bg-surface-container-high/60 border-t border-surface-container-highest/60 flex items-center justify-between gap-3 mt-auto">
+          <div className="flex items-center gap-1.5 text-xs text-on-surface-variant">
+            <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald" />
+            <span className="text-[11px] font-medium">Protected ledger</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={pending}
+              className="px-4 py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={pending}
+              className="px-5 py-2.5 rounded-xl bg-primary-container text-on-primary-container text-xs font-bold shadow-[0_0_16px_rgba(37,99,235,0.4)] hover:brightness-110 active:scale-95 transition-all disabled:opacity-60 cursor-pointer flex items-center gap-1.5"
+            >
+              {pending ? (
+                <span>Saving…</span>
+              ) : (
+                <>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                  <span>{editing ? "Save Changes" : kind === "income" ? "Log Income" : "Log Expense"}</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
       </form>
     </div>
   );

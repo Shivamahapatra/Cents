@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_PAISE, formatRupees, parseRupees, parseRupeesAllowZero } from "@/lib/money";
+import { MAX_PAISE, addRupeesExact, formatRupees, parseRupees, parseRupeesAllowZero } from "@/lib/money";
 
 describe("parseRupees", () => {
   const ok: [string, number][] = [
@@ -63,5 +63,24 @@ describe("formatRupees", () => {
   ];
   it.each(cases)("formats %s", (paise, text) => {
     expect(formatRupees(paise)).toBe(text);
+  });
+});
+
+describe("addRupeesExact", () => {
+  it("adds integer rupees without floating point drift on decimal amounts", () => {
+    expect(addRupeesExact("100.50", 500)).toBe("600.50");
+    expect(addRupeesExact("100.05", 500)).toBe("600.05");
+    expect(addRupeesExact("100.29", 100)).toBe("200.29");
+  });
+
+  it("adds integer rupees on whole rupee amounts", () => {
+    expect(addRupeesExact("100", 500)).toBe("600");
+    expect(addRupeesExact("0", 1000)).toBe("1000");
+    expect(addRupeesExact("", 500)).toBe("500");
+  });
+
+  it("handles commas in input text", () => {
+    expect(addRupeesExact("1,000", 500)).toBe("1500");
+    expect(addRupeesExact("1,000.50", 500)).toBe("1500.50");
   });
 });

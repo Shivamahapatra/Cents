@@ -78,3 +78,24 @@ export function formatRupees(paise: number | bigint): string {
   const frac = rem === 0 ? "" : `.${rem.toString().padStart(2, "0")}`;
   return `${negative ? "-" : ""}₹${groupIndian(rupees)}${frac}`;
 }
+
+/**
+ * Adds an exact integer rupee increment to the user's amount text, maintaining exact paise without floating point errors.
+ * e.g. addRupeesExact("100.50", 500) -> "600.50"
+ * e.g. addRupeesExact("100.05", 500) -> "600.05"
+ * e.g. addRupeesExact("", 500) -> "500"
+ */
+export function addRupeesExact(currentText: string, deltaRupees: number): string {
+  const parsed = parseRupeesAllowZero(currentText);
+  const currentPaise = parsed.ok ? parsed.paise : 0;
+  const deltaPaise = deltaRupees * 100;
+  const totalPaise = Math.max(0, currentPaise + deltaPaise);
+  const rupees = Math.floor(totalPaise / 100);
+  const paise = totalPaise % 100;
+
+  const hadDecimals = currentText.includes(".") || paise > 0;
+  if (hadDecimals) {
+    return `${rupees}.${paise.toString().padStart(2, "0")}`;
+  }
+  return rupees.toString();
+}

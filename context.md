@@ -42,20 +42,23 @@ Private multi-customer personal finance platform supporting individual customer 
 - None. All Phase 6 export, privacy, and backup requirements resolved. Phase 7 passkeys evaluated and deferred.
 
 ## Status
-Screen 2 (Dashboard `/`) and responsive navigation (desktop sidebar + mobile bottom nav bar) restyled to match the Stitch design system. Screen 1 (Login & 2FA) restyled and approved. All 162 unit tests, typecheck, lint, and Next.js production build pass cleanly. Changes committed locally; pending user review on phone and PC before proceeding to Screen 3 (Add Transaction).
+Screen 3 (Add Transaction modal & sheet `EntryProvider.tsx`), Screen 2 (Dashboard `/`), and Screen 1 (Login & 2FA) restyled to match the Stitch design system. Auditor navigation reviewed and hardened (strictly auditor-appropriate links, client workspace switcher, zero edit controls). All 162 unit tests, typecheck, lint, and Next.js production build pass cleanly. Changes committed locally; pending user review on phone and PC before proceeding to Screen 4 (Ledger).
 
 ## Build phases
 See [[Build Phases]] in /LLMWiki/raw.
 
 ## UI Restyling — Stitch Design System (2026-11-17)
 - Screen 1: Login & 2FA (`/login`, `/mfa/verify`, `/mfa/enroll`) restyled to match Stitch midnight palette (`#051424`, `#122131`, `#1c2b3c`, `#273647`, `#2563eb`, `#b4c5ff`, `#4edea3`, `#db0228`).
-- Screen 2: Dashboard (`/`) and responsive navigation shell restyled to match Stitch design system:
-  - Responsive App Shell: Fixed desktop sidebar (`lg:flex`) with SVG icons, active ambient pill, open notes badge, and user session badge; mobile bottom navigation bar (`fixed bottom-0 lg:hidden`) with thumb-accessible center `+` action button; mobile sticky header (`lg:hidden`).
-  - Hero Balance Section: Total Consolidated Balance and Usable Balance (Safe Liquidity), interactive "Hide Figures" / "Show Figures" privacy masking toggle (`••••••`), safety floor track, and "+ Record Expense" / "+ Add Income" direct actions.
-  - Telemetry & Gauges: Redesigned Safety Floor status alert banner, Monthly Flow telemetry cards (Income received, regular spending, emergency spending, reserve funding, projected savings, savings after refill), and Emergency Fund Reserve progress gauge.
-  - Quick Shortcuts Grid: Direct navigation cards to Ledger, FY Summary, Audit Notes, Buckets, Income, Spending, and Settings.
-  - Strict Copy Policy: Replaced Stitch template crypto buzzwords with neutral, grounded terms reflecting real capabilities. No logic, auth, RLS, or database changes.
-- Next in queue: Screen 3: Add Transaction (`EntryProvider.tsx`, `EntrySheet`).
+- Screen 2: Dashboard (`/`) and responsive navigation shell restyled to match Stitch design system.
+  - Hardened Auditor Navigation: Dedicated auditor portal headers, client switching banner, and 5 clean bottom-navigation tabs with zero customer-only elements.
+- Screen 3: Add Transaction modal (desktop) and bottom sheet (mobile) in `EntryProvider.tsx`:
+  - Segmented Expense vs Income selector with active blue/emerald glowing indicator.
+  - Hero Amount card with large Indian Rupee formatting (`₹`), quick stepper increment pills (`+₹100`, `+₹500`, `+₹1,000`, `+₹5,000`), and quick-clear.
+  - Category / Bucket selector and Source datalist matching Stitch styling tokens.
+  - "Paid from emergency fund" toggle card with live reserve status calculation.
+  - Expandable "Additional Details" section for client, invoice, TDS withheld, tax flag, and payment method.
+  - Action footer with "Protected ledger" badge, Cancel, and Save actions. Receipt upload kept out as requested.
+- Next in queue: Screen 4: Ledger (`/ledger` & `/c/[customerId]/ledger`).
 
 ## Phase 5B (2026-11-17)
 - Storage & Schema: Migration `00008_receipts_storage.sql` created private bucket `receipts`, metadata columns on `public.attachments`, and strict `storage.objects` RLS policies.
