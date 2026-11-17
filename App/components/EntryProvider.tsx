@@ -36,6 +36,10 @@ export function useEntryUi(): EntryUi {
   return ctx;
 }
 
+export function useOptionalEntryUi(): EntryUi | null {
+  return useContext(Ctx);
+}
+
 const inputClass =
   "w-full min-h-11 rounded-lg border border-surface-border bg-background px-3 py-2 text-base text-foreground placeholder:text-foreground-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const labelClass = "block text-sm font-medium text-foreground mb-1";
@@ -95,7 +99,7 @@ export function EntryProvider({
           type="button"
           onClick={() => ui.openCreate("spend")}
           aria-label="Add an entry"
-          className="fixed bottom-5 right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-3xl font-light text-white shadow-lg hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          className="fixed bottom-6 right-6 z-30 hidden lg:flex h-14 w-14 items-center justify-center rounded-full bg-primary-container text-3xl font-light text-on-primary-container shadow-[0_0_20px_rgba(37,99,235,0.45)] hover:brightness-110 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
         >
           <span aria-hidden="true">+</span>
         </button>

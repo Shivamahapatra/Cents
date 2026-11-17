@@ -20,13 +20,13 @@ function distinct(values: (string | null)[]): string[] {
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   if (!isSupabaseConfigured()) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-background p-6 text-center text-foreground">
-        <div className="max-w-md rounded-xl border border-surface-border bg-surface p-8 shadow-xl">
+      <main className="flex min-h-screen flex-col items-center justify-center bg-surface-container-lowest p-6 text-center text-on-surface">
+        <div className="max-w-md rounded-2xl border border-surface-container-highest bg-surface-container p-8 shadow-xl">
           <h1 className="mb-2 text-xl font-bold">Cents Ledger</h1>
-          <p className="mb-4 text-sm text-foreground-muted">
+          <p className="mb-4 text-sm text-on-surface-variant">
             Application foundation is ready. Environment variables (Supabase URL and Anon Key) are not yet configured.
           </p>
-          <p className="text-xs text-foreground-muted/70">Configure .env.local with credentials to connect your project.</p>
+          <p className="text-xs text-on-surface-variant/70">Configure .env.local with credentials to connect your project.</p>
         </div>
       </main>
     );
@@ -89,67 +89,104 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-20 border-b border-surface-border bg-surface px-4 py-3.5">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-lg font-bold tracking-tight">Cents</h1>
-            <span
-              className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
-                isCustomer
-                  ? "border-blue-800 bg-blue-950/70 text-blue-300"
-                  : "border-slate-700 bg-slate-800 text-slate-300"
-              }`}
-            >
-              {isCustomer
-                ? session.displayName
-                  ? `Customer (${session.displayName})`
-                  : "Customer"
-                : "Auditor (read-only)"}
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="hidden max-w-[200px] truncate text-xs text-foreground-muted sm:inline">
-              {session.user.email}
-            </span>
-            <Link
-              href="/privacy"
-              className="text-xs text-foreground-muted transition-colors hover:text-foreground"
-            >
-              Privacy
-            </Link>
-            <Link
-              href="/change-password"
-              className="text-xs text-foreground-muted transition-colors hover:text-foreground"
-            >
-              Password
-            </Link>
-            <form action="/auth/signout" method="post">
-              <button
-                type="submit"
-                className="text-xs text-red-400 transition-colors hover:text-red-300"
-              >
-                Sign Out
-              </button>
-            </form>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-surface-container-lowest text-on-surface antialiased relative flex flex-col">
+      {/* Radial backdrop illumination */}
+      <div
+        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(37,99,235,0.08),rgba(1,15,31,0))]"
+        aria-hidden="true"
+      />
 
-      {/* Customer navigation and entry creation controls are active for customers */}
       {isCustomer ? (
-        <>
+        <EntryProvider canEdit={true} categories={categories} sources={sources} methods={methods}>
           {showPrivacyGate && <PrivacyAcknowledgementGate />}
-          <NavLinks openNotesCount={openNotesCount} />
-          <EntryProvider canEdit={true} categories={categories} sources={sources} methods={methods}>
-            <main className="mx-auto w-full max-w-4xl flex-1 p-4 pb-28 sm:p-6 sm:pb-28">
+
+          {/* Responsive Sidebar (Desktop) and Bottom Nav (Mobile) */}
+          <NavLinks
+            openNotesCount={openNotesCount}
+            userEmail={session.user.email}
+            displayName={session.displayName}
+            role={session.role}
+          />
+
+          {/* Main Shell - shifted on desktop for sidebar */}
+          <div className="flex-1 min-w-0 lg:pl-64 xl:pl-72 flex flex-col min-h-screen relative z-10">
+            {/* Mobile Top Header */}
+            <header className="lg:hidden sticky top-0 w-full z-40 bg-surface-container-lowest/80 backdrop-blur-xl border-b border-surface-container-highest px-4 h-16 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-surface-container border border-surface-container-highest flex items-center justify-center shadow-sm">
+                  <span className="text-primary-soft text-base font-bold leading-none select-none">¢</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-bold text-base text-on-surface tracking-tight">Cents</span>
+                  <span className="px-1.5 py-0.5 rounded-full bg-surface-container-high text-secondary-emerald text-[10px] font-semibold">
+                    ₹ INR
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container border border-surface-container-highest/60 text-xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald animate-pulse" />
+                  <span className="text-[11px] text-on-surface-variant font-medium">Private</span>
+                </div>
+                <form action="/auth/signout" method="post">
+                  <button
+                    type="submit"
+                    className="p-1.5 rounded-lg text-on-surface-variant hover:text-red-400 transition-colors cursor-pointer"
+                    aria-label="Sign out"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                    </svg>
+                  </button>
+                </form>
+              </div>
+            </header>
+
+            {/* Desktop Top Header Bar */}
+            <header className="hidden lg:flex sticky top-0 h-16 bg-surface-container-lowest/80 backdrop-blur-xl border-b border-surface-container-highest/60 px-8 items-center justify-between z-30">
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-semibold text-on-surface">
+                  {session.displayName ? `Welcome, ${session.displayName}` : "Cents Private Ledger"}
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-surface-container-low border border-surface-container-highest text-secondary-emerald text-xs font-medium flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald animate-pulse" />
+                  <span>Private ledger</span>
+                </span>
+              </div>
+
+              <div className="flex items-center gap-4 text-xs text-on-surface-variant">
+                <span className="font-mono text-[11px] text-outline-border">
+                  {session.user.email}
+                </span>
+                <Link href="/privacy" className="hover:text-on-surface transition-colors">
+                  Privacy
+                </Link>
+                <Link href="/change-password" className="hover:text-on-surface transition-colors">
+                  Password
+                </Link>
+                <form action="/auth/signout" method="post">
+                  <button
+                    type="submit"
+                    className="text-red-400 hover:text-red-300 font-medium transition-colors cursor-pointer"
+                  >
+                    Sign Out
+                  </button>
+                </form>
+              </div>
+            </header>
+
+            {/* Main Content Area */}
+            <main className="flex-1 w-full max-w-6xl mx-auto p-4 pb-24 sm:p-6 sm:pb-28 lg:p-8 lg:pb-12">
               {children}
             </main>
-          </EntryProvider>
-        </>
+          </div>
+        </EntryProvider>
       ) : (
         /* Auditor navigation is context-driven (handled by /customers and /c/[customerId]/layout) */
-        children
+        <div className="relative z-10 flex-1 flex flex-col">
+          {children}
+        </div>
       )}
     </div>
   );

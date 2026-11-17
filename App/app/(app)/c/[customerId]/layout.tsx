@@ -25,17 +25,17 @@ export default async function CustomerLedgerLayout({ children, params }: Props) 
   if (!isUuid(customerId)) {
     return (
       <main className="mx-auto w-full max-w-4xl flex-1 p-4 pb-28 sm:p-6 sm:pb-28">
-        <div className="mx-auto mt-12 max-w-md rounded-xl border border-surface-border bg-surface p-8 text-center shadow-lg">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-surface-border bg-background text-2xl" aria-hidden="true">
+        <div className="mx-auto mt-12 max-w-md rounded-2xl border border-surface-container-highest bg-surface-container-low p-8 text-center shadow-lg">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-surface-container-highest bg-surface-container text-2xl" aria-hidden="true">
             🔒
           </div>
-          <h2 className="mb-2 text-base font-semibold">Ledger Unavailable</h2>
-          <p className="mb-6 text-sm text-foreground-muted">
+          <h2 className="mb-2 text-base font-bold text-on-surface">Ledger Unavailable</h2>
+          <p className="mb-6 text-sm text-on-surface-variant">
             This customer ledger is either not shared with you or does not exist.
           </p>
           <Link
             href="/customers"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary-container px-4 text-sm font-semibold text-on-primary-container hover:brightness-110 transition-all"
           >
             ← Back to All Customers
           </Link>
@@ -56,17 +56,17 @@ export default async function CustomerLedgerLayout({ children, params }: Props) 
   if (!custRes.ok || !custRes.customer) {
     return (
       <main className="mx-auto w-full max-w-4xl flex-1 p-4 pb-28 sm:p-6 sm:pb-28">
-        <div className="mx-auto mt-12 max-w-md rounded-xl border border-surface-border bg-surface p-8 text-center shadow-lg">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-surface-border bg-background text-2xl" aria-hidden="true">
+        <div className="mx-auto mt-12 max-w-md rounded-2xl border border-surface-container-highest bg-surface-container-low p-8 text-center shadow-lg">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-surface-container-highest bg-surface-container text-2xl" aria-hidden="true">
             🔒
           </div>
-          <h2 className="mb-2 text-base font-semibold">Ledger Unavailable</h2>
-          <p className="mb-6 text-sm text-foreground-muted">
+          <h2 className="mb-2 text-base font-bold text-on-surface">Ledger Unavailable</h2>
+          <p className="mb-6 text-sm text-on-surface-variant">
             This customer ledger is either not shared with you or does not exist.
           </p>
           <Link
             href="/customers"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary-container px-4 text-sm font-semibold text-on-primary-container hover:brightness-110 transition-all"
           >
             ← Back to All Customers
           </Link>
@@ -80,38 +80,104 @@ export default async function CustomerLedgerLayout({ children, params }: Props) 
   const categories = (catsRes.data ?? []) as CategoryRow[];
 
   return (
-    <div className="flex flex-1 flex-col">
-      {/* Active Customer Indicator Bar */}
-      <div className="border-b border-surface-border bg-surface-raised/40 px-4 py-2.5 text-xs">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+    <div className="flex flex-1 flex-col min-h-screen">
+      {/* Auditor NavLinks scoped to this client */}
+      <NavLinks
+        basePath={`/c/${customerId}`}
+        openNotesCount={openNotesCount}
+        role="auditor"
+        displayName={session.displayName || "Khanak (Auditor)"}
+        userEmail={session.user.email}
+        clientName={customer.display_name}
+      />
+
+      {/* Main shell offset for desktop sidebar and mobile bottom nav */}
+      <div className="flex-1 min-w-0 lg:pl-64 xl:pl-72 flex flex-col min-h-screen relative z-10">
+        {/* Mobile Top Header for Auditor */}
+        <header className="lg:hidden sticky top-0 w-full z-40 bg-surface-container-lowest/80 backdrop-blur-xl border-b border-surface-container-highest px-4 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-2 min-w-0">
             <Link
               href="/customers"
-              className="font-semibold text-blue-400 hover:underline flex items-center gap-1"
+              className="text-primary-soft hover:text-white p-1 text-xs font-semibold flex items-center gap-1 shrink-0"
             >
-              <span>← All Customers</span>
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+              <span>Clients</span>
             </Link>
-            <span className="text-foreground-muted">/</span>
-            <span className="font-semibold text-foreground">{customer.display_name}</span>
-            <span className="rounded border border-emerald-500/50 bg-emerald-950/40 px-1.5 py-0.2 text-[10px] font-semibold text-emerald-300">
-              Shared with CA
+            <span className="text-on-surface-variant text-xs">/</span>
+            <span className="font-bold text-sm text-on-surface truncate">
+              {customer.display_name}
             </span>
           </div>
-          <span className="text-foreground-muted text-[11px] hidden sm:inline">
-            Read-only auditor view
-          </span>
-        </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="px-2 py-0.5 rounded-full bg-surface-container border border-surface-container-highest text-secondary-emerald text-[10px] font-semibold">
+              Read-Only
+            </span>
+            <form action="/auth/signout" method="post">
+              <button
+                type="submit"
+                className="p-1.5 rounded-lg text-on-surface-variant hover:text-red-400 transition-colors cursor-pointer"
+                aria-label="Sign out"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+              </button>
+            </form>
+          </div>
+        </header>
+
+        {/* Desktop Top Header Bar for Auditor */}
+        <header className="hidden lg:flex sticky top-0 h-16 bg-surface-container-lowest/80 backdrop-blur-xl border-b border-surface-container-highest/60 px-8 items-center justify-between z-30">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/customers"
+              className="text-xs text-primary-soft hover:underline font-semibold flex items-center gap-1"
+            >
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+              <span>All Clients</span>
+            </Link>
+            <span className="text-outline-border">/</span>
+            <span className="text-sm font-bold text-on-surface">
+              {customer.display_name}
+            </span>
+            <span className="px-2 py-0.5 rounded-full bg-surface-container-low border border-secondary-emerald/40 text-secondary-emerald text-xs font-medium flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald" />
+              <span>Shared with CA</span>
+            </span>
+          </div>
+
+          <div className="flex items-center gap-4 text-xs text-on-surface-variant">
+            <span className="px-2 py-0.5 rounded-md bg-surface-container border border-surface-container-highest text-[11px] font-semibold text-secondary-emerald">
+              Auditor (Read-Only)
+            </span>
+            <span className="font-mono text-[11px] text-outline-border">
+              {session.user.email}
+            </span>
+            <Link href="/privacy" className="hover:text-on-surface transition-colors">
+              Privacy
+            </Link>
+            <form action="/auth/signout" method="post">
+              <button
+                type="submit"
+                className="text-red-400 hover:text-red-300 font-medium transition-colors cursor-pointer"
+              >
+                Sign Out
+              </button>
+            </form>
+          </div>
+        </header>
+
+        <EntryProvider canEdit={false} categories={categories} sources={[]} methods={[]}>
+          <main className="flex-1 w-full max-w-6xl mx-auto p-4 pb-24 sm:p-6 sm:pb-28 lg:p-8 lg:pb-12">
+            {children}
+          </main>
+        </EntryProvider>
       </div>
-
-      {/* Auditor NavLinks scoped to this customer */}
-      <NavLinks basePath={`/c/${customerId}`} openNotesCount={openNotesCount} />
-
-      <EntryProvider canEdit={false} categories={categories} sources={[]} methods={[]}>
-        <main className="mx-auto w-full max-w-4xl flex-1 p-4 pb-28 sm:p-6 sm:pb-28">
-          {children}
-        </main>
-      </EntryProvider>
     </div>
   );
 }
-

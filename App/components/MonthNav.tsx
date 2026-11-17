@@ -15,23 +15,71 @@ export function MonthNav({
 }) {
   const href = (m: string, deleted = showDeleted) =>
     `${basePath}?month=${m}${deleted ? "&deleted=1" : ""}`;
-  const link =
-    "inline-flex min-h-11 items-center rounded-lg border border-surface-border px-3 text-sm font-medium hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+
+  const navBtn =
+    "inline-flex items-center justify-center px-3 py-1.5 rounded-lg text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container";
 
   return (
-    <nav aria-label="Month" className="mb-4 flex flex-wrap items-center gap-2">
-      <Link href={href(shiftMonth(month, -1))} className={link} aria-label="Previous month">← Prev</Link>
-      <h2 className="min-w-36 text-center text-base font-semibold">{monthLabel(month)}</h2>
-      <Link href={href(shiftMonth(month, 1))} className={link} aria-label="Next month">Next →</Link>
-      {month !== currentMonthIST() && (
-        <Link href={href(currentMonthIST())} className={link}>This month</Link>
-      )}
-      {canToggleDeleted && (
-        <Link href={href(month, !showDeleted)} className={`${link} ml-auto`} aria-pressed={showDeleted}>
-          {showDeleted ? "Hide deleted" : "Show deleted"}
+    <nav
+      aria-label="Month navigation"
+      className="flex flex-wrap items-center justify-between gap-2 p-1.5 rounded-xl bg-surface-container-low border border-surface-container-highest/60 shadow-sm"
+    >
+      <div className="flex items-center gap-1">
+        <Link
+          href={href(shiftMonth(month, -1))}
+          className={navBtn}
+          aria-label="Previous month"
+        >
+          <span className="flex items-center gap-1">
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+            <span>Prev</span>
+          </span>
         </Link>
-      )}
+
+        <span className="min-w-32 text-center text-sm font-bold text-on-surface tracking-tight">
+          {monthLabel(month)}
+        </span>
+
+        <Link
+          href={href(shiftMonth(month, 1))}
+          className={navBtn}
+          aria-label="Next month"
+        >
+          <span className="flex items-center gap-1">
+            <span>Next</span>
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
+          </span>
+        </Link>
+      </div>
+
+      <div className="flex items-center gap-2">
+        {month !== currentMonthIST() && (
+          <Link
+            href={href(currentMonthIST())}
+            className="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-medium text-primary-soft hover:bg-surface-container-high transition-colors"
+          >
+            This month
+          </Link>
+        )}
+
+        {canToggleDeleted && (
+          <Link
+            href={href(month, !showDeleted)}
+            className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+              showDeleted
+                ? "bg-alert-amber/20 text-alert-amber border border-alert-amber/40"
+                : "text-on-surface-variant hover:text-on-surface bg-surface-container"
+            }`}
+            aria-pressed={showDeleted}
+          >
+            {showDeleted ? "Hide deleted" : "Show deleted"}
+          </Link>
+        )}
+      </div>
     </nav>
   );
 }
-
