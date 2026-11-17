@@ -7,6 +7,8 @@
 --    - Auditor can never insert, update, or delete.
 --    - Anonymous users get no access.
 -- Run AFTER 00001 to 00007, once only.
+-- Note: RLS is already enabled on storage.objects by Supabase, so it is not
+-- altered here (the SQL editor is not allowed to alter that table).
 
 -- ============================================================================
 -- 1. Metadata columns on public.attachments
@@ -32,11 +34,10 @@ on conflict (id) do update set
     allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 
 -- ============================================================================
--- 3. Row Level Security on storage.objects for 'receipts' bucket
+-- 3. Row Level Security policies on storage.objects for 'receipts' bucket
 -- Folder level [1] in storage.objects is the customer UUID:
 -- Path convention: <customer_id>/<entry_type>_<entry_id>_<timestamp>_<clean_filename>
 -- ============================================================================
-alter table storage.objects enable row level security;
 
 -- SELECT: Customers can view files in their own folder; Auditor can view only when shared
 drop policy if exists receipts_select on storage.objects;

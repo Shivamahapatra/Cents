@@ -1,6 +1,6 @@
 -- Cents: WIPE a customer's entries but keep their account.
 -- Use it to clear test entries (or at go-live). Run in the Supabase SQL editor, ONCE, after editing the email.
--- It deletes: income, spending, notes, goals, attachment records, added buckets, the change log and
+-- It deletes: income, spending, notes, goals, attachment records and receipt files, added buckets, the change log and
 -- the export log for that customer, and resets their settings. It cannot be undone.
 do $$
 declare
@@ -13,6 +13,7 @@ begin
         raise exception 'No customer with that email (or their login has not been created yet).';
     end if;
 
+    delete from storage.objects     where bucket_id = 'receipts' and (storage.foldername(name))[1] = v_id::text;
     delete from public.ca_notes     where customer_id = v_id;
     delete from public.attachments  where customer_id = v_id;
     delete from public.goals        where customer_id = v_id;

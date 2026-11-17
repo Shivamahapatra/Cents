@@ -42,10 +42,18 @@ Private multi-customer personal finance platform supporting individual customer 
 - None. All Phase 6 export, privacy, and backup requirements resolved. Phase 7 passkeys evaluated and deferred.
 
 ## Status
-Phase 7 passkeys research completed and decision settled (Option B: deferred, 2026-11-09). Step 0 research determined that Supabase Auth passkeys currently issue `aal1` tokens and production WebAuthn MFA does not issue `aal2`. To preserve Cents' non-negotiable `aal2` access gate and database `app_role()` enforcement without weakening security, passkeys are not being built at this time. Zero application code modified. Documentation created: [[Passkeys Decision]]; updated [[Friend Guide]] (password manager biometric guidance), [[Build Phases]], [[Security Checklist]], and [[Cents Index]]. All 148 unit tests pass cleanly, TypeScript and ESLint pass with zero errors, and Next.js production build succeeds. Local commit created; push paused.
+Next.js security upgrade to 16.4.6 deployed to main (b015e27). Phase 5B receipts and attachments implemented: database migration `00008_receipts_storage.sql` applied to Supabase; private storage bucket `receipts` configured with 10MB limit and RLS; content-based magic-byte validation (JPEG, PNG, WebP, PDF); storage path sanitization; short-lived ~60s signed preview/download URLs; physical storage object deletion on attachment removal; customer upload and paperclip badge in ledger and entry forms; CA auditor read-only inspection for shared ledgers; full JSON data dump extended with attachment metadata and active download links; and administrative runbooks updated to automate storage object purges. Pure unit tests added (162 tests passing).
 
 ## Build phases
 See [[Build Phases]] in /LLMWiki/raw.
+
+## Phase 5B (2026-11-17)
+- Storage & Schema: Migration `00008_receipts_storage.sql` created private bucket `receipts`, metadata columns on `public.attachments`, and strict `storage.objects` RLS policies.
+- Validation: Pure helper `App/lib/attachments.ts` with content-based magic bytes detection for JPEG, PNG, WebP, and PDF, file size limit (10MB), and path sanitization.
+- Actions: `uploadAttachment`, `getAttachmentSignedUrl` (~60s expiry), `deleteAttachment` (purges storage object + soft-deletes DB row), and `getAttachmentsForEntry`.
+- UI: `EntryAttachments.tsx` rendered in voucher modal and EntrySheet; paperclip badge in customer and auditor ledgers; privacy notice on upload button (*"Receipts are private and visible only to you and, if sharing is on, the CA"*).
+- Data Rights & Operations: Full JSON export (`/export/full-data`) includes attachments with 1-hour signed URLs; `Removing a Customer` runbook and admin SQL scripts purge customer storage objects.
+- Tests & Documentation: 14 new unit tests added (162 total passing), [[Receipts and Attachments]], [[Phase 5B Manual Test Plan]], and [[Security Checklist]] updated.
 
 ## Phase 7 (2026-11-09)
 - Researched Supabase Auth passkeys & WebAuthn support via official documentation and client libraries.

@@ -15,9 +15,8 @@ Use this script when a customer closes their account and requests complete delet
 1. Offer and deliver a data export to the customer.
 2. Open the Supabase project dashboard -> **SQL Editor**.
 3. Replace `<CUSTOMER_EMAIL_LOWERCASE>` with the customer's actual lowercase email.
-4. Run the script once.
+4. Run the script once (it purges all database rows and all private receipt files in Supabase Storage automatically).
 5. In the Supabase Dashboard, navigate to **Authentication -> Users**, find the user, and delete the authentication account.
-6. If any private receipt files exist in Supabase Storage (Phase 5B), delete their folder under `receipts/<customer_id>/` manually.
 
 ### SQL Script: `Admin script - remove a customer completely.sql`
 
@@ -25,7 +24,7 @@ Use this script when a customer closes their account and requests complete delet
 -- Cents: REMOVE a customer completely (their data and their access).
 -- Run in the Supabase SQL editor, ONCE, after editing the email. It cannot be undone:
 -- offer the customer a data export first. Afterwards, delete their login in the dashboard
--- (Authentication > Users). Files in the receipts bucket (Phase 5B) must be deleted separately.
+-- (Authentication > Users). Private receipt files are purged automatically from storage.
 do $$
 declare
     v_email text := '<CUSTOMER_EMAIL_LOWERCASE>';
@@ -38,6 +37,7 @@ begin
     end if;
 
     if v_id is not null then
+        delete from storage.objects     where bucket_id = 'receipts' and (storage.foldername(name))[1] = v_id::text;
         delete from public.ca_notes     where customer_id = v_id;
         delete from public.attachments  where customer_id = v_id;
         delete from public.goals        where customer_id = v_id;
@@ -50,7 +50,7 @@ begin
         delete from public.change_log   where customer_id = v_id;
     end if;
     delete from public.allowed_users where email = lower(v_email);
-    raise notice 'Customer % removed. Now delete their login in the dashboard.', v_email;
+    raise notice 'Customer % and all their receipt files removed. Now delete their login in the dashboard.', v_email;
 end $$;
 ```
 
@@ -71,7 +71,7 @@ Use this script to wipe test entries prior to go-live or to give an existing cus
 ```sql
 -- Cents: WIPE a customer's entries but keep their account.
 -- Use it to clear test entries (or at go-live). Run in the Supabase SQL editor, ONCE, after editing the email.
--- It deletes: income, spending, notes, goals, attachment records, added buckets, the change log and
+-- It deletes: income, spending, notes, goals, attachment records and receipt files, added buckets, the change log and
 -- the export log for that customer, and resets their settings. It cannot be undone.
 do $$
 declare
@@ -84,6 +84,7 @@ begin
         raise exception 'No customer with that email (or their login has not been created yet).';
     end if;
 
+    delete from storage.objects     where bucket_id = 'receipts' and (storage.foldername(name))[1] = v_id::text;
     delete from public.ca_notes     where customer_id = v_id;
     delete from public.attachments  where customer_id = v_id;
     delete from public.goals        where customer_id = v_id;

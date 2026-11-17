@@ -110,6 +110,25 @@ export interface ExportLogRow {
 export const EXPORT_LOG_COLUMNS =
   "id, customer_id, exported_by, kind, period_from, period_to, row_counts, created_at";
 
+export interface AttachmentRow {
+  id: string;
+  customer_id: string;
+  transaction_id: string | null;
+  income_id: string | null;
+  storage_path: string;
+  file_name: string;
+  file_size_bytes: number | null;
+  mime_type: string | null;
+  created_at: string;
+  created_by: string | null;
+  updated_at: string;
+  deleted_at: string | null;
+  deleted_by: string | null;
+}
+
+export const ATTACHMENT_COLUMNS =
+  "id, customer_id, transaction_id, income_id, storage_path, file_name, file_size_bytes, mime_type, created_at, created_by, updated_at, deleted_at, deleted_by";
+
 export interface CaNoteRow {
   id: string;
   customer_id: string;

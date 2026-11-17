@@ -230,12 +230,13 @@ export default async function LedgerPage({ searchParams }: Props) {
 
   const paged = combined.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
-  // 8. Fetch Note Counts for Current Page items
+  // 8. Fetch Note and Attachment Counts for Current Page items
   const pageTxIds = paged.filter((p) => p.kind === "spend").map((p) => p.id);
   const pageIncIds = paged.filter((p) => p.kind === "income").map((p) => p.id);
 
   let openNotesMap = new Map<string, number>();
   let totalNotesMap = new Map<string, number>();
+  let attachmentsMap = new Map<string, number>();
 
   if (pageTxIds.length > 0 || pageIncIds.length > 0) {
     let noteQuery = session.supabase
@@ -245,17 +246,29 @@ export default async function LedgerPage({ searchParams }: Props) {
       .is("parent_note_id", null)
       .is("deleted_at", null);
 
+    let attQuery = session.supabase
+      .from("attachments")
+      .select("id, transaction_id, income_id")
+      .eq("customer_id", customerId)
+      .is("deleted_at", null);
+
     if (pageTxIds.length > 0 && pageIncIds.length > 0) {
-      noteQuery = noteQuery.or(
-        `transaction_id.in.(${pageTxIds.join(",")}),income_id.in.(${pageIncIds.join(",")})`,
-      );
+      const filter = `transaction_id.in.(${pageTxIds.join(",")}),income_id.in.(${pageIncIds.join(",")})`;
+      noteQuery = noteQuery.or(filter);
+      attQuery = attQuery.or(filter);
     } else if (pageTxIds.length > 0) {
       noteQuery = noteQuery.in("transaction_id", pageTxIds);
+      attQuery = attQuery.in("transaction_id", pageTxIds);
     } else {
       noteQuery = noteQuery.in("income_id", pageIncIds);
+      attQuery = attQuery.in("income_id", pageIncIds);
     }
 
-    const { data: pageNotes } = await noteQuery;
+    const [{ data: pageNotes }, { data: pageAttachments }] = await Promise.all([
+      noteQuery,
+      attQuery,
+    ]);
+
     for (const n of pageNotes ?? []) {
       const targetId = n.transaction_id || n.income_id;
       if (targetId) {
@@ -265,12 +278,20 @@ export default async function LedgerPage({ searchParams }: Props) {
         }
       }
     }
+
+    for (const a of pageAttachments ?? []) {
+      const targetId = a.transaction_id || a.income_id;
+      if (targetId) {
+        attachmentsMap.set(targetId, (attachmentsMap.get(targetId) ?? 0) + 1);
+      }
+    }
   }
 
   const entriesWithNotes: LedgerEntry[] = paged.map((e) => ({
     ...e,
     open_notes_count: openNotesMap.get(e.id) ?? 0,
     total_notes_count: totalNotesMap.get(e.id) ?? 0,
+    attachments_count: attachmentsMap.get(e.id) ?? 0,
   }));
 
   return (

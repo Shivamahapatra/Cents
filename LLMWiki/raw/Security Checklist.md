@@ -43,4 +43,13 @@ Goal: zero data leakage, strict multi-customer tenant isolation, and controlled 
 - [x] Evaluated and deferred to uphold strict non-negotiable `aal2` access gate and database `app_role()` enforcement without weakening security ([[Passkeys Decision]]).
 - [x] Biometric convenience option documented for password managers in [[Friend Guide]].
 
-See also: [[Adding a Friend]], [[Friend Guide]], [[Auditor Guide]], [[Multi-Customer Manual Test Plan]], [[Removing a Customer]], [[Backups]], [[Go-Live Checklist]], [[Phase 6 Manual Test Plan]], [[Passkeys Decision]].
+## Receipts & Attachments Security (Phase 5B)
+- [x] Private Storage bucket `receipts` (`public = false`) with 10MB file size limit and MIME restrictions.
+- [x] Content-based magic-byte validation on uploads (JPEG, PNG, WebP, PDF) to prevent MIME spoofing.
+- [x] Filename sanitization against path traversal (`..`, `/`, `\`), control characters, and special symbols.
+- [x] Row Level Security on `storage.objects`: customers can only insert, select, update, and delete in `<customer_id>/`; auditor can only select when `ca_can_view(customer_id) = true`; anonymous users get zero access.
+- [x] Short-lived (~60-second) signed URLs for viewing/downloading; storage URLs are never public or permanent.
+- [x] Deleting an attachment deletes the physical binary file from storage as well as soft-deleting the database row.
+- [x] Data rights: full JSON export includes attachment metadata and active download links; customer removal runbooks purge storage objects.
+
+See also: [[Adding a Friend]], [[Friend Guide]], [[Auditor Guide]], [[Multi-Customer Manual Test Plan]], [[Removing a Customer]], [[Backups]], [[Go-Live Checklist]], [[Phase 6 Manual Test Plan]], [[Passkeys Decision]], [[Receipts and Attachments]], [[Phase 5B Manual Test Plan]].

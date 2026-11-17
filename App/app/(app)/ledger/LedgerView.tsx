@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { EntryAttachments } from "@/components/EntryAttachments";
 import { NotesThread } from "@/components/NotesThread";
 import { categoryPath } from "@/lib/categories";
 import { formatDate } from "@/lib/dates";
@@ -366,6 +367,11 @@ export function LedgerView({
                     >
                       View details & remarks →
                     </button>
+                    {(row.attachments_count ?? 0) > 0 && (
+                      <span className="rounded-full bg-blue-950/60 border border-blue-500/60 px-2 py-0.5 text-[11px] font-bold text-blue-200">
+                        📎 {row.attachments_count} {row.attachments_count === 1 ? "receipt" : "receipts"}
+                      </span>
+                    )}
                     {row.open_notes_count > 0 && (
                       <span className="rounded-full bg-amber-950/60 border border-amber-500/60 px-2 py-0.5 text-[11px] font-bold text-amber-200">
                         💬 {row.open_notes_count} open {row.open_notes_count === 1 ? "note" : "notes"}
@@ -519,6 +525,20 @@ export function LedgerView({
                 </div>
               )}
             </dl>
+
+            {/* Receipts & Bills */}
+            <div className="border-t border-surface-border pt-3">
+              <EntryAttachments
+                targetType={activeEntry.kind === "income" ? "income" : "transaction"}
+                targetId={activeEntry.id}
+                customerId={activeEntry.customer_id}
+                canUpload={role === "customer" && !activeEntry.deleted_at}
+                canDelete={role === "customer"}
+                onCountChange={(cnt) => {
+                  setActiveEntry((prev) => (prev ? { ...prev, attachments_count: cnt } : null));
+                }}
+              />
+            </div>
 
             {/* CA Notes Thread */}
             <div className="border-t border-surface-border pt-3">

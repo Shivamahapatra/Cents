@@ -9,7 +9,9 @@ import {
   TRANSACTION_COLUMNS,
   CA_NOTE_COLUMNS,
   EXPORT_LOG_COLUMNS,
+  ATTACHMENT_COLUMNS,
   type CustomerRow,
+  type AttachmentRow,
 } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +42,7 @@ export async function GET(request: NextRequest) {
     notesRes,
     changesRes,
     exportsRes,
+    attachmentsRes,
   ] = await Promise.all([
     session.supabase
       .from("customers")
@@ -81,6 +84,11 @@ export async function GET(request: NextRequest) {
       .select(EXPORT_LOG_COLUMNS)
       .eq("customer_id", customerId)
       .order("created_at", { ascending: false }),
+    session.supabase
+      .from("attachments")
+      .select(ATTACHMENT_COLUMNS)
+      .eq("customer_id", customerId)
+      .order("created_at", { ascending: false }),
   ]);
 
   const customer = custRes.data as unknown as CustomerRow | null;
@@ -91,6 +99,24 @@ export async function GET(request: NextRequest) {
   const notes = notesRes.data ?? [];
   const changes = changesRes.data ?? [];
   const exportLogs = exportsRes.data ?? [];
+  const attachments = (attachmentsRes.data ?? []) as unknown as AttachmentRow[];
+
+  // Generate temporary download URLs (valid for 1 hour) for active attachments
+  const attachmentsWithUrls = await Promise.all(
+    attachments.map(async (att) => {
+      if (att.deleted_at) {
+        return { ...att, download_url: null };
+      }
+      try {
+        const { data: signData } = await session.supabase.storage
+          .from("receipts")
+          .createSignedUrl(att.storage_path, 3600);
+        return { ...att, download_url: signData?.signedUrl ?? null };
+      } catch {
+        return { ...att, download_url: null };
+      }
+    }),
+  );
 
   const counts = {
     customer: customer ? 1 : 0,
@@ -101,6 +127,7 @@ export async function GET(request: NextRequest) {
     notes: notes.length,
     change_log: changes.length,
     export_log: exportLogs.length,
+    attachments: attachments.length,
   };
 
   // 2. Log export via RPC
@@ -144,6 +171,7 @@ export async function GET(request: NextRequest) {
     ca_notes: notes,
     change_log: changes,
     export_log: exportLogs,
+    attachments: attachmentsWithUrls,
   };
 
   const jsonString = JSON.stringify(exportPayload, null, 2);

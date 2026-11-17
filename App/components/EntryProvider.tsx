@@ -1,7 +1,10 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { uploadAttachment } from "@/app/actions/attachments";
 import { createIncome, createTransaction, getEmergencyFundStatus, getEntry, setEntryDeleted, updateIncome, updateTransaction } from "@/app/actions/entries";
+import { EntryAttachments } from "@/components/EntryAttachments";
+import { ATTACHMENT_ERRORS, MAX_ATTACHMENT_SIZE_BYTES, validateAttachmentMagicBytes } from "@/lib/attachments";
 import { categoryPath, pickerOptions } from "@/lib/categories";
 import { todayIST } from "@/lib/dates";
 import { formatRupees, parseRupees } from "@/lib/money";
@@ -186,6 +189,33 @@ function EntrySheet({
       : Boolean(state.mode === "create" && state.fromEmergency),
   );
   const [reserveInfo, setReserveInfo] = useState<{ targetPaise: number; remainingPaise: number } | null>(null);
+  const [createFile, setCreateFile] = useState<File | null>(null);
+
+  async function handleCreateFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    setError(null);
+    const file = e.target.files?.[0];
+    if (!file) {
+      setCreateFile(null);
+      return;
+    }
+    if (file.size > MAX_ATTACHMENT_SIZE_BYTES) {
+      setError(ATTACHMENT_ERRORS.TOO_LARGE);
+      e.target.value = "";
+      return;
+    }
+    try {
+      const buf = await file.slice(0, 32).arrayBuffer();
+      const val = validateAttachmentMagicBytes(buf);
+      if (!val.ok) {
+        setError(val.error);
+        e.target.value = "";
+        return;
+      }
+    } catch {
+      // ignore client slice error
+    }
+    setCreateFile(file);
+  }
 
   useEffect(() => {
     if (kind === "spend" && fromEmergency && date) {
@@ -283,7 +313,22 @@ function EntrySheet({
       onClose();
       const table = kind === "income" ? "income" : "transactions";
       const id = "id" in res ? res.id : undefined;
-      if (!editing && id) {
+
+      if (!editing && id && createFile) {
+        const formData = new FormData();
+        formData.append("file", createFile);
+        formData.append("targetType", kind === "income" ? "income" : "transaction");
+        formData.append("targetId", id);
+        const attRes = await uploadAttachment(formData);
+        if (!attRes.ok) {
+          notify(`Entry saved, but receipt upload failed: ${attRes.error}`);
+        } else {
+          notify(
+            kind === "income" ? "Income and receipt saved." : "Spending and receipt saved.",
+            () => setEntryDeleted(table, id, true),
+          );
+        }
+      } else if (!editing && id) {
         notify(kind === "income" ? "Income saved." : "Spending saved.", () => setEntryDeleted(table, id, true));
       } else {
         notify("Changes saved.");
@@ -435,6 +480,37 @@ function EntrySheet({
               </div>
             </div>
           </details>
+
+          {!editing && (
+            <div className="rounded-lg border border-surface-border bg-surface-raised/40 p-3 space-y-1.5">
+              <label htmlFor="create-receipt-file" className="block text-xs font-medium text-foreground">
+                📎 Attach a receipt or bill (Optional)
+              </label>
+              <input
+                id="create-receipt-file"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                onChange={handleCreateFileSelect}
+                disabled={pending}
+                className="block w-full text-xs text-foreground-muted file:mr-3 file:min-h-9 file:rounded-lg file:border-0 file:bg-surface-raised file:px-3 file:py-1 file:text-xs file:font-semibold file:text-foreground hover:file:bg-surface-border cursor-pointer"
+              />
+              <p className="text-[11px] text-foreground-muted pt-0.5">
+                🔒 Receipts are private and visible only to you and, if sharing is on, the CA. (JPEG, PNG, WebP, PDF up to 10MB)
+              </p>
+            </div>
+          )}
+
+          {editing && (inc || tx) && (
+            <div className="rounded-lg border border-surface-border p-3">
+              <EntryAttachments
+                targetType={kind === "income" ? "income" : "transaction"}
+                targetId={(inc ?? tx)!.id}
+                customerId={(inc ?? tx)!.customer_id}
+                canUpload={true}
+                canDelete={true}
+              />
+            </div>
+          )}
         </div>
 
         {error && (

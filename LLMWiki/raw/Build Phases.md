@@ -9,7 +9,7 @@ Build in order and review each phase before the next.
 4. **Goals and red alerts**: budget limits and notifications (Parked)
 5. **Auditor view, notes, receipts**:
    - 5A: Auditor ledger, financial-year summary, and CA notes ([[CA Auditor Requirements]], [[Auditor Guide]], [[Phase 5A Notes]], [[Phase 5A Manual Test Plan]]) (Done)
-   - 5B: Receipts and attachments (Private Storage bucket)
+   - 5B: Receipts and attachments: private Storage bucket `receipts`, content-based magic-byte validation, ~60s signed URLs, storage purge on delete, data rights export, and operational runbooks ([[Receipts and Attachments]], [[Phase 5B Manual Test Plan]]) (Done)
 - **M2: Multi-Customer Platform**:
   - Roles updated to `'customer'` and `'auditor'`.
   - Multi-tenant architecture with composite foreign keys and PostgreSQL RLS.

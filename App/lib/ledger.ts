@@ -23,6 +23,8 @@ export interface LedgerEntry {
   // Note counts
   open_notes_count: number;
   total_notes_count: number;
+  // Attachment count
+  attachments_count?: number;
 }
 
 /** Returns the category ID and all its descendant IDs (sub-buckets at all depths). */
