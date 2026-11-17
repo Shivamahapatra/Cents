@@ -45,25 +45,7 @@ export default async function LedgerPage({ searchParams }: Props) {
   const customerId = session.customerId;
   const params = await searchParams;
 
-  // 1. Fetch settings and categories scoped to customer
-  const [settingsRes, catsRes] = await Promise.all([
-    session.supabase
-      .from("settings")
-      .select(SETTINGS_COLUMNS)
-      .eq("customer_id", customerId)
-      .maybeSingle(),
-    session.supabase
-      .from("categories")
-      .select(CATEGORY_COLUMNS)
-      .eq("customer_id", customerId),
-  ]);
-
-  const settings = (settingsRes.data as unknown as SettingsRow | null) ?? null;
-  const categories = (catsRes.data ?? []) as CategoryRow[];
-  const categoryMap = new Map(categories.map((c) => [c.id, c]));
-
-  // 2. Resolve Financial Years and Date Range
-  const fys = listFys(settings?.tracking_start_month ?? null);
+  // 1. Resolve Financial Years and Date Range
   const currentFy = fyOf(new Date()).code;
   const selectedFy = params?.fy && /^\d{4}-\d{2}$/.test(params.fy) ? params.fy : currentFy;
 
@@ -78,45 +60,55 @@ export default async function LedgerPage({ searchParams }: Props) {
     endDate = bounds.end;
   }
 
-  // 3. Filters
+  // 2. Filters
   const typeFilter = params?.type === "income" || params?.type === "spend" ? params.type : "all";
   const taxFilter = (["personal", "business", "unsure"].includes(params?.tax ?? "") ? params.tax : "all") as TaxFlag | "all";
-  const categoryId = params?.category && categoryMap.has(params.category) ? params.category : null;
   const emergencyOnly = params?.emergency === "1";
   const openNotesOnly = params?.open_notes === "1";
   const showDeleted = params?.deleted === "1";
   const rawQuery = (params?.q ?? "").trim().slice(0, 100);
   const safeQ = rawQuery ? escapeLikeWildcards(rawQuery) : "";
 
+  // 3. Initiate Settings & Categories in parallel with data queries
+  const settingsPromise = session.supabase
+    .from("settings")
+    .select(SETTINGS_COLUMNS)
+    .eq("customer_id", customerId)
+    .maybeSingle();
+
+  const catsPromise = session.supabase
+    .from("categories")
+    .select(CATEGORY_COLUMNS)
+    .eq("customer_id", customerId);
+
   // 4. Open notes target IDs (if open_notes filter active)
-  let openTxIds: string[] | null = null;
-  let openIncIds: string[] | null = null;
-
-  if (openNotesOnly) {
-    const { data: openNotes } = await session.supabase
-      .from("ca_notes")
-      .select("transaction_id, income_id")
-      .eq("customer_id", customerId)
-      .is("parent_note_id", null)
-      .eq("status", "open")
-      .is("deleted_at", null);
-
-    const txSet = new Set<string>();
-    const incSet = new Set<string>();
-    for (const n of openNotes ?? []) {
-      if (n.transaction_id) txSet.add(n.transaction_id);
-      if (n.income_id) incSet.add(n.income_id);
-    }
-    openTxIds = Array.from(txSet);
-    openIncIds = Array.from(incSet);
-  }
+  const openNotesPromise = openNotesOnly
+    ? session.supabase
+        .from("ca_notes")
+        .select("transaction_id, income_id")
+        .eq("customer_id", customerId)
+        .is("parent_note_id", null)
+        .eq("status", "open")
+        .is("deleted_at", null)
+    : Promise.resolve({ data: null });
 
   // 5. Query Income (unless typeFilter is 'spend', category is selected, or emergencyOnly)
   const shouldFetchIncome =
-    typeFilter !== "spend" && !categoryId && !emergencyOnly;
+    typeFilter !== "spend" && !params?.category && !emergencyOnly;
 
   const incomePromise: Promise<IncomeRow[]> = shouldFetchIncome
     ? (async () => {
+      let openIncIds: string[] | null = null;
+      if (openNotesOnly) {
+        const { data: openNotes } = await openNotesPromise;
+        const incSet = new Set<string>();
+        for (const n of openNotes ?? []) {
+          if (n.income_id) incSet.add(n.income_id);
+        }
+        openIncIds = Array.from(incSet);
+        if (openIncIds.length === 0) return [];
+      }
+
       let q = session.supabase
         .from("income")
         .select(INCOME_COLUMNS)
@@ -131,8 +123,7 @@ export default async function LedgerPage({ searchParams }: Props) {
           `source.ilike.%${safeQ}%,client.ilike.%${safeQ}%,invoice_number.ilike.%${safeQ}%,note.ilike.%${safeQ}%`,
         );
       }
-      if (openNotesOnly) {
-        if (!openIncIds || openIncIds.length === 0) return [];
+      if (openIncIds && openIncIds.length > 0) {
         q = q.in("id", openIncIds);
       }
 
@@ -146,6 +137,17 @@ export default async function LedgerPage({ searchParams }: Props) {
 
   const spendPromise: Promise<TransactionRow[]> = shouldFetchSpend
     ? (async () => {
+      let openTxIds: string[] | null = null;
+      if (openNotesOnly) {
+        const { data: openNotes } = await openNotesPromise;
+        const txSet = new Set<string>();
+        for (const n of openNotes ?? []) {
+          if (n.transaction_id) txSet.add(n.transaction_id);
+        }
+        openTxIds = Array.from(txSet);
+        if (openTxIds.length === 0) return [];
+      }
+
       let q = session.supabase
         .from("transactions")
         .select(TRANSACTION_COLUMNS)
@@ -156,15 +158,16 @@ export default async function LedgerPage({ searchParams }: Props) {
       if (!showDeleted) q = q.is("deleted_at", null);
       if (taxFilter !== "all") q = q.eq("tax_flag", taxFilter);
       if (emergencyOnly) q = q.eq("from_emergency", true);
-      if (categoryId) {
-        const catIds = getCategoryAndDescendantIds(categoryId, categories);
+      if (params?.category) {
+        const catsRes = await catsPromise;
+        const categories = (catsRes.data ?? []) as CategoryRow[];
+        const catIds = getCategoryAndDescendantIds(params.category, categories);
         q = q.in("category_id", catIds);
       }
       if (safeQ) {
         q = q.or(`note.ilike.%${safeQ}%,payment_method.ilike.%${safeQ}%`);
       }
-      if (openNotesOnly) {
-        if (!openTxIds || openTxIds.length === 0) return [];
+      if (openTxIds && openTxIds.length > 0) {
         q = q.in("id", openTxIds);
       }
 
@@ -173,7 +176,18 @@ export default async function LedgerPage({ searchParams }: Props) {
     })()
     : Promise.resolve([]);
 
-  const [incomeRows, spendRows] = await Promise.all([incomePromise, spendPromise]);
+  // Execute settings, categories, income, and transactions all in parallel
+  const [settingsRes, catsRes, incomeRows, spendRows] = await Promise.all([
+    settingsPromise,
+    catsPromise,
+    incomePromise,
+    spendPromise,
+  ]);
+
+  const settings = (settingsRes.data as unknown as SettingsRow | null) ?? null;
+  const categories = (catsRes.data ?? []) as CategoryRow[];
+  const categoryMap = new Map(categories.map((c) => [c.id, c]));
+  const fys = listFys(settings?.tracking_start_month ?? null);
 
   // 7. Combine & Sort
   const combined: Omit<LedgerEntry, "open_notes_count" | "total_notes_count">[] = [];
