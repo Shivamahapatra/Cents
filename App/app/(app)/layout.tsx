@@ -6,7 +6,7 @@ import { PrivacyAcknowledgementGate } from "@/components/PrivacyAcknowledgementG
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getSession } from "@/lib/session";
 import { needsPrivacyAck } from "@/lib/privacy";
-import { CATEGORY_COLUMNS, CUSTOMER_COLUMNS, type CategoryRow, type CustomerRow } from "@/lib/types";
+import { CATEGORY_COLUMNS, type CategoryRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +46,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   let showPrivacyGate = false;
 
   if (isCustomer && customerId) {
-    const [{ data: cats }, sourceRows, methodRows, notesRes, custRes] = await Promise.all([
+    const [{ data: cats }, sourceRows, methodRows, notesRes] = await Promise.all([
       session.supabase
         .from("categories")
         .select(CATEGORY_COLUMNS)
@@ -72,11 +72,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         .is("parent_note_id", null)
         .eq("status", "open")
         .is("deleted_at", null),
-      session.supabase
-        .from("customers")
-        .select(CUSTOMER_COLUMNS)
-        .eq("id", customerId)
-        .maybeSingle(),
     ]);
 
     categories = (cats ?? []) as CategoryRow[];
@@ -84,8 +79,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     methods = distinct((methodRows.data ?? []).map((r) => r.payment_method));
     openNotesCount = notesRes.count ?? 0;
 
-    const customerRow = custRes.data as unknown as CustomerRow | null;
-    showPrivacyGate = needsPrivacyAck(session.role, customerRow?.privacy_ack_at ?? null);
+    showPrivacyGate = needsPrivacyAck(session.role, session.privacyAckAt ?? null);
   }
 
   return (
