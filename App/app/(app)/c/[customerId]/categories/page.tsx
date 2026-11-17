@@ -25,20 +25,26 @@ export default async function AuditorCategoriesPage({ params }: Props) {
     .is("deleted_at", null);
 
   return (
-    <section aria-labelledby="buckets-heading">
-      <div className="mb-1 flex items-center justify-between">
-        <h1 id="buckets-heading" className="text-xl font-bold">Buckets</h1>
-        <span className="rounded border border-surface-border bg-background px-2.5 py-1 text-xs font-semibold text-foreground-muted">
-          Read-only
-        </span>
+    <section aria-labelledby="buckets-heading" className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 id="buckets-heading" className="text-xl font-bold tracking-tight text-on-surface">Categories & Buckets</h1>
+          <p className="text-xs sm:text-sm text-on-surface-variant">
+            Allocation hierarchy configured for this client, up to 3 levels deep.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container border border-surface-container-highest text-xs text-secondary-emerald font-semibold">
+            <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald" />
+            <span>Auditor (Read-Only)</span>
+          </span>
+        </div>
       </div>
-      <p className="mb-4 text-sm text-foreground-muted">
-        Categories configured for this customer, up to 3 levels deep. You have read-only access.
-      </p>
       {error ? (
-        <p role="alert" className="rounded-lg border border-alert-red/60 bg-red-950/40 px-3 py-2 text-sm text-red-200">
-          <span aria-hidden="true">⚠ </span>Could not load buckets. Please refresh.
-        </p>
+        <div role="alert" className="rounded-xl border border-alert-red/70 bg-red-950/40 p-3 text-xs text-red-200 flex items-center gap-2">
+          <span aria-hidden="true">⚠</span>
+          <span>Could not load buckets. Please refresh.</span>
+        </div>
       ) : (
         <CategoryTree categories={(data ?? []) as CategoryRow[]} canEdit={false} />
       )}

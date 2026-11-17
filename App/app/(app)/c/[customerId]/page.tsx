@@ -41,44 +41,50 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
   const settings = (settingsRes.data as unknown as SettingsRow | null) ?? null;
 
   const basePath = `/c/${customerId}`;
-  const link =
-    "inline-flex min-h-11 items-center justify-center rounded-lg border border-surface-border px-4 text-sm font-medium hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-xs text-foreground-muted sm:text-sm">
-            Balance floor, emergency reserve, and savings summary.
+          <h1 className="text-xl font-bold tracking-tight text-on-surface">Client Overview</h1>
+          <p className="text-xs sm:text-sm text-on-surface-variant">
+            Monthly balance floor, emergency reserve, and savings review.
           </p>
         </div>
-        <span className="rounded border border-surface-border bg-background px-2.5 py-1 text-xs font-semibold text-foreground-muted">
-          Read-only
-        </span>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container border border-surface-container-highest text-xs text-secondary-emerald font-semibold">
+            <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald" />
+            <span>Auditor (Read-Only)</span>
+          </span>
+        </div>
       </div>
 
-      <MonthNav
-        basePath={basePath}
-        month={month}
-        showDeleted={false}
-        canToggleDeleted={false}
-      />
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="flex-1 max-w-lg">
+          <MonthNav
+            basePath={basePath}
+            month={month}
+            showDeleted={false}
+            canToggleDeleted={false}
+          />
+        </div>
+      </div>
 
       {summary ? (
         <div className="space-y-6">
-          {/* Floor Alert Banner */}
+          {/* Safety Floor Runway Alert Banner */}
           <div
             role="status"
-            className={`rounded-xl border p-4 shadow-sm sm:p-5 ${
+            className={`rounded-2xl border p-4 sm:p-5 shadow-sm transition-all ${
               summary.floor_status === "breach"
                 ? "border-alert-red/70 bg-red-950/40 text-red-200"
                 : summary.floor_status === "warning"
                 ? "border-alert-amber/70 bg-amber-950/40 text-amber-200"
-                : "border-surface-border bg-surface text-foreground"
+                : "border-surface-container-highest/70 bg-surface-container-low text-on-surface"
             }`}
           >
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-3.5">
               <span className="text-2xl" aria-hidden="true">
                 {summary.floor_status === "breach"
                   ? "🚨"
@@ -87,46 +93,46 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
                   : "🛡"}
               </span>
               <div className="min-w-0 flex-1">
-                <h2 className="text-base font-semibold">
+                <h2 className="text-sm sm:text-base font-bold">
                   {summary.floor_status === "breach"
-                    ? "Balance Floor Breached!"
+                    ? "Balance Floor Breached"
                     : summary.floor_status === "warning"
                     ? "Approaching Balance Floor"
-                    : "Above Balance Floor"}
+                    : "Balance Floor Protected"}
                 </h2>
-                <p className="mt-0.5 text-sm">
+                <p className="mt-1 text-xs sm:text-sm text-on-surface-variant leading-relaxed">
                   {summary.floor_status === "breach" && (
                     <>
                       Balance is{" "}
-                      <span className="font-bold">
+                      <span className="font-bold text-red-200">
                         {formatRupees(Math.abs(summary.safe_to_spend_paise))}
                       </span>{" "}
                       below safety floor of{" "}
-                      <span className="font-semibold">{formatRupees(summary.floor_paise)}</span>.
+                      <span className="font-semibold text-on-surface">{formatRupees(summary.floor_paise)}</span>.
                     </>
                   )}
                   {summary.floor_status === "warning" && (
                     <>
                       Within warning buffer.{" "}
-                      <span className="font-bold">
+                      <span className="font-bold text-amber-200">
                         {formatRupees(summary.safe_to_spend_paise)}
                       </span>{" "}
                       safe to spend before reaching the{" "}
-                      <span className="font-semibold">{formatRupees(summary.floor_paise)}</span> floor.
+                      <span className="font-semibold text-on-surface">{formatRupees(summary.floor_paise)}</span> floor.
                     </>
                   )}
                   {summary.floor_status === "ok" && (
                     <>
                       Healthy safety margin.{" "}
-                      <span className="font-bold">
+                      <span className="font-bold text-secondary-emerald">
                         {formatRupees(summary.safe_to_spend_paise)}
                       </span>{" "}
                       safe to spend above the{" "}
-                      <span className="font-semibold">{formatRupees(summary.floor_paise)}</span> floor.
+                      <span className="font-semibold text-on-surface">{formatRupees(summary.floor_paise)}</span> floor.
                     </>
                   )}
                 </p>
-                <p className="mt-1 text-xs opacity-75">
+                <p className="mt-1.5 text-[11px] text-on-surface-variant">
                   Assessed against{" "}
                   {summary.floor_basis_used === "usable"
                     ? `usable balance (${formatRupees(summary.usable_paise)})`
@@ -137,66 +143,66 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
             </div>
           </div>
 
-          {/* Balance Cards */}
+          {/* Balance Hero Cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-surface-border bg-surface p-5 shadow-sm">
-              <p className="text-xs font-medium uppercase tracking-wider text-foreground-muted">
+            <div className="rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-5 sm:p-6 shadow-sm">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
                 Total Balance
               </p>
-              <p className="mt-2 text-3xl font-extrabold tracking-tight">
+              <p className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">
                 {formatRupees(summary.total_paise)}
               </p>
-              <p className="mt-1 text-xs text-foreground-muted">
+              <p className="mt-1 text-xs text-on-surface-variant">
                 Opening + Income received − All spending to date
               </p>
             </div>
 
-            <div className="rounded-xl border border-surface-border bg-surface p-5 shadow-sm">
-              <p className="text-xs font-medium uppercase tracking-wider text-foreground-muted">
+            <div className="rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-5 sm:p-6 shadow-sm">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
                 Usable Balance
               </p>
-              <p className="mt-2 text-3xl font-extrabold tracking-tight text-blue-400">
+              <p className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-primary-soft">
                 {formatRupees(summary.usable_paise)}
               </p>
-              <p className="mt-1 text-xs text-foreground-muted">
+              <p className="mt-1 text-xs text-on-surface-variant">
                 Total balance − Emergency reserve ({formatRupees(summary.reserve_paise)})
               </p>
             </div>
           </div>
 
           {/* Emergency Fund Card */}
-          <div className="rounded-xl border border-surface-border bg-surface p-5 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-border pb-3">
+          <div className="rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-container-highest/60 pb-3">
               <div>
-                <h2 className="text-base font-semibold">Emergency Fund Reserve</h2>
-                <p className="text-xs text-foreground-muted">
-                  Reserve target: {formatRupees(settings?.emergency_target_paise ?? 50000)}
+                <h2 className="text-sm sm:text-base font-bold text-on-surface">Emergency Fund Reserve</h2>
+                <p className="text-xs text-on-surface-variant">
+                  Target: {formatRupees(settings?.emergency_target_paise ?? 50000)}
                 </p>
               </div>
-              <span className="rounded-md border border-surface-border bg-background px-2.5 py-1 text-xs font-semibold">
+              <span className="rounded-xl border border-surface-container-highest bg-surface-container px-3 py-1 text-xs font-bold text-on-surface">
                 {formatRupees(summary.reserve_paise)} available
               </span>
             </div>
 
             {/* Progress bar */}
-            <div className="mt-4">
+            <div>
               {(() => {
                 const target = settings?.emergency_target_paise || 50000;
                 const pct = Math.min(100, Math.max(0, Math.round((summary.reserve_paise / target) * 100)));
                 return (
-                  <div>
-                    <div className="flex justify-between text-xs text-foreground-muted">
-                      <span>Reserve status</span>
-                      <span>{pct}% available</span>
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-xs text-on-surface-variant">
+                      <span>Reserve Status</span>
+                      <span className="font-semibold text-on-surface">{pct}% available</span>
                     </div>
-                    <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-background border border-surface-border">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-surface-container border border-surface-container-highest">
                       <div
                         className={`h-full transition-all duration-300 ${
                           pct === 100
-                            ? "bg-emerald-500"
+                            ? "bg-secondary-emerald"
                             : pct > 40
-                            ? "bg-blue-500"
-                            : "bg-amber-500"
+                            ? "bg-primary-container"
+                            : "bg-alert-amber"
                         }`}
                         style={{ width: `${pct}%` }}
                       />
@@ -207,23 +213,25 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
             </div>
 
             {/* Spending & Refill info */}
-            <div className="mt-4 space-y-2 text-xs sm:text-sm">
+            <div className="text-xs sm:text-sm">
               {summary.month_emergency_paise > 0 ? (
                 summary.month_closed ? (
-                  <p className="text-emerald-300">
-                    <span aria-hidden="true">✓ </span>
-                    Month closed: {formatRupees(summary.month_emergency_paise)} spent from emergency fund
-                    was topped back up from the main balance.
+                  <p className="text-secondary-emerald flex items-center gap-1.5">
+                    <span aria-hidden="true">✓</span>
+                    <span>
+                      Month closed: {formatRupees(summary.month_emergency_paise)} spent from emergency fund was topped back up from the main balance.
+                    </span>
                   </p>
                 ) : (
-                  <p className="text-amber-300">
-                    <span aria-hidden="true">⚠ </span>
-                    {formatRupees(summary.month_emergency_paise)} spent from emergency fund this month.
-                    Refill of {formatRupees(summary.refill_due_paise)} is due at month end from main balance.
+                  <p className="text-amber-300 flex items-center gap-1.5">
+                    <span aria-hidden="true">⚠</span>
+                    <span>
+                      {formatRupees(summary.month_emergency_paise)} spent from emergency fund this month. Refill of {formatRupees(summary.refill_due_paise)} is due at month end from main balance.
+                    </span>
                   </p>
                 )
               ) : (
-                <p className="text-foreground-muted">
+                <p className="text-on-surface-variant">
                   No emergency fund spending logged in {monthLabel(month)}.
                 </p>
               )}
@@ -231,131 +239,144 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
           </div>
 
           {/* Monthly Flow & Savings */}
-          <div className="rounded-xl border border-surface-border bg-surface p-5 shadow-sm">
-            <h2 className="mb-4 text-base font-semibold">
+          <div className="rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-5 sm:p-6 shadow-sm space-y-4">
+            <h2 className="text-sm sm:text-base font-bold text-on-surface border-b border-surface-container-highest/60 pb-3">
               Monthly Flow & Savings ({monthLabel(month)})
             </h2>
 
-            <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-              <div className="rounded-lg border border-surface-border bg-background p-3">
-                <dt className="text-xs text-foreground-muted">Income (Received)</dt>
-                <dd className="mt-1 text-lg font-bold text-emerald-400">
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 text-xs">
+              <div className="rounded-xl border border-surface-container-highest/60 bg-surface-container p-3.5">
+                <dt className="text-on-surface-variant uppercase text-[10px] font-semibold">Income (Received)</dt>
+                <dd className="mt-1 text-base sm:text-lg font-bold text-secondary-emerald">
                   +{formatRupees(summary.month_income_paise)}
                 </dd>
-                <p className="mt-0.5 text-[11px] text-foreground-muted">Amount minus TDS withheld</p>
+                <p className="mt-0.5 text-[10px] text-on-surface-variant">Gross minus TDS withheld</p>
               </div>
 
-              <div className="rounded-lg border border-surface-border bg-background p-3">
-                <dt className="text-xs text-foreground-muted">Regular Spending</dt>
-                <dd className="mt-1 text-lg font-bold text-foreground">
+              <div className="rounded-xl border border-surface-container-highest/60 bg-surface-container p-3.5">
+                <dt className="text-on-surface-variant uppercase text-[10px] font-semibold">Regular Spending</dt>
+                <dd className="mt-1 text-base sm:text-lg font-bold text-on-surface">
                   −{formatRupees(summary.month_spend_paise)}
                 </dd>
-                <p className="mt-0.5 text-[11px] text-foreground-muted">Standard outflows</p>
+                <p className="mt-0.5 text-[10px] text-on-surface-variant">Standard outflows</p>
               </div>
 
-              <div className="rounded-lg border border-surface-border bg-background p-3">
-                <dt className="text-xs text-foreground-muted">Emergency Spending</dt>
-                <dd className="mt-1 text-lg font-bold text-amber-300">
+              <div className="rounded-xl border border-surface-container-highest/60 bg-surface-container p-3.5">
+                <dt className="text-on-surface-variant uppercase text-[10px] font-semibold">Emergency Spending</dt>
+                <dd className="mt-1 text-base sm:text-lg font-bold text-amber-300">
                   {summary.month_emergency_paise > 0 ? `−${formatRupees(summary.month_emergency_paise)}` : "₹0"}
                 </dd>
-                <p className="mt-0.5 text-[11px] text-foreground-muted">From emergency reserve</p>
+                <p className="mt-0.5 text-[10px] text-on-surface-variant">From emergency reserve</p>
               </div>
 
               {summary.reserve_funding_paise > 0 && (
-                <div className="rounded-lg border border-surface-border bg-background p-3">
-                  <dt className="text-xs text-foreground-muted">Initial Reserve Funding</dt>
-                  <dd className="mt-1 text-lg font-bold text-blue-300">
+                <div className="rounded-xl border border-surface-container-highest/60 bg-surface-container p-3.5">
+                  <dt className="text-on-surface-variant uppercase text-[10px] font-semibold">Initial Reserve Funding</dt>
+                  <dd className="mt-1 text-base sm:text-lg font-bold text-primary-soft">
                     −{formatRupees(summary.reserve_funding_paise)}
                   </dd>
-                  <p className="mt-0.5 text-[11px] text-foreground-muted">Funded on tracking start</p>
+                  <p className="mt-0.5 text-[10px] text-on-surface-variant">Funded at tracking start</p>
                 </div>
               )}
 
-              <div className="rounded-lg border border-surface-border bg-background p-3">
-                <dt className="text-xs text-foreground-muted">Projected Savings</dt>
+              <div className="rounded-xl border border-surface-container-highest/60 bg-surface-container p-3.5">
+                <dt className="text-on-surface-variant uppercase text-[10px] font-semibold">Projected Savings</dt>
                 <dd
-                  className={`mt-1 text-lg font-bold ${
-                    summary.projected_savings_paise >= 0 ? "text-emerald-400" : "text-red-400"
+                  className={`mt-1 text-base sm:text-lg font-bold ${
+                    summary.projected_savings_paise >= 0 ? "text-secondary-emerald" : "text-alert-red"
                   }`}
                 >
                   {formatRupees(summary.projected_savings_paise)}
                 </dd>
-                <p className="mt-0.5 text-[11px] text-foreground-muted">Income − Regular spending</p>
+                <p className="mt-0.5 text-[10px] text-on-surface-variant">Income − Regular spending</p>
               </div>
 
-              <div className="rounded-lg border border-surface-border bg-background p-3">
-                <dt className="text-xs text-foreground-muted">Savings After Refill</dt>
+              <div className="rounded-xl border border-surface-container-highest/60 bg-surface-container p-3.5">
+                <dt className="text-on-surface-variant uppercase text-[10px] font-semibold">Savings After Refill</dt>
                 <dd
-                  className={`mt-1 text-lg font-bold ${
-                    summary.savings_after_refill_paise >= 0 ? "text-emerald-400" : "text-red-400"
+                  className={`mt-1 text-base sm:text-lg font-bold ${
+                    summary.savings_after_refill_paise >= 0 ? "text-secondary-emerald" : "text-alert-red"
                   }`}
                 >
                   {formatRupees(summary.savings_after_refill_paise)}
                 </dd>
-                <p className="mt-0.5 text-[11px] text-foreground-muted">After month-end refill</p>
+                <p className="mt-0.5 text-[10px] text-on-surface-variant">After month-end refill</p>
               </div>
             </dl>
           </div>
 
           {/* Quick Shortcuts */}
-          <div className="flex flex-wrap gap-2 pt-2">
-            <Link href={`${basePath}/ledger`} className={link}>
-              Ledger
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+            <Link
+              href={`${basePath}/ledger`}
+              className="p-3.5 rounded-xl border border-surface-container-highest/70 bg-surface-container-low hover:bg-surface-container hover:border-primary-soft/50 transition-all text-xs font-semibold text-on-surface flex flex-col justify-between"
+            >
+              <span className="text-[10px] uppercase tracking-wider text-on-surface-variant">Vouchers</span>
+              <span className="mt-1 font-bold">Ledger & Audit Log →</span>
             </Link>
-            <Link href={`${basePath}/summary`} className={link}>
-              FY Summary
+            <Link
+              href={`${basePath}/summary`}
+              className="p-3.5 rounded-xl border border-surface-container-highest/70 bg-surface-container-low hover:bg-surface-container hover:border-primary-soft/50 transition-all text-xs font-semibold text-on-surface flex flex-col justify-between"
+            >
+              <span className="text-[10px] uppercase tracking-wider text-on-surface-variant">Annual</span>
+              <span className="mt-1 font-bold">FY Summary & Tax →</span>
             </Link>
-            <Link href={`${basePath}/notes`} className={link}>
-              Audit Notes
+            <Link
+              href={`${basePath}/notes`}
+              className="p-3.5 rounded-xl border border-surface-container-highest/70 bg-surface-container-low hover:bg-surface-container hover:border-primary-soft/50 transition-all text-xs font-semibold text-on-surface flex flex-col justify-between"
+            >
+              <span className="text-[10px] uppercase tracking-wider text-on-surface-variant">Remarks</span>
+              <span className="mt-1 font-bold">Audit Notes Inbox →</span>
             </Link>
-            <Link href={`${basePath}/income?month=${month}`} className={link}>
-              Income
-            </Link>
-            <Link href={`${basePath}/transactions?month=${month}`} className={link}>
-              Spending
-            </Link>
-            <Link href={`${basePath}/categories`} className={link}>
-              Buckets
-            </Link>
-            <Link href={`${basePath}/settings`} className={link}>
-              Settings
+            <Link
+              href={`${basePath}/categories`}
+              className="p-3.5 rounded-xl border border-surface-container-highest/70 bg-surface-container-low hover:bg-surface-container hover:border-primary-soft/50 transition-all text-xs font-semibold text-on-surface flex flex-col justify-between"
+            >
+              <span className="text-[10px] uppercase tracking-wider text-on-surface-variant">Buckets</span>
+              <span className="mt-1 font-bold">Categories Tree →</span>
             </Link>
           </div>
         </div>
       ) : (
         /* Empty State */
-        <div className="mx-auto mt-6 w-full max-w-md rounded-xl border border-surface-border bg-surface p-8 text-center shadow-lg">
+        <div className="mx-auto mt-6 w-full max-w-md rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-8 text-center shadow-lg">
           {!settings?.tracking_start_month ? (
             <>
-              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-surface-border bg-background text-2xl" aria-hidden="true">
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-surface-container-highest bg-surface-container text-2xl" aria-hidden="true">
                 ⚙
               </div>
-              <h2 className="mb-1 text-base font-semibold">Tracking Not Configured</h2>
-              <p className="mx-auto mb-5 max-w-xs text-xs text-foreground-muted">
+              <h2 className="mb-1 text-base font-bold text-on-surface">Tracking Not Configured</h2>
+              <p className="mx-auto mb-5 max-w-xs text-xs text-on-surface-variant leading-relaxed">
                 This customer has not yet configured their tracking start month in Settings.
               </p>
-              <Link href={`${basePath}/settings`} className={link}>
-                View Settings
+              <Link
+                href={`${basePath}/settings`}
+                className="px-4 py-2 rounded-xl bg-primary-container text-on-primary-container text-xs font-semibold hover:brightness-110 transition-all inline-block"
+              >
+                View Client Settings
               </Link>
             </>
           ) : (
             <>
-              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-surface-border bg-background text-2xl" aria-hidden="true">
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-surface-container-highest bg-surface-container text-2xl" aria-hidden="true">
                 📅
               </div>
-              <h2 className="mb-1 text-base font-semibold">Before Tracking Began</h2>
-              <p className="mx-auto mb-5 max-w-xs text-xs text-foreground-muted">
+              <h2 className="mb-1 text-base font-bold text-on-surface">Before Tracking Began</h2>
+              <p className="mx-auto mb-5 max-w-xs text-xs text-on-surface-variant leading-relaxed">
                 Tracking started in {monthLabel(settings.tracking_start_month.slice(0, 7))}. No balance summary is available for {monthLabel(month)}.
               </p>
               <div className="flex flex-wrap justify-center gap-2">
                 <Link
                   href={`${basePath}?month=${settings.tracking_start_month.slice(0, 7)}`}
-                  className={link}
+                  className="px-4 py-2 rounded-xl border border-surface-container-highest bg-surface-container text-xs font-semibold text-on-surface hover:bg-surface-container-high transition-colors"
                 >
                   Go to {monthLabel(settings.tracking_start_month.slice(0, 7))}
                 </Link>
                 {month !== currentMonthIST() && (
-                  <Link href={`${basePath}?month=${currentMonthIST()}`} className={link}>
+                  <Link
+                    href={`${basePath}?month=${currentMonthIST()}`}
+                    className="px-4 py-2 rounded-xl bg-primary-container text-on-primary-container text-xs font-semibold hover:brightness-110 transition-all"
+                  >
                     Go to This Month
                   </Link>
                 )}
@@ -367,4 +388,3 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
     </div>
   );
 }
-

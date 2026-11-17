@@ -23,8 +23,9 @@ export default async function CustomersPage() {
           </div>
           <div className="flex items-center gap-2">
             <span className="font-bold text-base text-on-surface tracking-tight">Cents</span>
-            <span className="px-2 py-0.5 rounded-full bg-surface-container border border-surface-container-highest text-secondary-emerald text-[11px] font-semibold">
-              Auditor Portal
+            <span className="px-2.5 py-0.5 rounded-full bg-surface-container border border-surface-container-highest text-secondary-emerald text-[11px] font-semibold flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald" />
+              <span>Auditor Portal</span>
             </span>
           </div>
         </div>
@@ -42,7 +43,7 @@ export default async function CustomersPage() {
           <form action="/auth/signout" method="post">
             <button
               type="submit"
-              className="text-red-400 hover:text-red-300 font-medium transition-colors cursor-pointer"
+              className="text-tertiary-container hover:text-red-400 font-medium transition-colors cursor-pointer"
             >
               Sign Out
             </button>
@@ -54,13 +55,14 @@ export default async function CustomersPage() {
       <main className="mx-auto w-full max-w-5xl flex-1 p-4 pb-24 sm:p-6 sm:pb-28 lg:p-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-container-highest/60 pb-4">
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-on-surface">Client Ledgers</h1>
-            <p className="text-xs text-on-surface-variant sm:text-sm">
-              Select a customer below to review their vouchers, balances, and audit remarks.
+            <h1 className="text-xl font-bold tracking-tight text-on-surface">Client Directory</h1>
+            <p className="text-xs text-on-surface-variant sm:text-sm mt-0.5">
+              Select a customer below to inspect vouchers, audit remarks, and account balances.
             </p>
           </div>
-          <span className="rounded-full border border-secondary-emerald/40 bg-secondary-emerald/10 px-3 py-1 text-xs font-semibold text-secondary-emerald">
-            Auditor Mode (Read-Only)
+          <span className="rounded-full border border-secondary-emerald/30 bg-secondary-emerald/10 px-3 py-1 text-xs font-semibold text-secondary-emerald flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald" />
+            <span>Auditor Mode (Read-Only)</span>
           </span>
         </div>
 
@@ -70,10 +72,10 @@ export default async function CustomersPage() {
               📂
             </div>
             <h2 className="text-base font-bold text-on-surface">
-              No Customer Ledgers Available
+              No Client Ledgers Available
             </h2>
-            <p className="mx-auto mt-1 max-w-sm text-xs text-on-surface-variant sm:text-sm">
-              No customer has shared their ledger with you yet.
+            <p className="mx-auto mt-1 max-w-sm text-xs text-on-surface-variant sm:text-sm leading-relaxed">
+              No customer has shared their ledger with you yet. Once a client enables &ldquo;Share with my CA&rdquo; in their settings, their directory card will appear here.
             </p>
           </div>
         ) : (
@@ -86,21 +88,25 @@ export default async function CustomersPage() {
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">
-                      Customer
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+                      Client
                     </span>
-                    <span className="rounded-full border border-secondary-emerald/40 bg-secondary-emerald/10 px-2 py-0.5 text-[10px] font-semibold text-secondary-emerald">
-                      Shared
+                    <span className="rounded-full border border-secondary-emerald/40 bg-secondary-emerald/10 px-2 py-0.5 text-[10px] font-bold text-secondary-emerald uppercase tracking-wider flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald" />
+                      <span>Shared</span>
                     </span>
                   </div>
-                  <h2 className="mt-2 text-lg font-bold text-on-surface group-hover:text-primary-soft transition-colors">
+                  <h2 className="mt-3 text-lg font-bold text-on-surface group-hover:text-primary-soft transition-colors truncate">
                     {c.display_name}
                   </h2>
+                  <p className="text-xs text-on-surface-variant mt-1">
+                    Client ID: <span className="font-mono text-[11px]">{c.id.slice(0, 8)}…</span>
+                  </p>
                 </div>
 
                 <div className="mt-6 flex items-center justify-between border-t border-surface-container-highest/40 pt-3 text-xs text-primary-soft group-hover:underline">
-                  <span>Open ledger →</span>
-                  <span className="text-on-surface-variant text-[11px]">Review vouchers</span>
+                  <span className="font-semibold">Open Client Workspace →</span>
+                  <span className="text-on-surface-variant text-[11px]">Inspect ledger</span>
                 </div>
               </Link>
             ))}

@@ -42,12 +42,14 @@ Private multi-customer personal finance platform supporting individual customer 
 - None. All Phase 6 export, privacy, and backup requirements resolved. Phase 7 passkeys evaluated and deferred.
 
 ## Status
-Screen 5 (Settings `/settings` & `/c/[customerId]/settings`), Screen 4 (Ledger `/ledger` and `/c/[customerId]/ledger`), Screen 3 (Add Transaction modal & sheet `EntryProvider.tsx`), Screen 2 (Dashboard `/`), and Screen 1 (Login & 2FA) restyled to match the Stitch design system. Verified:
-- Direct Excel Export button integrated into the Ledger toolbar, preserving FY and custom date filters.
-- Auditor view rules verified: zero edit shortcuts, soft-deleted entries default to hidden and are only revealed with clear visual strike-through when the "Show deleted" filter checkbox is ticked.
-- Settings screen retains all security & privacy controls: CA sharing toggle (with modal confirmation on enable, instant revocation on disable, clear explanation), safety floor & warning buffer inputs, tracking start month, opening balance, emergency fund target, Excel workbook export, full JSON dump, privacy notice link, and password change link.
-- Read-only Auditor Client Settings (`/c/[customerId]/settings`) renders styled definition lists with zero form inputs or save triggers.
-All 165 unit tests, typecheck, lint, and Next.js production build pass cleanly. Changes committed locally; pending user review on phone and PC before proceeding to Screen 6 (Auditor views).
+All 6 screens of the Stitch design system restyling are completed and committed locally:
+- Screen 1: Login & 2FA (`/login`, `/mfa/verify`, `/mfa/enroll`)
+- Screen 2: Dashboard (`/`) & responsive navigation shell (desktop sidebar, mobile bottom nav, hardened auditor nav)
+- Screen 3: Add Transaction modal & sheet (`EntryProvider.tsx` with exact paise math and DOM-persistent collapsible details)
+- Screen 4: Ledger (`/ledger` & `/c/[customerId]/ledger` with desktop table, mobile cards, filter drawer, and toolbar Excel export)
+- Screen 5: Settings (`/settings` & `/c/[customerId]/settings` with CA sharing toggle, safety floors, full exports, and read-only auditor view)
+- Screen 6: Auditor views (`/customers` directory, `/c/[customerId]` client overview, `/summary` & `/c/[customerId]/summary` FY summary, `/notes` & `/c/[customerId]/notes` audit inbox, and `/c/[customerId]/categories`).
+All 165 unit tests, typecheck, lint, and Next.js production build pass cleanly with 0 errors. Changes committed locally; pending final user verification across phone and PC before remote push.
 
 ## Build phases
 See [[Build Phases]] in /LLMWiki/raw.
@@ -75,7 +77,12 @@ See [[Build Phases]] in /LLMWiki/raw.
   - Customer view (`/settings`): Profile & Privacy card with CA sharing toggle switch (confirmation modal on activation), safety floor and warning buffer settings, emergency fund target, tracking start month, opening balance, Excel workbook export, full JSON data export, privacy notice link, account password change shortcut, and export audit history table.
   - Auditor view (`/c/[customerId]/settings`): Read-only view with client profile and sharing status, tracking start month, opening balance, safety floor, and buffer parameters.
   - Grounded copy throughout without unsupported security claims.
-- Next in queue: Screen 6: Auditor views (`/customers` & `/c/[customerId]`).
+- Screen 6: Auditor Views (`/customers`, `/c/[customerId]`, `/c/[customerId]/summary`, `/c/[customerId]/notes`, `/c/[customerId]/categories`):
+  - Directory (`/customers`): Shows only shared customer names with "Shared" badge, zero balance or financial figures.
+  - Client Overview (`/c/[customerId]`): Read-only monthly balance floor, emergency fund reserve, and flow breakdowns.
+  - FY Summary (`/c/[customerId]/summary` & `/summary`): Annual cash flows, tax classification breakdown, category spend tables, and direct Excel export.
+  - Audit Notes Inbox (`/c/[customerId]/notes` & `/notes`): Status filter pills, voucher link banners, expanding conversation threads, and resolve/reopen actions.
+  - Categories Tree (`/c/[customerId]/categories`): Read-only bucket hierarchy up to 3 levels deep.
 
 ## Phase 5B (2026-11-17)
 - Storage & Schema: Migration `00008_receipts_storage.sql` created private bucket `receipts`, metadata columns on `public.attachments`, and strict `storage.objects` RLS policies.

@@ -49,17 +49,17 @@ export function NotesList({
   const filterHref = (s: string) => `${basePath}?status=${s}`;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* Filter Tabs */}
-      <div className="flex gap-2 border-b border-surface-border pb-3">
+      <div className="flex gap-2 border-b border-surface-container-highest/60 pb-3">
         {(["open", "resolved", "all"] as const).map((s) => (
           <Link
             key={s}
             href={filterHref(s)}
-            className={`min-h-10 rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition-colors ${
+            className={`min-h-10 rounded-xl px-4 py-2 text-xs font-bold capitalize transition-all cursor-pointer ${
               currentStatus === s
-                ? "bg-accent text-white"
-                : "border border-surface-border bg-surface text-foreground-muted hover:text-foreground"
+                ? "bg-primary-container text-on-primary-container shadow-sm"
+                : "border border-surface-container-highest bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
             }`}
           >
             {s}
@@ -68,17 +68,21 @@ export function NotesList({
       </div>
 
       {error && (
-        <p role="alert" className="rounded-lg border border-alert-red/60 bg-red-950/40 p-3 text-sm text-red-200">
-          <span aria-hidden="true">⚠ </span>{error}
-        </p>
+        <div role="alert" className="rounded-xl border border-alert-red/70 bg-red-950/40 p-3 text-xs text-red-200 flex items-center gap-2">
+          <span aria-hidden="true">⚠</span>
+          <span>{error}</span>
+        </div>
       )}
 
       {items.length === 0 ? (
-        <div className="rounded-xl border border-surface-border bg-surface p-8 text-center">
-          <p className="text-base font-medium">No notes found</p>
-          <p className="mt-1 text-xs text-foreground-muted">
+        <div className="rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-10 text-center shadow-sm">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-surface-container-highest bg-surface-container text-2xl" aria-hidden="true">
+            💬
+          </div>
+          <p className="text-base font-bold text-on-surface">No audit remarks found</p>
+          <p className="mt-1 text-xs text-on-surface-variant max-w-sm mx-auto leading-relaxed">
             {currentStatus === "open"
-              ? "All audit queries and notes are currently resolved."
+              ? "All audit queries and remarks are currently resolved."
               : currentStatus === "resolved"
               ? "No resolved notes found."
               : "No notes have been recorded on any entries yet."}
@@ -86,9 +90,9 @@ export function NotesList({
           <div className="mt-4">
             <Link
               href={ledgerBasePath}
-              className="inline-flex min-h-11 items-center rounded-lg border border-surface-border bg-background px-4 text-xs font-semibold hover:bg-surface-raised"
+              className="inline-flex min-h-10 items-center rounded-xl border border-surface-container-highest bg-surface-container px-4 text-xs font-semibold text-on-surface hover:bg-surface-container-high transition-colors"
             >
-              Browse Ledger to leave notes
+              Browse Ledger to leave remarks →
             </Link>
           </div>
         </div>
@@ -103,29 +107,35 @@ export function NotesList({
             return (
               <li
                 key={item.id}
-                className={`rounded-xl border p-4 shadow-sm transition-all ${
+                className={`rounded-2xl border p-5 shadow-sm transition-all ${
                   item.status === "open"
-                    ? "border-amber-500/40 bg-surface"
-                    : "border-surface-border bg-surface/70"
+                    ? "border-alert-amber/40 bg-surface-container-low"
+                    : "border-surface-container-highest/70 bg-surface-container-low/80"
                 }`}
               >
                 {/* Linked entry banner */}
                 {target && (
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-surface-border bg-background p-2.5 text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold uppercase text-foreground-muted">
+                  <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-surface-container-highest/60 bg-surface-container p-3 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                          target.kind === "income"
+                            ? "bg-secondary-emerald/15 text-secondary-emerald border border-secondary-emerald/30"
+                            : "bg-primary-container/20 text-primary-soft border border-primary-container/40"
+                        }`}
+                      >
                         {target.kind === "income" ? "+ Income" : "− Spend"}
                       </span>
-                      <span>{formatDate(target.date)}</span>
-                      <span className="font-bold text-foreground">
+                      <span className="text-on-surface-variant font-medium">{formatDate(target.date)}</span>
+                      <span className="font-bold text-on-surface">
                         {formatRupees(target.amount_paise)}
                       </span>
-                      <span className="text-foreground-muted">· {target.title}</span>
+                      <span className="text-on-surface-variant font-medium">· {target.title}</span>
                     </div>
 
                     <Link
                       href={`${ledgerBasePath}?q=${encodeURIComponent(target.title.slice(0, 30))}`}
-                      className="font-medium text-blue-400 hover:underline"
+                      className="font-semibold text-primary-soft hover:underline"
                     >
                       View in Ledger →
                     </Link>
@@ -135,16 +145,16 @@ export function NotesList({
                 {/* Note header */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-foreground">{author.label}</span>
-                    <span className="text-xs text-foreground-muted">{formatDateTimeIST(item.created_at)}</span>
+                    <span className="font-bold text-sm text-on-surface">{author.label}</span>
+                    <span className="text-xs text-on-surface-variant">{formatDateTimeIST(item.created_at)}</span>
                   </div>
 
                   <div className="flex items-center gap-2">
                     <span
-                      className={`rounded px-2 py-0.5 text-xs font-semibold uppercase ${
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                         item.status === "open"
-                          ? "border border-amber-500/60 bg-amber-950/50 text-amber-200"
-                          : "border border-emerald-500/60 bg-emerald-950/50 text-emerald-200"
+                          ? "border border-alert-amber/50 bg-alert-amber/15 text-alert-amber"
+                          : "border border-secondary-emerald/40 bg-secondary-emerald/15 text-secondary-emerald"
                       }`}
                     >
                       {item.status === "open" ? "Open" : "Resolved"}
@@ -155,7 +165,7 @@ export function NotesList({
                         type="button"
                         onClick={() => handleToggleStatus(item)}
                         disabled={pending}
-                        className="min-h-9 rounded-lg border border-surface-border px-2.5 text-xs font-medium hover:bg-surface-raised disabled:opacity-50"
+                        className="px-3 py-1 rounded-xl border border-surface-container-highest bg-surface-container text-xs font-semibold text-on-surface hover:bg-surface-container-high transition-colors disabled:opacity-50 cursor-pointer"
                       >
                         {item.status === "open" ? "Mark resolved" : "Re-open"}
                       </button>
@@ -164,32 +174,32 @@ export function NotesList({
                 </div>
 
                 {/* Note body */}
-                <p className="mt-2.5 whitespace-pre-wrap break-words text-sm text-foreground">
+                <p className="mt-3 whitespace-pre-wrap break-words text-xs sm:text-sm text-on-surface leading-relaxed">
                   {item.body}
                 </p>
 
                 {/* Footer and replies toggle */}
-                <div className="mt-3 flex items-center justify-between border-t border-surface-border pt-2 text-xs">
+                <div className="mt-4 flex items-center justify-between border-t border-surface-container-highest/60 pt-3 text-xs">
                   <button
                     type="button"
                     onClick={() => setExpandedId(isExpanded ? null : item.id)}
-                    className="font-medium text-blue-400 hover:underline"
+                    className="font-semibold text-primary-soft hover:underline cursor-pointer"
                   >
                     {isExpanded
                       ? "Hide thread ▲"
                       : item.replies_count > 0
                       ? `View ${item.replies_count} ${item.replies_count === 1 ? "reply" : "replies"} ▼`
-                      : "Reply to this note ▼"}
+                      : "Reply to this remark ▼"}
                   </button>
 
-                  <span className="text-foreground-muted">
+                  <span className="text-[11px] text-on-surface-variant">
                     Updated {formatDateTimeIST(item.updated_at)}
                   </span>
                 </div>
 
                 {/* Expanded Thread */}
                 {isExpanded && target && (
-                  <div className="mt-4 border-t border-surface-border pt-4">
+                  <div className="mt-4 border-t border-surface-container-highest/60 pt-4">
                     <NotesThread
                       targetType={target.kind === "income" ? "income" : "transaction"}
                       targetId={target.id}

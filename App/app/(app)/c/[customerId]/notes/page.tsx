@@ -27,11 +27,19 @@ export default async function AuditorNotesPage({ params, searchParams }: Props) 
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight">Audit Notes & Remarks</h1>
-        <p className="text-xs text-foreground-muted sm:text-sm">
-          Communications and questions between Auditor and Customer regarding ledger vouchers.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-on-surface">Audit Remarks & Notes</h1>
+          <p className="text-xs sm:text-sm text-on-surface-variant">
+            Communications and queries between Auditor and Customer regarding ledger vouchers.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container border border-surface-container-highest text-xs text-secondary-emerald font-semibold">
+            <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald" />
+            <span>Auditor (Read-Only)</span>
+          </span>
+        </div>
       </div>
 
       <NotesList
