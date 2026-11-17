@@ -57,6 +57,9 @@ export async function GET(request: NextRequest, context: RouteContext) {
   }
 
   const customer = custData as unknown as CustomerRow;
+  if (!customer.share_with_ca) {
+    return new NextResponse("Customer not found or not shared.", { status: 404 });
+  }
 
   const url = new URL(request.url);
   const fyParam = url.searchParams.get("fy");

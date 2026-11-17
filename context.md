@@ -42,13 +42,12 @@ Private multi-customer personal finance platform supporting individual customer 
 - None. All Phase 6 export, privacy, and backup requirements resolved. Phase 7 passkeys evaluated and deferred.
 
 ## Status
-Screen 4 (Ledger `/ledger` and `/c/[customerId]/ledger`), Screen 3 (Add Transaction modal & sheet `EntryProvider.tsx`), Screen 2 (Dashboard `/`), and Screen 1 (Login & 2FA) restyled to match the Stitch design system. Verified:
-- `EntryProvider.tsx` diff confirms zero changes to saving, validation, parsing, or RPC calls beyond UI.
-- Inputs inside collapsible "Additional Details" stay mounted in the DOM, so values for client, invoice, TDS, tax flag, payment method, and note are preserved and submitted.
-- Exact paise arithmetic via `addRupeesExact` ensures integer math with zero floating point drift (e.g. 100.50 + 500 = 600.50) and quick-clear resets only the amount.
-- Auditor sidebar link "Client Settings" (/c/[customerId]/settings) renders read-only definition lists with `canEdit={false}` and zero edit actions.
-- Ledger restyled with Stitch desktop data table and mobile cards, grounded copy ("Protected ledger"), real data and Indian rupee formatting (`₹1,25,000`), no receipts/paperclip column (pending Phase 5B review).
-All 165 unit tests, typecheck, lint, and Next.js production build pass cleanly. Changes committed locally; pending user review on phone and PC before proceeding to Screen 5 (Settings).
+Screen 5 (Settings `/settings` & `/c/[customerId]/settings`), Screen 4 (Ledger `/ledger` and `/c/[customerId]/ledger`), Screen 3 (Add Transaction modal & sheet `EntryProvider.tsx`), Screen 2 (Dashboard `/`), and Screen 1 (Login & 2FA) restyled to match the Stitch design system. Verified:
+- Direct Excel Export button integrated into the Ledger toolbar, preserving FY and custom date filters.
+- Auditor view rules verified: zero edit shortcuts, soft-deleted entries default to hidden and are only revealed with clear visual strike-through when the "Show deleted" filter checkbox is ticked.
+- Settings screen retains all security & privacy controls: CA sharing toggle (with modal confirmation on enable, instant revocation on disable, clear explanation), safety floor & warning buffer inputs, tracking start month, opening balance, emergency fund target, Excel workbook export, full JSON dump, privacy notice link, and password change link.
+- Read-only Auditor Client Settings (`/c/[customerId]/settings`) renders styled definition lists with zero form inputs or save triggers.
+All 165 unit tests, typecheck, lint, and Next.js production build pass cleanly. Changes committed locally; pending user review on phone and PC before proceeding to Screen 6 (Auditor views).
 
 ## Build phases
 See [[Build Phases]] in /LLMWiki/raw.
@@ -68,10 +67,15 @@ See [[Build Phases]] in /LLMWiki/raw.
   - Desktop responsive data table with sticky headers, hover highlights, tax classification badges, soft-delete indicator, and direct note count indicators.
   - Mobile card feed with touch-friendly layout, clear date/type/amount hierarchy, and remark triggers.
   - Collapsible search and filter drawer (FY, entry type, tax classification, category/sub-bucket, custom dates, open audit notes, emergency fund, soft-deleted entries).
+  - Excel Export button directly accessible from the toolbar.
   - Summary status bar with active search clear button and responsive pagination.
   - Slide-over detail dialog with audit thread inspection (`NotesThread`) and direct edit navigation for customers.
   - Receipt upload / paperclip column excluded until Phase 5B review.
-- Next in queue: Screen 5: Settings (`/settings` & `/c/[customerId]/settings`).
+- Screen 5: Settings (`/settings` & `/c/[customerId]/settings`):
+  - Customer view (`/settings`): Profile & Privacy card with CA sharing toggle switch (confirmation modal on activation), safety floor and warning buffer settings, emergency fund target, tracking start month, opening balance, Excel workbook export, full JSON data export, privacy notice link, account password change shortcut, and export audit history table.
+  - Auditor view (`/c/[customerId]/settings`): Read-only view with client profile and sharing status, tracking start month, opening balance, safety floor, and buffer parameters.
+  - Grounded copy throughout without unsupported security claims.
+- Next in queue: Screen 6: Auditor views (`/customers` & `/c/[customerId]`).
 
 ## Phase 5B (2026-11-17)
 - Storage & Schema: Migration `00008_receipts_storage.sql` created private bucket `receipts`, metadata columns on `public.attachments`, and strict `storage.objects` RLS policies.
