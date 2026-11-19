@@ -1,10 +1,21 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
+import { GoalBreachBanner, GoalsProgressSection } from "@/components/GoalsProgressSection";
 import { MonthNav } from "@/components/MonthNav";
-import { currentMonthIST, monthLabel } from "@/lib/dates";
+import { currentMonthIST, monthLabel, shiftMonth } from "@/lib/dates";
+import { computeMonthGoalsProgress, resolveEffectiveGoalsForMonth } from "@/lib/goals";
 import { formatRupees } from "@/lib/money";
-import { SETTINGS_COLUMNS, type BalanceSummaryRow, type SettingsRow } from "@/lib/types";
+import {
+  CATEGORY_COLUMNS,
+  GOAL_COLUMNS,
+  SETTINGS_COLUMNS,
+  type BalanceSummaryRow,
+  type CategoryRow,
+  type GoalRow,
+  type MonthCategorySpendRow,
+  type SettingsRow,
+} from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -20,12 +31,13 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
 
   const { customerId } = await params;
   const sParams = await searchParams;
+  const currentMonth = currentMonthIST();
   const month =
     typeof sParams?.month === "string" && /^\d{4}-\d{2}$/.test(sParams.month)
       ? sParams.month
-      : currentMonthIST();
+      : currentMonth;
 
-  const [summaryRes, settingsRes] = await Promise.all([
+  const [summaryRes, settingsRes, catsRes, goalsRes, spendRes] = await Promise.all([
     session.supabase.rpc("balance_summary", {
       p_month: `${month}-01`,
       p_customer_id: customerId,
@@ -35,10 +47,42 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
       .select(SETTINGS_COLUMNS)
       .eq("customer_id", customerId)
       .maybeSingle(),
+    session.supabase
+      .from("categories")
+      .select(CATEGORY_COLUMNS)
+      .eq("customer_id", customerId),
+    session.supabase
+      .from("goals")
+      .select(GOAL_COLUMNS)
+      .eq("customer_id", customerId)
+      .is("deleted_at", null),
+    session.supabase.rpc("month_category_spend", {
+      p_month: `${month}-01`,
+      p_customer_id: customerId,
+    }),
   ]);
 
   const summary = (summaryRes.data?.[0] as BalanceSummaryRow | undefined) ?? null;
   const settings = (settingsRes.data as unknown as SettingsRow | null) ?? null;
+  const categories = (catsRes.data ?? []) as CategoryRow[];
+  const goals = (goalsRes.data ?? []) as GoalRow[];
+  const spendRows = (spendRes.data ?? []) as MonthCategorySpendRow[];
+
+  const nextMonth = shiftMonth(currentMonth, 1);
+  const goalItems = summary
+    ? computeMonthGoalsProgress({
+        goals,
+        categories,
+        spendRows,
+        month,
+        currentMonth,
+      })
+    : [];
+  const scheduledNextMonthCount = resolveEffectiveGoalsForMonth(
+    goals,
+    categories,
+    nextMonth,
+  ).size;
 
   const basePath = `/c/${customerId}`;
 
@@ -142,6 +186,8 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
               </div>
             </div>
           </div>
+
+          <GoalBreachBanner items={goalItems} />
 
           {/* Balance Hero Cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -304,6 +350,17 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
               </div>
             </dl>
           </div>
+
+          {/* Monthly Bucket Goals & Limits (Read-Only) */}
+          <GoalsProgressSection
+            month={month}
+            items={goalItems}
+            scheduledNextMonthCount={scheduledNextMonthCount}
+            nextMonth={nextMonth}
+            basePath={basePath}
+            canEdit={false}
+            showBanner={false}
+          />
 
           {/* Quick Shortcuts */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">

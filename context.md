@@ -35,6 +35,8 @@ Private multi-customer personal finance platform supporting individual customer 
 - Indian Financial Year (1 April - 31 March) in `Asia/Kolkata` time drives ledger ranges and summaries.
 - Database RPC `period_totals(p_from, p_to, p_customer_id)` is the single source of truth for financial-year summary reporting.
 - Database RPC `balance_summary(p_month, p_customer_id)` is the single source of truth for monthly balance and emergency fund calculations.
+- Database RPC `month_category_spend(p_month, p_customer_id)` aggregates regular vs emergency-fund spending per category for the month (`SECURITY INVOKER` + RLS).
+- Bucket goals apply from next month onwards (`Asia/Kolkata`) via `goals.month` carry-forward and `guard_goal_rules()`, never rewriting past months. `limit_paise = 0` tombstones terminate carry-forward from that month onwards and are centrally filtered (`filterVisibleGoals`) from UI, alerts, auditor view, and JSON export.
 - Auditor has read-only access across shared records and change histories; write access is restricted solely to `ca_notes` (inserting and updating own notes).
 - Customers cannot edit or delete notes written by the auditor; customers can toggle status (open/addressed/dismissed) and post replies. Hard-deletes and timestamp alterations on notes are blocked at database level.
 
@@ -54,10 +56,17 @@ Performance optimizations implemented and committed:
 - Removed duplicate `customers` query in `AppLayout` using `session.privacyAckAt`.
 - Parallelised summary queries (`period_totals` with `settings` + `categories`).
 - Parallelised ledger queries (`income` + `transactions` with `settings` + `categories`).
-All 168 unit tests, typecheck, lint, and Next.js production build pass cleanly with 0 errors. Changes committed locally; pending final user verification across phone and PC before remote push.
+All 180 unit tests, typecheck, lint, and Next.js production build pass cleanly with 0 errors. Phase 4 (Goals and Red Alerts) completed and committed locally; pending user testing before remote push.
 
 ## Build phases
 See [[Build Phases]] in /LLMWiki/raw.
+
+## Phase 4: Goals and Red Alerts (2026-11-19)
+- Migration `00009_goals_and_alerts.sql`: replaced `goals_goal_type_check` with `('limit', 'target')` (default `'limit'`), added unique index `goals_unique_active_per_month`, database guard trigger `guard_goal_rules()` enforcing next-month-onwards immutability (`Asia/Kolkata`) and blocking calculated buckets (`savings`, `emergency_fund`), and `SECURITY INVOKER` RPC `month_category_spend(p_month, p_customer_id)`.
+- Pure engine (`App/lib/goals.ts`): `isGoalTombstone`, `filterVisibleGoals` (suppresses `limit_paise = 0` tombstones across UI, alerts, auditor, and JSON export), effective-month carry-forward resolution, 3-level hierarchy spend rollup, emergency-fund spending exclusion + reserve footnote count, 80% amber warning and glowing red breach detection for `limit` (anytime) and `target` (month closed).
+- Actions (`App/app/actions/goals.ts`): `setNextMonthGoal`, `clearNextMonthGoal`, `getGoals` (customer-only writes, shared-auditor read-only).
+- UI (Stitch Midnight styling): `CategoryTree.tsx` & `/categories` + `/c/[customerId]/categories` goal badges and customer inline editor; `GoalsProgressSection.tsx` & `GoalBreachBanner` integrated into `/` and `/c/[customerId]` dashboards.
+- Export & Documentation: `goals` (tombstone-filtered via `filterVisibleGoals`) included in `/export/full-data`; 12 new unit tests in `App/lib/goals.test.ts`; updated [[Phase 4 Notes]], [[Phase 4 Manual Test Plan]], [[Build Phases]], and [[Security Checklist]].
 
 ## UI Restyling — Stitch Design System (2026-11-17)
 - Screen 1: Login & 2FA (`/login`, `/mfa/verify`, `/mfa/enroll`) restyled to match Stitch midnight palette (`#051424`, `#122131`, `#1c2b3c`, `#273647`, `#2563eb`, `#b4c5ff`, `#4edea3`, `#db0228`).

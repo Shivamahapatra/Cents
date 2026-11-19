@@ -1,7 +1,13 @@
 import { redirect } from "next/navigation";
 import { CategoryTree } from "@/components/CategoryTree";
+import { currentMonthIST } from "@/lib/dates";
 import { getSession } from "@/lib/session";
-import { CATEGORY_COLUMNS, type CategoryRow } from "@/lib/types";
+import {
+  CATEGORY_COLUMNS,
+  GOAL_COLUMNS,
+  type CategoryRow,
+  type GoalRow,
+} from "@/lib/types";
 import { isUuid } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -18,19 +24,30 @@ export default async function AuditorCategoriesPage({ params }: Props) {
   const { customerId } = await params;
   if (!isUuid(customerId)) redirect("/customers");
 
-  const { data, error } = await session.supabase
-    .from("categories")
-    .select(CATEGORY_COLUMNS)
-    .eq("customer_id", customerId)
-    .is("deleted_at", null);
+  const [catsRes, goalsRes] = await Promise.all([
+    session.supabase
+      .from("categories")
+      .select(CATEGORY_COLUMNS)
+      .eq("customer_id", customerId)
+      .is("deleted_at", null),
+    session.supabase
+      .from("goals")
+      .select(GOAL_COLUMNS)
+      .eq("customer_id", customerId)
+      .is("deleted_at", null),
+  ]);
+
+  const currentMonth = currentMonthIST();
 
   return (
     <section aria-labelledby="buckets-heading" className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 id="buckets-heading" className="text-xl font-bold tracking-tight text-on-surface">Categories & Buckets</h1>
+          <h1 id="buckets-heading" className="text-xl font-bold tracking-tight text-on-surface">
+            Categories, Buckets & Goals
+          </h1>
           <p className="text-xs sm:text-sm text-on-surface-variant">
-            Allocation hierarchy configured for this client, up to 3 levels deep.
+            Allocation hierarchy and monthly goals configured for this client, up to 3 levels deep.
           </p>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">
@@ -40,15 +57,19 @@ export default async function AuditorCategoriesPage({ params }: Props) {
           </span>
         </div>
       </div>
-      {error ? (
+      {catsRes.error || goalsRes.error ? (
         <div role="alert" className="rounded-xl border border-alert-red/70 bg-red-950/40 p-3 text-xs text-red-200 flex items-center gap-2">
           <span aria-hidden="true">⚠</span>
           <span>Could not load buckets. Please refresh.</span>
         </div>
       ) : (
-        <CategoryTree categories={(data ?? []) as CategoryRow[]} canEdit={false} />
+        <CategoryTree
+          categories={(catsRes.data ?? []) as CategoryRow[]}
+          goals={(goalsRes.data ?? []) as GoalRow[]}
+          currentMonth={currentMonth}
+          canEdit={false}
+        />
       )}
     </section>
   );
 }
-

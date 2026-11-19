@@ -154,6 +154,31 @@ export interface PeriodTotalRow {
   net_paise: number;
 }
 
+export type GoalType = "limit" | "target";
+
+export interface GoalRow {
+  id: string;
+  customer_id: string;
+  category_id: string;
+  month: string; // YYYY-MM effective start month
+  limit_paise: number;
+  goal_type: GoalType;
+  created_at: string;
+  created_by: string | null;
+  updated_at: string;
+  deleted_at: string | null;
+  deleted_by: string | null;
+}
+
+export const GOAL_COLUMNS =
+  "id, customer_id, category_id, month, limit_paise, goal_type, created_at, created_by, updated_at, deleted_at, deleted_by";
+
+export interface MonthCategorySpendRow {
+  category_id: string;
+  regular_spend_paise: number;
+  emergency_spend_paise: number;
+}
+
 /** Text field limits, enforced on the server. */
 export const LIMITS = {
   displayName: 60,

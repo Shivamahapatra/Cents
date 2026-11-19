@@ -3,8 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { MonthNav } from "@/components/MonthNav";
+import { GoalBreachBanner, GoalsProgressSection } from "@/components/GoalsProgressSection";
 import { formatRupees } from "@/lib/money";
 import { currentMonthIST, monthLabel } from "@/lib/dates";
+import type { GoalProgressItem } from "@/lib/goals";
 import { useOptionalEntryUi } from "@/components/EntryProvider";
 import type { BalanceSummaryRow, SettingsRow } from "@/lib/types";
 import { EmergencyButton } from "./EmergencyButton";
@@ -13,9 +15,19 @@ interface DashboardViewProps {
   month: string;
   summary: BalanceSummaryRow | null;
   settings: SettingsRow | null;
+  goalItems?: GoalProgressItem[];
+  nextMonth?: string;
+  scheduledNextMonthCount?: number;
 }
 
-export function DashboardView({ month, summary, settings }: DashboardViewProps) {
+export function DashboardView({
+  month,
+  summary,
+  settings,
+  goalItems = [],
+  nextMonth,
+  scheduledNextMonthCount = 0,
+}: DashboardViewProps) {
   const [hideFigures, setHideFigures] = useState(false);
   const entryUi = useOptionalEntryUi();
 
@@ -124,6 +136,8 @@ export function DashboardView({ month, summary, settings }: DashboardViewProps) 
               </div>
             </div>
           </div>
+
+          <GoalBreachBanner items={goalItems} hideFigures={hideFigures} />
 
           {/* Hero Balance Widget (Stitch Architecture) */}
           <section className="relative overflow-hidden rounded-2xl bg-surface-container-low border border-surface-container-highest/70 p-5 sm:p-7 shadow-xl">
@@ -427,6 +441,18 @@ export function DashboardView({ month, summary, settings }: DashboardViewProps) 
               </div>
             </div>
           </section>
+
+          {/* Monthly Bucket Goals & Limits */}
+          <GoalsProgressSection
+            month={month}
+            items={goalItems}
+            scheduledNextMonthCount={scheduledNextMonthCount}
+            nextMonth={nextMonth}
+            basePath=""
+            canEdit={true}
+            hideFigures={hideFigures}
+            showBanner={false}
+          />
 
           {/* Emergency Fund Reserve Section */}
           <section className="p-5 sm:p-6 rounded-2xl bg-surface-container-low border border-surface-container-highest/70 flex flex-col gap-4 shadow-md">

@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { decideExportDeliveryOnLogFailure, sanitizeFileName } from "@/lib/exportUtils";
+import { filterVisibleGoals } from "@/lib/goals";
 import {
   CATEGORY_COLUMNS,
   CUSTOMER_COLUMNS,
+  GOAL_COLUMNS,
   INCOME_COLUMNS,
   SETTINGS_COLUMNS,
   TRANSACTION_COLUMNS,
@@ -12,6 +14,7 @@ import {
   ATTACHMENT_COLUMNS,
   type CustomerRow,
   type AttachmentRow,
+  type GoalRow,
 } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +40,7 @@ export async function GET(request: NextRequest) {
     custRes,
     settingsRes,
     catsRes,
+    goalsRes,
     incomeRes,
     txRes,
     notesRes,
@@ -59,6 +63,11 @@ export async function GET(request: NextRequest) {
       .select(CATEGORY_COLUMNS)
       .eq("customer_id", customerId)
       .order("sort_order", { ascending: true }),
+    session.supabase
+      .from("goals")
+      .select(GOAL_COLUMNS)
+      .eq("customer_id", customerId)
+      .order("month", { ascending: false }),
     session.supabase
       .from("income")
       .select(INCOME_COLUMNS)
@@ -94,6 +103,8 @@ export async function GET(request: NextRequest) {
   const customer = custRes.data as unknown as CustomerRow | null;
   const settings = settingsRes.data;
   const categories = catsRes.data ?? [];
+  // Centralised tombstone suppression: limit_paise = 0 rows are internal carry-forward stops and must never appear as goals.
+  const visibleGoals = filterVisibleGoals((goalsRes.data ?? []) as GoalRow[]);
   const income = incomeRes.data ?? [];
   const transactions = txRes.data ?? [];
   const notes = notesRes.data ?? [];
@@ -122,6 +133,7 @@ export async function GET(request: NextRequest) {
     customer: customer ? 1 : 0,
     settings: settings ? 1 : 0,
     buckets: categories.length,
+    goals: visibleGoals.length,
     income: income.length,
     spending: transactions.length,
     notes: notes.length,
@@ -166,6 +178,7 @@ export async function GET(request: NextRequest) {
     customer,
     settings,
     buckets: categories,
+    goals: visibleGoals,
     income,
     spending: transactions,
     ca_notes: notes,

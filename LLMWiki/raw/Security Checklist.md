@@ -12,10 +12,12 @@ Goal: zero data leakage, strict multi-customer tenant isolation, and controlled 
 
 ## Tenant Isolation & Authorization
 - [x] Row Level Security (RLS) enabled and forced on every table.
-- [x] Every ledger table (`categories`, `income`, `transactions`, `ca_notes`, `settings`, `attachments`) has `customer_id` referencing `customers(id)`.
+- [x] Every ledger table (`categories`, `income`, `transactions`, `goals`, `ca_notes`, `settings`, `attachments`) has `customer_id` referencing `customers(id)`.
 - [x] Foreign keys use composite constraints `(id, customer_id)` to ensure entries cannot cross customer boundaries.
 - [x] Customers can only read, insert, and update their own records.
 - [x] Hard deletion disabled; soft delete via `deleted_at` everywhere.
+- [x] Bucket goals enforced from next month onwards (`Asia/Kolkata`) via database trigger `guard_goal_rules()`; past and current month goal rows cannot be rewritten, and goals cannot target calculated categories (`savings`, `emergency_fund`).
+- [x] `month_category_spend` RPC is `SECURITY INVOKER` so PostgreSQL RLS strictly isolates category totals per customer and shared-only auditor access.
 - [x] Auditor (`Khanak`) has read-only access to a customer's ledger ONLY when that customer's `share_with_ca = true`.
 - [x] Unshared customers return identical opaque 404/not found responses to the auditor (*"This customer ledger is either not shared with you or does not exist."*).
 - [x] Auditor can only insert and update her own `ca_notes`; cannot modify customer financial records.
@@ -52,4 +54,4 @@ Goal: zero data leakage, strict multi-customer tenant isolation, and controlled 
 - [x] Deleting an attachment deletes the physical binary file from storage as well as soft-deleting the database row.
 - [x] Data rights: full JSON export includes attachment metadata and active download links; customer removal runbooks purge storage objects.
 
-See also: [[Adding a Friend]], [[Friend Guide]], [[Auditor Guide]], [[Multi-Customer Manual Test Plan]], [[Removing a Customer]], [[Backups]], [[Go-Live Checklist]], [[Phase 6 Manual Test Plan]], [[Passkeys Decision]], [[Receipts and Attachments]], [[Phase 5B Manual Test Plan]].
+See also: [[Adding a Friend]], [[Friend Guide]], [[Auditor Guide]], [[Multi-Customer Manual Test Plan]], [[Removing a Customer]], [[Backups]], [[Go-Live Checklist]], [[Phase 4 Notes]], [[Phase 4 Manual Test Plan]], [[Phase 6 Manual Test Plan]], [[Passkeys Decision]], [[Receipts and Attachments]], [[Phase 5B Manual Test Plan]].
