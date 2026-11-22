@@ -363,13 +363,20 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
           />
 
           {/* Quick Shortcuts */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
             <Link
               href={`${basePath}/ledger`}
               className="p-3.5 rounded-xl border border-surface-container-highest/70 bg-surface-container-low hover:bg-surface-container hover:border-primary-soft/50 transition-all text-xs font-semibold text-on-surface flex flex-col justify-between"
             >
               <span className="text-[10px] uppercase tracking-wider text-on-surface-variant">Vouchers</span>
               <span className="mt-1 font-bold">Ledger & Audit Log →</span>
+            </Link>
+            <Link
+              href={`${basePath}/calendar?month=${month}`}
+              className="p-3.5 rounded-xl border border-surface-container-highest/70 bg-surface-container-low hover:bg-surface-container hover:border-primary-soft/50 transition-all text-xs font-semibold text-on-surface flex flex-col justify-between"
+            >
+              <span className="text-[10px] uppercase tracking-wider text-on-surface-variant">Daily</span>
+              <span className="mt-1 font-bold">Calendar & Heatmap →</span>
             </Link>
             <Link
               href={`${basePath}/summary`}

@@ -36,6 +36,8 @@ Private multi-customer personal finance platform supporting individual customer 
 - Database RPC `period_totals(p_from, p_to, p_customer_id)` is the single source of truth for financial-year summary reporting.
 - Database RPC `balance_summary(p_month, p_customer_id)` is the single source of truth for monthly balance and emergency fund calculations.
 - Database RPC `month_category_spend(p_month, p_customer_id)` aggregates regular vs emergency-fund spending per category for the month (`SECURITY INVOKER` + RLS).
+- Database RPC `month_daily_spend(p_month, p_customer_id)` aggregates daily regular vs emergency-fund spending, income, and entry counts for the month in `Asia/Kolkata` dates (`SECURITY INVOKER` + RLS).
+- Spending Calendar available at `/calendar` (customer) and `/c/[customerId]/calendar` (auditor, read-only when shared): Monday-start ISO weeks, heat shading, emergency-reserve and income markers, day entry detail drawer, and month metrics.
 - Bucket goals apply from next month onwards (`Asia/Kolkata`) via `goals.month` carry-forward and `guard_goal_rules()`, never rewriting past months. `limit_paise = 0` tombstones terminate carry-forward from that month onwards and are centrally filtered (`filterVisibleGoals`) from UI, alerts, auditor view, and JSON export.
 - Auditor has read-only access across shared records and change histories; write access is restricted solely to `ca_notes` (inserting and updating own notes).
 - Customers cannot edit or delete notes written by the auditor; customers can toggle status (open/addressed/dismissed) and post replies. Hard-deletes and timestamp alterations on notes are blocked at database level.

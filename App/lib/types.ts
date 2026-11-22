@@ -179,6 +179,15 @@ export interface MonthCategorySpendRow {
   emergency_spend_paise: number;
 }
 
+export interface MonthDailySpendRow {
+  day_date: string;
+  regular_spend_paise: number;
+  emergency_spend_paise: number;
+  income_paise: number;
+  spend_count: number;
+  income_count: number;
+}
+
 /** Text field limits, enforced on the server. */
 export const LIMITS = {
   displayName: 60,
