@@ -62,7 +62,101 @@ Re-evaluate this decision when:
 
 ---
 
-## 5. Related References
+## 5. Live Supabase API Probe & Re-evaluation (2026-11-22)
+
+To verify the state of passkey and WebAuthn MFA support directly on the live hosted Supabase project (`https://xzydmkqcfmsejilnmrcm.supabase.co`, GoTrue `v2.198.0`), an isolated live probe was run using a dedicated throwaway test user (`cents-test@example.com`).
+
+### 5.1 Exact API Probe Results
+
+1. **Step 1: Password Authentication (`POST /auth/v1/token?grant_type=password`)**:
+   - **HTTP Status**: `200 OK`
+   - **Session Claims**: `aal: "aal1"`, `amr: [{"method": "password", "timestamp": 1795353773}]`
+   - *Confirmation*: Standard password authentication establishes an `aal1` session as expected.
+
+2. **Step 2: WebAuthn MFA Enrollment (`POST /auth/v1/factors` with `factor_type: "webauthn"`)**:
+   - **HTTP Status**: `422 Unprocessable Entity`
+   - **Raw Response Body**:
+     ```json
+     {
+       "code": 422,
+       "error_code": "mfa_webauthn_enroll_not_enabled",
+       "msg": "MFA enroll is disabled for WebAuthn"
+     }
+     ```
+   - *Proof*: The hosted Supabase backend explicitly **rejects** enrolling WebAuthn as an MFA factor with `mfa_webauthn_enroll_not_enabled`. On managed Supabase Cloud, WebAuthn cannot be used as a secondary MFA factor to achieve `aal2`.
+
+3. **Step 3: Passkey Registration Options (`POST /auth/v1/passkeys/registration/options`)**:
+   - **HTTP Status**: `200 OK`
+   - **Raw Response Body**:
+     ```json
+     {
+       "challenge_id": "ece83599-c9e8-4de8-913e-cf8f877e5d8c",
+       "options": {
+         "rp": {
+           "name": "Cents",
+           "id": "cents-lippanart.vercel.app"
+         },
+         "user": {
+           "name": "cents-test@example.com",
+           "displayName": "cents-test@example.com",
+           "id": "OWUzNTEyZGUtZjk3Mi00ZjY1LWI4Y2YtZmZlZGI5Y2U2MmUy"
+         },
+         "challenge": "qyK2s8UucTk6hWyy4C6dGXkZV5TTSqs7X7ZzQ-OZLzo",
+         "pubKeyCredParams": [
+           {"type": "public-key", "alg": -7},
+           {"type": "public-key", "alg": -35},
+           {"type": "public-key", "alg": -36},
+           {"type": "public-key", "alg": -257},
+           {"type": "public-key", "alg": -258},
+           {"type": "public-key", "alg": -259},
+           {"type": "public-key", "alg": -37},
+           {"type": "public-key", "alg": -38},
+           {"type": "public-key", "alg": -39},
+           {"type": "public-key", "alg": -8}
+         ],
+         "timeout": 300000,
+         "authenticatorSelection": {
+           "residentKey": "required",
+           "userVerification": "preferred"
+         },
+         "attestation": "none"
+       },
+       "expires_at": 1795354074
+     }
+     ```
+   - *Proof*: Passkey registration options endpoint is live, enabled, and functional in the project (configured for RP `cents-lippanart.vercel.app`).
+
+### 5.2 What the Node.js Probe Proves and Does Not Prove
+
+- **What it PROVES**:
+  - The hosted Supabase instance **actively blocks** `mfa.enroll({ factorType: "webauthn" })` with error code `mfa_webauthn_enroll_not_enabled` (HTTP 422). Thus, **WebAuthn-MFA cannot be enrolled or used to satisfy AAL2** on this Supabase project.
+  - The hosted Supabase instance **supports native primary passkey registration** (`POST /passkeys/registration/options` returns HTTP 200 with valid WebAuthn options and RP configuration).
+- **What it DOES NOT PROVE**:
+  - Because Node.js lacks browser WebAuthn biometric APIs (`navigator.credentials.create()` / `navigator.credentials.get()`), this probe could not complete the client cryptographic ceremony or submit the verified assertion to `/passkeys/registration/verify` or `/token?grant_type=webauthn`.
+  - It therefore does not independently generate a live passkey token, but Supabase's published architecture and GoTrue codebase confirm that passkey logins issue tokens with `aal: "aal1"` and `amr: [{"method": "passkey", ...}]`.
+
+### 5.3 Supabase Changelog, Step-up Security Fix, and Unverified Claims Note
+
+- **Passkeys Beta Launch**: Released May 28, 2026 as a passwordless primary credential (`signInWithPasskey()`), granting `aal1`.
+- **AAL Enforcement Fix (v2.190.0 / commit `7e6f2e4`)**:
+  - Supabase Auth added checks in `internal/api/passkey_registration.go` titled `"passkeys: enforce AAL checks on passkey registration and deletion"` so low-assurance sessions cannot register or delete passkeys without meeting required AAL levels.
+  - *Verification note*: While the commit message and changelog entry in v2.190.0 are documented in release notes, specific PR discussion nuances (such as whether this was assigned internal PR #2565) remain unverified without direct GitHub API token access to the private or public pull request metadata.
+
+### 5.4 Architectural Conclusion: Can Option A or WebAuthn-MFA Be Built?
+
+1. **WebAuthn-MFA Design**:
+   - **NOT POSSIBLE** on this Supabase project. The backend explicitly returns `422 Unprocessable Entity` (`mfa_webauthn_enroll_not_enabled`). Users cannot enroll a biometric key or YubiKey as a second factor to elevate from `aal1` to `aal2`.
+2. **Option A (Passkey as Primary Factor + TOTP MFA)**:
+   - **TECHNICALLY POSSIBLE, BUT ARCHITECTURALLY UNDESIRABLE**:
+     - Supabase accepts passkey registration (`/passkeys/registration/options` returned HTTP 200) and would issue an `aal1` session upon sign-in.
+     - However, because Cents strictly enforces `aal2` in `public.app_role()` and middleware, a passkey login would **not** grant access to the application or database. The user would still be redirected to `/mfa/verify` to enter a 6-digit TOTP code.
+     - This breaks the seamless 1-tap biometric user experience and adds significant complexity for zero reduction in login steps.
+3. **Verdict**:
+   - **Maintain Option B (Deferred)**. Cents retains its clean, rock-solid email + password + TOTP MFA flow. No app code or database security policies will be altered.
+
+---
+
+## 6. Related References
 - [[Security Checklist]] — Mandatory `aal2` session requirements and RLS policies.
 - [[Build Phases]] — Phase status and roadmap.
 - [[Friend Guide]] — Guidance on password manager biometric convenience.
