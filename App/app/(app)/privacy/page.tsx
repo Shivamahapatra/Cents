@@ -37,6 +37,9 @@ export default function PrivacyPage() {
           <li>
             <strong className="text-foreground">Audit & Export History:</strong> An immutable record of updates to your entries and a log of every workbook or data export generated.
           </li>
+          <li>
+            <strong className="text-foreground">Owner Administrative Audit Log:</strong> An append-only security log (<code className="text-xs">owner_actions</code>) that records when the owner provisions an account or resets a customer&apos;s two-factor authenticator, retaining the target email address and timestamp for audit history.
+          </li>
         </ul>
         <p className="text-sm text-foreground-muted">
           Cents <span className="font-semibold text-foreground">never</span> asks for, stores, or handles credit card numbers, bank account numbers, passwords to financial institutions, or PAN/Aadhaar numbers.
@@ -94,7 +97,7 @@ export default function PrivacyPage() {
         </p>
         <ul className="list-inside list-disc space-y-1 text-sm text-foreground-muted">
           <li>
-            <strong className="text-foreground">Complete account removal:</strong> Permanently purges your auth user account, profile, categories, entries, notes, audit logs, and export logs from the database.
+            <strong className="text-foreground">Complete account removal:</strong> Permanently purges your auth user account, profile, categories, entries, notes, change logs, and export logs from the database. Note that append-only entries in the owner&apos;s security log (<code className="text-xs">owner_actions</code>) retain the target email address and action timestamp for audit integrity.
           </li>
           <li>
             <strong className="text-foreground">Ledger wipe:</strong> Wipes all financial entries and notes while preserving your login account and category structure.

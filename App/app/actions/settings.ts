@@ -210,6 +210,70 @@ export async function acknowledgePrivacyNotice(): Promise<ActionResult> {
 }
 
 /**
+ * Clears the first-login temporary password requirement after a password change.
+ */
+export async function clearMustChangePasswordFlag(): Promise<ActionResult> {
+  const auth = await requireCustomer();
+  if ("fail" in auth) return auth.fail;
+
+  const { error } = await auth.session.supabase
+    .from("customers")
+    .update({ must_change_password: false })
+    .eq("id", auth.session.customerId);
+
+  if (error) return { ok: false, error: dbMessage(error) };
+
+  invalidateSessionCache();
+  refresh();
+  return { ok: true };
+}
+
+/**
+ * Updates the signed-in customer's password (user-scoped client, AAL2 required by Auth/RLS)
+ * and clears customers.must_change_password on success.
+ */
+export async function completeRequiredPasswordChange(
+  newPassword: string,
+  confirmPassword: string,
+): Promise<ActionResult> {
+  const auth = await requireCustomer();
+  if ("fail" in auth) return auth.fail;
+
+  if (typeof newPassword !== "string" || newPassword.length < 10) {
+    return { ok: false, error: "Password must be at least 10 characters long." };
+  }
+  if (newPassword.length > 128) {
+    return { ok: false, error: "Password must be 128 characters or fewer." };
+  }
+  if (newPassword !== confirmPassword) {
+    return { ok: false, error: "Passwords do not match." };
+  }
+
+  const { error: updateError } = await auth.session.supabase.auth.updateUser({
+    password: newPassword,
+  });
+
+  if (updateError) {
+    console.error("password update error", updateError.code);
+    return {
+      ok: false,
+      error: "Could not update your password. Choose a new strong password and try again.",
+    };
+  }
+
+  const { error: flagError } = await auth.session.supabase
+    .from("customers")
+    .update({ must_change_password: false })
+    .eq("id", auth.session.customerId);
+
+  if (flagError) return { ok: false, error: dbMessage(flagError) };
+
+  invalidateSessionCache();
+  refresh();
+  return { ok: true };
+}
+
+/**
  * Retrieves the recent export log entries for the active customer.
  */
 export async function getExportLogs(

@@ -44,7 +44,7 @@ export function PrivacyAcknowledgementGate() {
             <strong className="text-foreground">Full Ownership:</strong> You can download all your data anytime as an Excel workbook or JSON dump from Settings.
           </div>
           <div>
-            <strong className="text-foreground">Technical Administration:</strong> Sneha hosts and maintains the database infrastructure and performs manual encrypted backups.
+            <strong className="text-foreground">Technical Administration:</strong> Sneha hosts and maintains the database infrastructure and performs manual encrypted backups. Account creation and authenticator resets are recorded in an append-only security log (<code className="font-mono">owner_actions</code>) keeping the target email for audit.
           </div>
         </div>
 

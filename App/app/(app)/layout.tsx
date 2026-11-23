@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EntryProvider } from "@/components/EntryProvider";
+import { ForcePasswordChangeGate } from "@/components/ForcePasswordChangeGate";
 import { NavLinks } from "@/components/NavLinks";
 import { PrivacyAcknowledgementGate } from "@/components/PrivacyAcknowledgementGate";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getSession } from "@/lib/session";
+import { needsPasswordChange } from "@/lib/friends";
 import { needsPrivacyAck } from "@/lib/privacy";
 import { CATEGORY_COLUMNS, type CategoryRow } from "@/lib/types";
 
@@ -43,6 +45,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   let sources: string[] = [];
   let methods: string[] = [];
   let openNotesCount = 0;
+  let showPasswordChangeGate = false;
   let showPrivacyGate = false;
 
   if (isCustomer && customerId) {
@@ -79,6 +82,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     methods = distinct((methodRows.data ?? []).map((r) => r.payment_method));
     openNotesCount = notesRes.count ?? 0;
 
+    showPasswordChangeGate = needsPasswordChange(session.role, session.mustChangePassword);
     showPrivacyGate = needsPrivacyAck(session.role, session.privacyAckAt ?? null);
   }
 
@@ -92,7 +96,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
       {isCustomer ? (
         <EntryProvider canEdit={true} categories={categories} sources={sources} methods={methods}>
-          {showPrivacyGate && <PrivacyAcknowledgementGate />}
+          {showPasswordChangeGate ? (
+            <ForcePasswordChangeGate />
+          ) : showPrivacyGate ? (
+            <PrivacyAcknowledgementGate />
+          ) : null}
 
           {/* Responsive Sidebar (Desktop) and Bottom Nav (Mobile) */}
           <NavLinks
@@ -100,6 +108,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             userEmail={session.user.email}
             displayName={session.displayName}
             role={session.role}
+            isOwner={session.isOwner}
           />
 
           {/* Main Shell - shifted on desktop for sidebar */}
@@ -119,6 +128,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               </div>
 
               <div className="flex items-center gap-2.5">
+                {session.isOwner && (
+                  <Link
+                    href="/friends"
+                    className="px-2.5 py-1 rounded-full bg-surface-container border border-surface-container-highest/60 text-[11px] font-semibold text-primary-soft hover:text-on-surface transition-colors"
+                  >
+                    Friends
+                  </Link>
+                )}
                 <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container border border-surface-container-highest/60 text-xs">
                   <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald animate-pulse" />
                   <span className="text-[11px] text-on-surface-variant font-medium">Private</span>

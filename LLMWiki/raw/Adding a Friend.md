@@ -2,15 +2,30 @@
 
 This guide outlines the step-by-step checklist for Sneha to invite a friend (customer) to Cents, manage their access, and handle offboarding.
 
-See also: [[Friend Guide]], [[Auditor Guide]], [[Security Checklist]], [[Multi-Customer Manual Test Plan]].
+See also: [[Manage Friends]], [[Friend Guide]], [[Auditor Guide]], [[Security Checklist]], [[Multi-Customer Manual Test Plan]].
 
 ---
 
-## 1. Onboarding Checklist (For Sneha)
+## 1. Onboarding Checklist (For Sneha — Recommended via `/friends`)
 
-Cents uses an explicit allowlist in Supabase Postgres. No one can register, log in, or access anything unless their email is present in the `public.allowed_users` table.
+Cents uses an explicit allowlist in Supabase Postgres. Only accounts in `public.allowed_users` can register, log in, or access Cents.
 
-### Step 1: Add the Friend to `allowed_users`
+### Method A: Manage Friends UI (`/friends`, Owner Only)
+1. Sign in as the database owner (`is_owner = true` in `allowed_users`) with 2FA (`aal2`).
+2. Open **Manage Friends** (`/friends`) from the sidebar.
+3. Enter your friend's **Email Address** (validated and lowercased automatically) and **Display Name**, then click **Create Friend Account**.
+4. **How it works behind the scenes**:
+   - Creates the `allowed_users` row (`role = 'customer'`, `is_owner = false`).
+   - Creates the Supabase Auth login with `app_metadata: { require_password_change: true }`, which atomically triggers `on_auth_user_created_provision()` to provision `customers` (`share_with_ca = false`, `must_change_password = true`), `settings`, and the 3 default buckets in one database transaction.
+   - Generates a 20-character temporary password on the server and displays it in a **one-time modal**. It is never stored or logged.
+5. Copy and share the email + temporary password privately with your friend along with [[Friend Guide]].
+   - After signing in and scanning their TOTP 2FA QR code (`aal2`), a mandatory blocking prompt requires them to replace the temporary password before accessing their ledger.
+
+> [!WARNING]
+> **If `addFriend` fails after the Auth login is created:** Cents never returns or shows the temporary password and never cleans up customer tables inside app code. Remove any partial account in the Supabase SQL Editor using `App/supabase/migrations/Admin script - remove a customer completely.sql` (see [[Removing a Customer]]) before trying again.
+
+### Method B: Manual SQL Onboarding
+If you prefer adding an allowlist entry without a temporary password so your friend sets up their password via the Supabase Dashboard:
 Run the following SQL statement in the Supabase SQL Editor:
 
 ```sql

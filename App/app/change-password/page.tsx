@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { clearMustChangePasswordFlag } from "@/app/actions/settings";
 
 export default function ChangePasswordPage() {
   const [password, setPassword] = useState("");
@@ -44,6 +45,9 @@ export default function ChangePasswordPage() {
         setLoading(false);
         return;
       }
+
+      // Clear temporary password gate if set on a customer account (ignored for auditor).
+      await clearMustChangePasswordFlag().catch(() => undefined);
 
       setSuccess(true);
       setPassword("");

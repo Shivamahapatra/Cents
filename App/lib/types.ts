@@ -48,6 +48,7 @@ export interface CustomerRow {
   display_name: string;
   share_with_ca: boolean;
   privacy_ack_at: string | null;
+  must_change_password?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -85,7 +86,8 @@ export interface BalanceSummaryRow {
   floor_status: "ok" | "warning" | "breach";
 }
 
-export const CUSTOMER_COLUMNS = "id, display_name, share_with_ca, privacy_ack_at, created_at, updated_at";
+export const CUSTOMER_COLUMNS =
+  "id, display_name, share_with_ca, privacy_ack_at, must_change_password, created_at, updated_at";
 export const INCOME_COLUMNS =
   "id, customer_id, entry_date, amount_paise, source, client, invoice_number, tds_paise, tax_flag, note, updated_at, deleted_at";
 export const TRANSACTION_COLUMNS =
@@ -188,9 +190,37 @@ export interface MonthDailySpendRow {
   income_count: number;
 }
 
+export interface AllowedUserDirectoryRow {
+  id: string;
+  user_id: string | null;
+  email: string;
+  display_name: string | null;
+  role: Role;
+  is_owner: boolean;
+  account_exists: boolean;
+  mfa_enrolled: boolean;
+  created_at: string;
+}
+
+export type OwnerActionKind = "add_friend" | "reset_mfa";
+
+export interface OwnerActionRow {
+  id: string;
+  actor_id: string;
+  action: OwnerActionKind;
+  target_email: string;
+  target_user_id: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export const OWNER_ACTION_COLUMNS =
+  "id, actor_id, action, target_email, target_user_id, metadata, created_at";
+
 /** Text field limits, enforced on the server. */
 export const LIMITS = {
   displayName: 60,
+  email: 120,
   source: 80,
   client: 120,
   invoice: 60,

@@ -24,7 +24,8 @@ Goal: zero data leakage, strict multi-customer tenant isolation, and controlled 
 - [x] Customers can reply to CA notes and adjust status (`open` -> `addressed`), but cannot edit or delete the auditor's text.
 
 ## Infrastructure & Secrets
-- [x] `service_role` key never exposed to frontend code, server actions, or Git history.
+- [x] `service_role` key isolated solely in server-only `App/lib/supabase/admin.ts` (`import "server-only"`), set only in Vercel Production as a Sensitive variable, never exposed to frontend code, `.env.local`, logs, errors, or Git history, and verified by `serviceRoleGuard.test.ts`.
+- [x] Owner friend management (`/friends`) gated by server-rechecked `aal2` + DB `public.is_owner()`, rate-limited, logged to append-only `public.owner_actions`, and `is_owner` mutations blocked for all API roles by `guard_allowed_users_owner()`.
 - [x] Private GitHub repository; `.env`, `.env.local` strictly ignored.
 - [x] `.obsidian` UI cache strictly excluded from Git.
 - [x] No third-party trackers, external fonts, or analytics scripts.

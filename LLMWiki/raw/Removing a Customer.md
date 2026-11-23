@@ -9,7 +9,10 @@ This operational guide details the two manual procedures for removing customer d
 
 ## 1. Complete Customer Removal
 
-Use this script when a customer closes their account and requests complete deletion of all records and access rights.
+Use this script when a customer closes their account and requests complete deletion of all records and access rights, **or** to clean up an incomplete customer account if a `/friends` creation error occurs after the Auth login was already created.
+
+> [!NOTE]
+> **`owner_actions` Audit Retention:** `public.owner_actions` is strictly append-only (updates, deletes, and truncates are blocked for every database role by trigger). If the customer was provisioned or had an authenticator reset via `/friends`, those administrative audit entries retain the target email address and timestamp for security auditability and are preserved intentionally.
 
 ### Pre-requisites & Steps
 1. Offer and deliver a data export to the customer.
@@ -110,6 +113,7 @@ end $$;
 ---
 
 ## 3. Related References
+- [[Manage Friends]] — Owner-only friend creation, authenticator resets, and failure recovery.
 - [[Cents Decisions]] — Decisions regarding customer scoping and administrative removal.
 - [[Security Checklist]] — Data destruction and privacy hygiene.
 - [[Backups]] — Snapshot routines prior to performing manual administrative scripts.

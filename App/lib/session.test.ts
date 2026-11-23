@@ -27,10 +27,10 @@ describe("session request caching & mutation invalidation", () => {
           eq: vi.fn().mockReturnValue({
             maybeSingle: vi.fn().mockImplementation(async () => {
               if (table === "allowed_users") {
-                return { data: { role: "customer", display_name: "Sneha", user_id: "user-123" } };
+                return { data: { role: "customer", display_name: "Sneha", user_id: "user-123", is_owner: true } };
               }
               if (table === "customers") {
-                return { data: { display_name: "Sneha M", privacy_ack_at: "2026-11-10T00:00:00Z", share_with_ca: true } };
+                return { data: { display_name: "Sneha M", privacy_ack_at: "2026-11-10T00:00:00Z", must_change_password: false, share_with_ca: true } };
               }
               return { data: null };
             }),
@@ -47,6 +47,8 @@ describe("session request caching & mutation invalidation", () => {
       expect(session1).not.toBeNull();
       expect(session1?.displayName).toBe("Sneha M");
       expect(session1?.privacyAckAt).toBe("2026-11-10T00:00:00Z");
+      expect(session1?.isOwner).toBe(true);
+      expect(session1?.mustChangePassword).toBe(false);
       expect(session1?.shareWithCa).toBe(true);
       expect(getUserCalls).toBe(1);
 
@@ -66,6 +68,7 @@ describe("session request caching & mutation invalidation", () => {
     let privacyAckAt: string | null = null;
     let displayName = "Original Name";
     let shareWithCa = false;
+    let mustChangePassword = true;
 
     const mockSupabase = {
       auth: {
@@ -78,10 +81,10 @@ describe("session request caching & mutation invalidation", () => {
           eq: vi.fn().mockReturnValue({
             maybeSingle: vi.fn().mockImplementation(async () => {
               if (table === "allowed_users") {
-                return { data: { role: "customer", display_name: "Sneha", user_id: "user-456" } };
+                return { data: { role: "customer", display_name: "Sneha", user_id: "user-456", is_owner: false } };
               }
               if (table === "customers") {
-                return { data: { display_name: displayName, privacy_ack_at: privacyAckAt, share_with_ca: shareWithCa } };
+                return { data: { display_name: displayName, privacy_ack_at: privacyAckAt, must_change_password: mustChangePassword, share_with_ca: shareWithCa } };
               }
               return { data: null };
             }),
@@ -96,11 +99,14 @@ describe("session request caching & mutation invalidation", () => {
       // 1. Initial read before mutation
       const initialSession = await getSession();
       expect(initialSession?.privacyAckAt).toBeNull();
+      expect(initialSession?.mustChangePassword).toBe(true);
+      expect(initialSession?.isOwner).toBe(false);
       expect(initialSession?.displayName).toBe("Original Name");
       expect(initialSession?.shareWithCa).toBe(false);
 
-      // 2. Perform in-request mutation (e.g. user clicks privacy acknowledgement and changes name)
+      // 2. Perform in-request mutation (e.g. user clicks privacy acknowledgement and changes password/name)
       privacyAckAt = "2026-11-17T21:15:00Z";
+      mustChangePassword = false;
       displayName = "Updated Sneha";
       shareWithCa = true;
 
@@ -112,6 +118,7 @@ describe("session request caching & mutation invalidation", () => {
       expect(mutatedSession).not.toBeNull();
       expect(mutatedSession).not.toBe(initialSession);
       expect(mutatedSession?.privacyAckAt).toBe("2026-11-17T21:15:00Z");
+      expect(mutatedSession?.mustChangePassword).toBe(false);
       expect(mutatedSession?.displayName).toBe("Updated Sneha");
       expect(mutatedSession?.shareWithCa).toBe(true);
     });
