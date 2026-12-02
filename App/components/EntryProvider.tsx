@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { createIncome, createTransaction, getEmergencyFundStatus, getEntry, setEntryDeleted, updateIncome, updateTransaction } from "@/app/actions/entries";
 import { categoryPath, pickerOptions } from "@/lib/categories";
 import { todayIST } from "@/lib/dates";
@@ -54,6 +55,7 @@ export function EntryProvider({
   methods: string[];
   children: React.ReactNode;
 }) {
+  const router = useRouter();
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [undoing, startUndo] = useTransition();
@@ -83,6 +85,7 @@ export function EntryProvider({
     if (!undo) return;
     startUndo(async () => {
       const res = await undo();
+      if (res.ok) router.refresh();
       notify(res.ok ? "Undone." : res.error);
     });
   }
@@ -162,6 +165,7 @@ function EntrySheet({
   onClose: () => void;
   notify: EntryUi["notify"];
 }) {
+  const router = useRouter();
   const editing = state.mode === "edit";
   const [kind, setKind] = useState<"income" | "spend">(state.kind);
   const [pending, startTransition] = useTransition();
@@ -293,6 +297,7 @@ function EntrySheet({
         return;
       }
       onClose();
+      router.refresh();
       const table = kind === "income" ? "income" : "transactions";
       const id = "id" in res ? res.id : undefined;
 

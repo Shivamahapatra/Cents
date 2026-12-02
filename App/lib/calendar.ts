@@ -1,7 +1,7 @@
 // Calendar computation helpers. All dates and month boundaries operate in Asia/Kolkata (IST).
 // Monday is day 0 of the week; Sunday is day 6.
 
-import { todayIST } from "@/lib/dates";
+import { dateKeyInIST, todayIST } from "@/lib/dates";
 import { type MonthDailySpendRow } from "@/lib/types";
 
 export interface CalendarDay {
@@ -25,6 +25,8 @@ export interface MonthCalendarData {
   totalSpentPaise: number;
   totalIncomePaise: number;
   totalEmergencySpendPaise: number;
+  totalExpensesPaise: number;
+  netSpendPaise: number;
   dailyAveragePaise: number;
   averageLabel: string; // e.g. "avg per day" or "avg per day so far"
   highestDay: { date: string; amountPaise: number } | null;
@@ -88,8 +90,7 @@ export function buildMonthCalendarData(params: {
 
   const rowMap = new Map<string, MonthDailySpendRow>();
   for (const r of dailySpendRows) {
-    // r.day_date can be string formatted as YYYY-MM-DD
-    const dStr = typeof r.day_date === "string" ? r.day_date.slice(0, 10) : "";
+    const dStr = typeof r.day_date === "string" ? dateKeyInIST(r.day_date) : "";
     if (dStr) rowMap.set(dStr, r);
   }
 
@@ -243,12 +244,17 @@ export function buildMonthCalendarData(params: {
     weeks.push(gridDays.slice(i, i + 7));
   }
 
+  const totalExpensesPaise = totalSpentPaise + totalEmergencySpendPaise;
+  const netSpendPaise = totalExpensesPaise - totalIncomePaise;
+
   return {
     days: monthDays,
     weeks,
     totalSpentPaise,
     totalIncomePaise,
     totalEmergencySpendPaise,
+    totalExpensesPaise,
+    netSpendPaise,
     dailyAveragePaise,
     averageLabel,
     highestDay,

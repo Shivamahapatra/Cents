@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { formatRupees } from "@/lib/money";
-import { formatDate } from "@/lib/dates";
+import { dateKeyInIST, formatDate } from "@/lib/dates";
 import { type IncomeRow, type TransactionRow } from "@/lib/types";
 
 interface DayDetailPanelProps {
@@ -26,19 +26,26 @@ export function DayDetailPanel({
 
   const displayMoney = (paise: number) => (hideFigures ? "••••••" : formatRupees(paise));
 
-  // Filter entries for this specific date
-  const dayTransactions = transactions.filter((t) => t.entry_date === date);
-  const dayIncome = income.filter((i) => i.entry_date === date);
+  // Filter entries for this specific date in Asia/Kolkata
+  const dayTransactions = transactions.filter((t) => dateKeyInIST(t.entry_date) === date);
+  const dayIncome = income.filter((i) => dateKeyInIST(i.entry_date) === date);
 
-  const regularSpendPaise = dayTransactions
+  // Totals match month_daily_spend: active rows only, net income after TDS
+  const activeTransactions = dayTransactions.filter((t) => !t.deleted_at);
+  const activeIncome = dayIncome.filter((i) => !i.deleted_at);
+
+  const regularSpendPaise = activeTransactions
     .filter((t) => !t.from_emergency)
     .reduce((sum, t) => sum + t.amount_paise, 0);
 
-  const emergencySpendPaise = dayTransactions
+  const emergencySpendPaise = activeTransactions
     .filter((t) => t.from_emergency)
     .reduce((sum, t) => sum + t.amount_paise, 0);
 
-  const incomePaise = dayIncome.reduce((sum, i) => sum + i.amount_paise, 0);
+  const incomePaise = activeIncome.reduce(
+    (sum, i) => sum + (i.amount_paise - (i.tds_paise ?? 0)),
+    0,
+  );
 
   // Link to existing ledger with exact date bounds filter
   const ledgerHref = `${basePath}/ledger?from=${date}&to=${date}`;
@@ -150,26 +157,34 @@ export function DayDetailPanel({
               ))}
 
               {/* Income list */}
-              {dayIncome.map((inc) => (
-                <div
-                  key={inc.id}
-                  className="p-3 rounded-xl bg-surface-container border border-secondary-emerald/30 flex flex-col gap-1 text-xs"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium text-on-surface truncate max-w-[180px]">
-                      {inc.source || "Income"}
-                    </span>
-                    <span className="font-mono font-bold text-secondary-emerald">
-                      +{displayMoney(inc.amount_paise)}
-                    </span>
-                  </div>
-                  {inc.client && (
-                    <div className="text-[11px] text-on-surface-variant truncate">
-                      Client: {inc.client}
+              {dayIncome.map((inc) => {
+                const netIncome = inc.amount_paise - (inc.tds_paise ?? 0);
+                return (
+                  <div
+                    key={inc.id}
+                    className="p-3 rounded-xl bg-surface-container border border-secondary-emerald/30 flex flex-col gap-1 text-xs"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-on-surface truncate max-w-[180px]">
+                        {inc.source || "Income"}
+                      </span>
+                      <span className="font-mono font-bold text-secondary-emerald">
+                        +{displayMoney(netIncome)}
+                      </span>
                     </div>
-                  )}
-                </div>
-              ))}
+                    {inc.tds_paise > 0 && (
+                      <div className="text-[11px] text-on-surface-variant">
+                        Gross {displayMoney(inc.amount_paise)} − TDS {displayMoney(inc.tds_paise)}
+                      </div>
+                    )}
+                    {inc.client && (
+                      <div className="text-[11px] text-on-surface-variant truncate">
+                        Client: {inc.client}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </>
           )}
         </div>

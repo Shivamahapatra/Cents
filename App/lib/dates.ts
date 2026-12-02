@@ -2,6 +2,8 @@
 // because the server runs in UTC. Months are by entry_date and formatted YYYY-MM.
 
 const TZ = "Asia/Kolkata";
+const IST_OFFSET_MS = 330 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
@@ -18,6 +20,24 @@ export function todayIST(now: Date = new Date()): string {
   }).formatToParts(now);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+/** Resolves a YYYY-MM-DD calendar date or ISO timestamp into an IST YYYY-MM-DD key. */
+export function dateKeyInIST(input: string | Date): string {
+  if (typeof input === "string") {
+    const trimmed = input.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+    const dt = new Date(trimmed);
+    return Number.isNaN(dt.getTime()) ? "" : todayIST(dt);
+  }
+  return Number.isNaN(input.getTime()) ? "" : todayIST(input);
+}
+
+/** Milliseconds remaining until the next midnight in Asia/Kolkata (IST). */
+export function msUntilNextMidnightIST(now: Date = new Date()): number {
+  const istMs = now.getTime() + IST_OFFSET_MS;
+  const msIntoDay = ((istMs % DAY_MS) + DAY_MS) % DAY_MS;
+  return DAY_MS - msIntoDay;
 }
 
 /** Current month in IST as YYYY-MM. */

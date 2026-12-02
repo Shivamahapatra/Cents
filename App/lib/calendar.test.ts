@@ -170,8 +170,129 @@ describe("Calendar Helpers", () => {
 
     expect(cal.totalSpentPaise).toBe(0);
     expect(cal.totalIncomePaise).toBe(0);
+    expect(cal.totalExpensesPaise).toBe(0);
+    expect(cal.netSpendPaise).toBe(0);
     expect(cal.dailyAveragePaise).toBe(0);
     expect(cal.highestDay).toBeNull();
     expect(cal.noSpendDaysCount).toBe(31); // 31 days in May
+  });
+
+  it("computes totalExpensesPaise and netSpendPaise when expenses exceed income and when income yields a surplus", () => {
+    const netOutflowCal = buildMonthCalendarData({
+      month: "2026-11",
+      dailySpendRows: [
+        {
+          day_date: "2026-11-04",
+          regular_spend_paise: 15_000_00,
+          emergency_spend_paise: 2_000_00,
+          income_paise: 9_000_00, // net after TDS
+          spend_count: 3,
+          income_count: 1,
+        },
+      ],
+      trackingStartMonth: "2026-04",
+      today: "2026-11-20",
+    });
+
+    expect(netOutflowCal.totalSpentPaise).toBe(15_000_00);
+    expect(netOutflowCal.totalEmergencySpendPaise).toBe(2_000_00);
+    expect(netOutflowCal.totalExpensesPaise).toBe(17_000_00);
+    expect(netOutflowCal.totalIncomePaise).toBe(9_000_00);
+    expect(netOutflowCal.netSpendPaise).toBe(8_000_00);
+
+    const surplusCal = buildMonthCalendarData({
+      month: "2026-12",
+      dailySpendRows: [
+        {
+          day_date: "2026-12-01",
+          regular_spend_paise: 5_000_00,
+          emergency_spend_paise: 0,
+          income_paise: 18_000_00, // net after TDS
+          spend_count: 1,
+          income_count: 1,
+        },
+      ],
+      trackingStartMonth: "2026-04",
+      today: "2026-12-10",
+    });
+
+    expect(surplusCal.totalExpensesPaise).toBe(5_000_00);
+    expect(surplusCal.totalIncomePaise).toBe(18_000_00);
+    expect(surplusCal.netSpendPaise).toBe(-13_000_00);
+  });
+
+  it("moves isToday and elapsed-day metrics cleanly when today rolls across midnight and month boundary", () => {
+    const rows: MonthDailySpendRow[] = [
+      {
+        day_date: "2026-11-10",
+        regular_spend_paise: 30_000_00,
+        emergency_spend_paise: 0,
+        income_paise: 0,
+        spend_count: 1,
+        income_count: 0,
+      },
+    ];
+
+    const beforeMidnight = buildMonthCalendarData({
+      month: "2026-11",
+      dailySpendRows: rows,
+      trackingStartMonth: "2026-04",
+      today: "2026-11-29",
+    });
+    expect(beforeMidnight.days.find((d) => d.date === "2026-11-29")?.isToday).toBe(true);
+    expect(beforeMidnight.days.find((d) => d.date === "2026-11-30")?.isToday).toBe(false);
+    expect(beforeMidnight.averageLabel).toBe("avg per day so far");
+    expect(beforeMidnight.noSpendDaysCount).toBe(28);
+
+    const afterMidnightSameMonth = buildMonthCalendarData({
+      month: "2026-11",
+      dailySpendRows: rows,
+      trackingStartMonth: "2026-04",
+      today: "2026-11-30",
+    });
+    expect(afterMidnightSameMonth.days.find((d) => d.date === "2026-11-29")?.isToday).toBe(false);
+    expect(afterMidnightSameMonth.days.find((d) => d.date === "2026-11-30")?.isToday).toBe(true);
+    expect(afterMidnightSameMonth.noSpendDaysCount).toBe(29);
+
+    const nextMonthDec = buildMonthCalendarData({
+      month: "2026-11",
+      dailySpendRows: rows,
+      trackingStartMonth: "2026-04",
+      today: "2026-12-01",
+    });
+    expect(nextMonthDec.days.some((d) => d.isToday)).toBe(false);
+    expect(nextMonthDec.averageLabel).toBe("avg per day");
+    expect(nextMonthDec.noSpendDaysCount).toBe(29);
+  });
+
+  it("buckets ISO timestamp day_date values using Asia/Kolkata dates", () => {
+    const cal = buildMonthCalendarData({
+      month: "2026-11",
+      dailySpendRows: [
+        {
+          // 18:15 UTC = 23:45 IST on 2026-11-05
+          day_date: "2026-11-05T18:15:00Z",
+          regular_spend_paise: 1_500_00,
+          emergency_spend_paise: 0,
+          income_paise: 0,
+          spend_count: 1,
+          income_count: 0,
+        },
+        {
+          // 18:45 UTC = 00:15 IST on 2026-11-06
+          day_date: "2026-11-05T18:45:00Z",
+          regular_spend_paise: 2_500_00,
+          emergency_spend_paise: 0,
+          income_paise: 0,
+          spend_count: 1,
+          income_count: 0,
+        },
+      ],
+      trackingStartMonth: "2026-04",
+      today: "2026-11-20",
+    });
+
+    expect(cal.days.find((d) => d.date === "2026-11-05")?.regularSpendPaise).toBe(1_500_00);
+    expect(cal.days.find((d) => d.date === "2026-11-06")?.regularSpendPaise).toBe(2_500_00);
   });
 });

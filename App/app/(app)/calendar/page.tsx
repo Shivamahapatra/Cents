@@ -2,8 +2,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { MonthNav } from "@/components/MonthNav";
 import { SpendingCalendar } from "@/components/SpendingCalendar";
-import { currentMonthIST } from "@/lib/dates";
-import { buildMonthCalendarData } from "@/lib/calendar";
+import { currentMonthIST, monthBounds, todayIST } from "@/lib/dates";
 import {
   INCOME_COLUMNS,
   SETTINGS_COLUMNS,
@@ -35,11 +34,8 @@ export default async function CalendarPage({ searchParams }: Props) {
       : currentMonth;
   const showDeleted = params?.deleted === "1";
 
-  // Month date bounds for entry queries
-  const startDate = `${month}-01`;
-  const [y, m] = month.split("-").map(Number);
-  const nextMonthDate = new Date(Date.UTC(y, m, 1));
-  const endDate = nextMonthDate.toISOString().slice(0, 10);
+  // Month date bounds for entry queries (Asia/Kolkata calendar dates)
+  const { start: startDate, end: endDate } = monthBounds(month);
 
   // Parallel fetch: settings, daily spend aggregate, and entries for this month inside single Promise.all
   let txQuery = session.supabase
@@ -82,12 +78,6 @@ export default async function CalendarPage({ searchParams }: Props) {
   const trackingStartMonth = settings?.tracking_start_month ?? null;
   const isBeforeTrackingStart = Boolean(trackingStartMonth && month < trackingStartMonth);
 
-  const calendarData = buildMonthCalendarData({
-    month,
-    dailySpendRows,
-    trackingStartMonth,
-  });
-
   return (
     <div className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Page Title & Month Navigation */}
@@ -111,7 +101,9 @@ export default async function CalendarPage({ searchParams }: Props) {
 
       {/* Calendar & Heatmap */}
       <SpendingCalendar
-        data={calendarData}
+        dailySpendRows={dailySpendRows}
+        trackingStartMonth={trackingStartMonth}
+        initialToday={todayIST()}
         month={month}
         basePath=""
         transactions={transactions}

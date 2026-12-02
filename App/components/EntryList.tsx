@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { getHistory, setEntryDeleted, type HistoryItem } from "@/app/actions/entries";
 import { useEntryUi } from "@/components/EntryProvider";
 import { categoryPath } from "@/lib/categories";
@@ -16,6 +17,7 @@ type Props =
   | { kind: "spend"; rows: TransactionRow[]; categories: CategoryRow[] };
 
 export function EntryList(props: Props) {
+  const router = useRouter();
   const { canEdit, openEdit, notify } = useEntryUi();
   const [historyId, setHistoryId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -26,6 +28,7 @@ export function EntryList(props: Props) {
     startTransition(async () => {
       const res = await setEntryDeleted(table, id, true);
       if (!res.ok) return notify(res.error);
+      router.refresh();
       notify(`${label} deleted.`, () => setEntryDeleted(table, id, false));
     });
   }
@@ -33,6 +36,7 @@ export function EntryList(props: Props) {
   function restore(id: string, label: string) {
     startTransition(async () => {
       const res = await setEntryDeleted(table, id, false);
+      if (res.ok) router.refresh();
       notify(res.ok ? `${label} restored.` : res.error);
     });
   }

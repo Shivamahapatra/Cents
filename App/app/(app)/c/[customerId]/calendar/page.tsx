@@ -2,8 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { MonthNav } from "@/components/MonthNav";
 import { SpendingCalendar } from "@/components/SpendingCalendar";
-import { currentMonthIST } from "@/lib/dates";
-import { buildMonthCalendarData } from "@/lib/calendar";
+import { currentMonthIST, monthBounds, todayIST } from "@/lib/dates";
 import {
   CUSTOMER_COLUMNS,
   INCOME_COLUMNS,
@@ -52,11 +51,8 @@ export default async function AuditorCalendarPage({ params, searchParams }: Prop
       : currentMonth;
   const showDeleted = sParams?.deleted === "1";
 
-  // Month date bounds for entry queries
-  const startDate = `${month}-01`;
-  const [y, m] = month.split("-").map(Number);
-  const nextMonthDate = new Date(Date.UTC(y, m, 1));
-  const endDate = nextMonthDate.toISOString().slice(0, 10);
+  // Month date bounds for entry queries (Asia/Kolkata calendar dates)
+  const { start: startDate, end: endDate } = monthBounds(month);
 
   // 2. Parallel fetch: settings, daily spend aggregate, and entries for this viewed month inside single Promise.all
   let txQuery = session.supabase
@@ -102,12 +98,6 @@ export default async function AuditorCalendarPage({ params, searchParams }: Prop
   const trackingStartMonth = settings?.tracking_start_month ?? null;
   const isBeforeTrackingStart = Boolean(trackingStartMonth && month < trackingStartMonth);
 
-  const calendarData = buildMonthCalendarData({
-    month,
-    dailySpendRows,
-    trackingStartMonth,
-  });
-
   const basePath = `/c/${customerId}`;
 
   return (
@@ -145,7 +135,9 @@ export default async function AuditorCalendarPage({ params, searchParams }: Prop
 
       {/* Calendar & Heatmap */}
       <SpendingCalendar
-        data={calendarData}
+        dailySpendRows={dailySpendRows}
+        trackingStartMonth={trackingStartMonth}
+        initialToday={todayIST()}
         month={month}
         basePath={basePath}
         transactions={transactions}

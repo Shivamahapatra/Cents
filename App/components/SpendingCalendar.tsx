@@ -1,13 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { formatRupees } from "@/lib/money";
-import { formatCompactRupees, type CalendarDay, type MonthCalendarData } from "@/lib/calendar";
+import { monthLabel, msUntilNextMidnightIST, todayIST } from "@/lib/dates";
+import {
+  buildMonthCalendarData,
+  formatCompactRupees,
+  type CalendarDay,
+} from "@/lib/calendar";
 import { DayDetailPanel } from "./DayDetailPanel";
-import { type IncomeRow, type TransactionRow } from "@/lib/types";
+import { type IncomeRow, type MonthDailySpendRow, type TransactionRow } from "@/lib/types";
 
 interface SpendingCalendarProps {
-  data: MonthCalendarData;
+  dailySpendRows: MonthDailySpendRow[];
+  trackingStartMonth: string | null;
+  initialToday: string;
   month: string;
   basePath: string; // "" or "/c/[customerId]"
   transactions: TransactionRow[];
@@ -18,7 +25,10 @@ interface SpendingCalendarProps {
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export function SpendingCalendar({
-  data,
+  dailySpendRows,
+  trackingStartMonth,
+  initialToday,
+  month,
   basePath,
   transactions,
   income,
@@ -26,6 +36,41 @@ export function SpendingCalendar({
 }: SpendingCalendarProps) {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [hideFigures, setHideFigures] = useState(false);
+  const [today, setToday] = useState(initialToday);
+
+  useEffect(() => {
+    const syncToday = () => {
+      const latest = todayIST();
+      setToday((prev) => (prev === latest ? prev : latest));
+    };
+
+    const immediateTimer = setTimeout(syncToday, 0);
+    const midnightTimer = setTimeout(syncToday, msUntilNextMidnightIST() + 50);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") syncToday();
+    };
+    window.addEventListener("focus", syncToday);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      clearTimeout(immediateTimer);
+      clearTimeout(midnightTimer);
+      window.removeEventListener("focus", syncToday);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [today]);
+
+  const data = useMemo(
+    () =>
+      buildMonthCalendarData({
+        month,
+        dailySpendRows,
+        trackingStartMonth,
+        today,
+      }),
+    [month, dailySpendRows, trackingStartMonth, today],
+  );
 
   const displayMoney = (paise: number) => (hideFigures ? "••••••" : formatRupees(paise));
 
@@ -64,8 +109,71 @@ export function SpendingCalendar({
     }
   };
 
+  const netIsSurplus = data.netSpendPaise < 0;
+  const netDisplayPaise = Math.abs(data.netSpendPaise);
+
   return (
     <div className="space-y-6">
+      {/* Visible Month Net Spend & Cash Flow Strip */}
+      <div
+        aria-label={`Monthly summary for ${monthLabel(month)}`}
+        className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4"
+      >
+        <div
+          className={`p-4 rounded-2xl border flex flex-col gap-1 shadow-sm ${
+            netIsSurplus
+              ? "bg-surface-container-low border-secondary-emerald/40"
+              : "bg-surface-container-low border-surface-container-highest/60"
+          }`}
+        >
+          <span
+            className={`text-[10px] sm:text-xs font-semibold uppercase tracking-wider ${
+              netIsSurplus ? "text-secondary-emerald" : "text-on-surface-variant"
+            }`}
+          >
+            {netIsSurplus ? "Net surplus" : "Net spend"}
+          </span>
+          <span
+            className={`text-lg sm:text-2xl font-bold font-mono tracking-tight ${
+              netIsSurplus ? "text-secondary-emerald" : "text-on-surface"
+            }`}
+          >
+            {displayMoney(netDisplayPaise)}
+          </span>
+          <span className="text-[11px] text-on-surface-variant">
+            {netIsSurplus
+              ? `Income exceeded expenses (${monthLabel(month)})`
+              : data.netSpendPaise === 0
+              ? `Expenses equal net income (${monthLabel(month)})`
+              : `Total expenses minus net income (${monthLabel(month)})`}
+          </span>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-surface-container-low border border-surface-container-highest/60 flex flex-col gap-1 shadow-sm">
+          <span className="text-[10px] sm:text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
+            Total expenses
+          </span>
+          <span className="text-lg sm:text-2xl font-bold font-mono tracking-tight text-on-surface">
+            {displayMoney(data.totalExpensesPaise)}
+          </span>
+          <span className="text-[11px] text-on-surface-variant">
+            {data.totalEmergencySpendPaise > 0
+              ? `Includes ${displayMoney(data.totalEmergencySpendPaise)} emergency`
+              : "Regular outflows"}
+          </span>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-surface-container-low border border-surface-container-highest/60 flex flex-col gap-1 shadow-sm">
+          <span className="text-[10px] sm:text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
+            Net income
+          </span>
+          <span className="text-lg sm:text-2xl font-bold font-mono tracking-tight text-secondary-emerald">
+            {hideFigures ? "••••••" : `+${formatRupees(data.totalIncomePaise)}`}
+          </span>
+          <span className="text-[11px] text-on-surface-variant">Received after TDS</span>
+        </div>
+      </div>
+
       {/* Calendar Card */}
       <div className="rounded-2xl border border-surface-container-highest/60 bg-surface-container-low p-4 sm:p-6 shadow-xl backdrop-blur-md relative overflow-hidden">
         {/* Card Header & Controls */}
@@ -132,22 +240,34 @@ export function SpendingCalendar({
                         key={day.date}
                         type="button"
                         disabled={!day.isCurrentMonth}
+                        aria-current={day.isToday ? "date" : undefined}
                         onClick={() => setSelectedDate(day.date)}
                         className={`relative p-1 sm:p-2.5 rounded-xl border transition-all text-left flex flex-col justify-between h-14 sm:h-20 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary-container ${heatClass} ${
-                          isSelected ? "ring-2 ring-primary-soft shadow-lg scale-[1.02] z-10" : ""
+                          day.isToday
+                            ? "ring-2 ring-primary-soft/80 border-primary-soft shadow-[0_0_12px_rgba(180,197,255,0.28)]"
+                            : ""
+                        } ${
+                          isSelected ? "ring-2 ring-white shadow-lg scale-[1.02] z-10" : ""
                         }`}
                       >
                         {/* Day number & Markers */}
-                        <div className="flex items-center justify-between w-full">
-                          <span
-                            className={`text-[10px] sm:text-xs font-bold ${
-                              day.isToday
-                                ? "w-5 h-5 rounded-full bg-primary-soft text-black flex items-center justify-center font-black"
-                                : "text-on-surface"
-                            }`}
-                          >
-                            {day.dayNumber}
-                          </span>
+                        <div className="flex items-center justify-between w-full gap-1">
+                          <div className="flex items-center gap-1 min-w-0">
+                            <span
+                              className={`text-[10px] sm:text-xs font-bold shrink-0 ${
+                                day.isToday
+                                  ? "w-5 h-5 rounded-full bg-primary-soft text-black flex items-center justify-center font-black"
+                                  : "text-on-surface"
+                              }`}
+                            >
+                              {day.dayNumber}
+                            </span>
+                            {day.isToday && (
+                              <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-primary-soft/20 text-[9px] font-bold uppercase tracking-wider text-primary-soft">
+                                Today
+                              </span>
+                            )}
+                          </div>
 
                           <div className="flex items-center gap-1">
                             {/* Income marker */}

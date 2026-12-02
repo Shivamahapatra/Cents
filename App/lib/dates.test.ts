@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   currentMonthIST,
+  dateKeyInIST,
   formatDate,
   formatDateTimeIST,
   isValidDate,
   isValidMonth,
   monthBounds,
   monthLabel,
+  msUntilNextMidnightIST,
   shiftMonth,
   todayIST,
 } from "@/lib/dates";
@@ -67,6 +69,27 @@ describe("date helpers", () => {
   it("formats dates and IST timestamps", () => {
     expect(formatDate("2026-11-03")).toBe("03 Nov 2026");
     expect(formatDateTimeIST("2026-03-31T20:00:00Z")).toMatch(/^01 Apr 2026, 1:30\s?am$/i);
+  });
+
+  it("normalizes YYYY-MM-DD strings and late-night timestamps into IST dates", () => {
+    expect(dateKeyInIST("2026-11-05")).toBe("2026-11-05");
+    // 18:15 UTC = 23:45 IST (still same calendar day in IST)
+    expect(dateKeyInIST("2026-11-05T18:15:00Z")).toBe("2026-11-05");
+    // 18:30 UTC = 00:00 IST next day
+    expect(dateKeyInIST("2026-11-05T18:30:00Z")).toBe("2026-11-06");
+    // Year boundary in IST (18:45 UTC on Dec 31 = 00:15 IST Jan 1)
+    expect(dateKeyInIST("2026-12-31T18:45:00Z")).toBe("2027-01-01");
+    expect(dateKeyInIST(new Date("2026-11-05T18:15:00Z"))).toBe("2026-11-05");
+    expect(dateKeyInIST("not-a-date")).toBe("");
+  });
+
+  it("computes exact milliseconds until next IST midnight", () => {
+    // 18:29 UTC = 23:59 IST -> 60,000 ms remaining
+    expect(msUntilNextMidnightIST(new Date("2026-11-05T18:29:00Z"))).toBe(60_000);
+    // 18:30 UTC = 00:00 IST -> 86,400,000 ms until following midnight
+    expect(msUntilNextMidnightIST(new Date("2026-11-05T18:30:00Z"))).toBe(86_400_000);
+    // 18:30:01 UTC = 00:00:01 IST -> 86,399,000 ms remaining
+    expect(msUntilNextMidnightIST(new Date("2026-11-05T18:30:01Z"))).toBe(86_399_000);
   });
 });
 
