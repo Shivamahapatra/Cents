@@ -21,8 +21,6 @@ import { isUuid, validateDisplayName } from "@/lib/validation";
 
 const OWNER_DENIED: Fail = { ok: false, error: "You do not have permission to do that." };
 const FRIEND_GENERIC_ERROR = "Could not complete this request. Please try again.";
-const POST_CREATE_FAILURE_ERROR =
-  "Could not finish setup after creating the login. No temporary password is shown. Run 'Admin script - remove a customer completely.sql' in the Supabase SQL Editor before trying again.";
 
 // Per-instance burst guard (supplements database-backed owner_actions window).
 const recentBurstByActor = new Map<string, number[]>();
@@ -211,8 +209,7 @@ export async function addFriend(input: {
     return { ok: false, error: FRIEND_GENERIC_ERROR };
   }
 
-  // 2. Create auth login; on_auth_user_created_provision sets must_change_password = true
-  //    atomically inside the same Postgres transaction via app_metadata.require_password_change.
+  // 2. Create auth login with require_password_change in app_metadata.
   const { data: created, error: createErr } = await admin.auth.admin.createUser({
     email,
     password: temporaryPassword,
@@ -232,19 +229,31 @@ export async function addFriend(input: {
     return { ok: false, error: FRIEND_GENERIC_ERROR };
   }
 
-  // 3. Verify atomic provisioning and append immutable audit entry.
-  //    If anything fails now that the login exists, never delete ledger/customer tables
-  //    and never expose the temporary password; instruct removal via the admin script.
+  const newUserId = created.user.id;
+
+  // 3. Explicitly enforce must_change_password = true (GoTrue writes raw_app_meta_data after
+  //    INSERT, so AFTER INSERT triggers may not see it), verify it, and append audit log.
+  const { error: flagErr } = await admin
+    .from("customers")
+    .update({ must_change_password: true })
+    .eq("id", newUserId);
+
+  if (flagErr) {
+    console.error("owner addFriend flag update failed", flagErr.code ?? "unknown");
+    await rollbackFailedFriendCreation(admin, allowRow.id, newUserId);
+    return { ok: false, error: FRIEND_GENERIC_ERROR };
+  }
+
   const [custVerifyRes, logRes] = await Promise.all([
     admin
       .from("customers")
       .select("must_change_password")
-      .eq("id", created.user.id)
+      .eq("id", newUserId)
       .maybeSingle(),
     auth.supabase.rpc("log_owner_action", {
       p_action: "add_friend",
       p_target_email: email,
-      p_target_user_id: created.user.id,
+      p_target_user_id: newUserId,
       p_metadata: { display_name: displayName },
     }),
   ]);
@@ -259,7 +268,8 @@ export async function addFriend(input: {
       custVerifyRes.error?.code ?? null,
       logRes.error?.code ?? null,
     );
-    return { ok: false, error: POST_CREATE_FAILURE_ERROR };
+    await rollbackFailedFriendCreation(admin, allowRow.id, newUserId);
+    return { ok: false, error: FRIEND_GENERIC_ERROR };
   }
 
   revalidatePath("/friends");
@@ -269,6 +279,30 @@ export async function addFriend(input: {
     displayName,
     temporaryPassword,
   };
+}
+
+/**
+ * Rolls back a partially provisioned friend account if any post-createUser step fails,
+ * clearing dependent rows before deleting the auth user and allowlist entry.
+ */
+async function rollbackFailedFriendCreation(
+  admin: SupabaseClient,
+  allowRowId: string,
+  userId: string,
+): Promise<void> {
+  try {
+    await admin.from("categories").delete().eq("customer_id", userId);
+    await admin.from("settings").delete().eq("customer_id", userId);
+    await admin.from("customers").delete().eq("id", userId);
+    await admin.from("change_log").delete().eq("customer_id", userId);
+    const { error: delAuthErr } = await admin.auth.admin.deleteUser(userId);
+    if (delAuthErr) {
+      console.error("owner addFriend rollback deleteUser failed", delAuthErr.code ?? "unknown");
+    }
+    await admin.from("allowed_users").delete().eq("id", allowRowId);
+  } catch {
+    console.error("owner addFriend rollback error");
+  }
 }
 
 /**

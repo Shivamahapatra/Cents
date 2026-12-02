@@ -22,11 +22,11 @@ See also: [[Adding a Friend]], [[Removing a Customer]], [[Security Checklist]], 
    - Set **only** in **Vercel → Project Settings → Environment Variables → Production** as a **Sensitive** variable (never in `.env.local` and never in Preview/Development).
    - Never exposed to client components, logs, or error messages; verified by `App/lib/serviceRoleGuard.test.ts`.
 
-4. **Atomic First-Login Temporary Password Provisioning**:
+4. **First-Login Temporary Password Provisioning (`00012` + `00013`)**:
    - `addFriend` inserts the allowlist placeholder row, then calls `admin.auth.admin.createUser` with `app_metadata: { require_password_change: true }`.
-   - `on_auth_user_created_provision()` detects `new.raw_app_meta_data ->> 'require_password_change' = 'true'` and updates `customers.must_change_password = true` inside the **same Postgres transaction**.
-   - If `createUser` fails before a login is created, only the unused `allowed_users` placeholder (`user_id is null`) is cleaned up.
-   - If anything fails **after** the login exists, app code does **not** touch `change_log`, `categories`, `settings`, or `customers`, never displays or returns a password, and instructs the owner to purge the incomplete account with `Admin script - remove a customer completely.sql`.
+   - Because GoTrue inserts `auth.users` before populating `raw_app_meta_data`, `addFriend` explicitly sets `customers.must_change_password = true` right after `createUser` returns, and migration `00013_require_password_change_on_metadata_update.sql` adds an `AFTER UPDATE OF raw_app_meta_data ON auth.users` trigger (`sync_require_password_change()`) as database-level defense-in-depth.
+   - If `createUser` fails before a login is created, only the unused `allowed_users` placeholder (`user_id is null`) is deleted.
+   - If any step **after** `createUser` fails, `addFriend` automatically rolls back (`categories`, `settings`, `customers`, `change_log`, `admin.auth.admin.deleteUser`, and `allowed_users`), returns a generic error, and never shows or returns the temporary password.
    - After the friend signs in and completes 2FA enrollment (`aal2`), `AppLayout` renders `<ForcePasswordChangeGate />` (Option 1), requiring them to set a personal password before using Cents.
 
 ---

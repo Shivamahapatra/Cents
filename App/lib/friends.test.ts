@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   canResetFriendMfa,
   checkOwnerRateLimit,
@@ -7,6 +7,24 @@ import {
   RATE_LIMIT_ERROR,
   validateFriendEmail,
 } from "./friends";
+
+const mockCreateClient = vi.fn();
+const mockCreateAdminClient = vi.fn();
+const mockRevalidatePath = vi.fn();
+
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: (...args: unknown[]) => mockCreateClient(...args),
+}));
+
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: (...args: unknown[]) => mockCreateAdminClient(...args),
+}));
+
+vi.mock("next/cache", () => ({
+  revalidatePath: (...args: unknown[]) => mockRevalidatePath(...args),
+}));
+
+import { addFriend } from "@/app/actions/friends";
 
 describe("validateFriendEmail", () => {
   it("trims and lowercases valid emails", () => {
@@ -126,5 +144,207 @@ describe("needsPasswordChange", () => {
     expect(needsPasswordChange("customer", null)).toBe(false);
     expect(needsPasswordChange("auditor", true)).toBe(false);
     expect(needsPasswordChange(null, true)).toBe(false);
+  });
+});
+
+describe("addFriend action", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  function buildOwnerSupabase(options?: { logError?: { code: string } | null }) {
+    return {
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: { id: "owner-uid-1" } },
+          error: null,
+        }),
+        mfa: {
+          getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({
+            data: { currentLevel: "aal2" },
+            error: null,
+          }),
+        },
+      },
+      from: vi.fn().mockImplementation((table: string) => {
+        if (table === "owner_actions") {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                gte: vi.fn().mockReturnValue({
+                  order: vi.fn().mockReturnValue({
+                    limit: vi.fn().mockResolvedValue({ data: [], error: null }),
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        return {};
+      }),
+      rpc: vi.fn().mockImplementation(async (fn: string) => {
+        if (fn === "is_owner") return { data: true, error: null };
+        if (fn === "owner_list_allowed_users") return { data: [], error: null };
+        if (fn === "log_owner_action") {
+          return { data: null, error: options?.logError ?? null };
+        }
+        return { data: null, error: null };
+      }),
+    };
+  }
+
+  it("explicitly sets must_change_password = true when AFTER INSERT trigger leaves it false (flag arrives after insert)", async () => {
+    let customerMustChange = false; // Simulates GoTrue inserting auth.users before raw_app_meta_data is populated
+    const deletedUsers: string[] = [];
+
+    mockCreateClient.mockResolvedValue(buildOwnerSupabase());
+    mockCreateAdminClient.mockReturnValue({
+      auth: {
+        admin: {
+          createUser: vi.fn().mockResolvedValue({
+            data: { user: { id: "friend-uid-1" } },
+            error: null,
+          }),
+          deleteUser: vi.fn().mockImplementation(async (uid: string) => {
+            deletedUsers.push(uid);
+            return { data: {}, error: null };
+          }),
+        },
+      },
+      from: vi.fn().mockImplementation((table: string) => {
+        if (table === "allowed_users") {
+          return {
+            insert: vi.fn().mockReturnValue({
+              select: vi.fn().mockReturnValue({
+                single: vi.fn().mockResolvedValue({
+                  data: { id: "allow-row-1" },
+                  error: null,
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === "customers") {
+          return {
+            update: vi.fn().mockImplementation((vals: { must_change_password?: boolean }) => ({
+              eq: vi.fn().mockImplementation(async () => {
+                if (typeof vals.must_change_password === "boolean") {
+                  customerMustChange = vals.must_change_password;
+                }
+                return { error: null };
+              }),
+            })),
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                maybeSingle: vi.fn().mockImplementation(async () => ({
+                  data: { must_change_password: customerMustChange },
+                  error: null,
+                })),
+              }),
+            }),
+          };
+        }
+        return {};
+      }),
+    });
+
+    const res = await addFriend({
+      email: "friend.after.insert@example.com",
+      displayName: "Friend",
+    });
+
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.email).toBe("friend.after.insert@example.com");
+      expect(res.temporaryPassword.length).toBe(20);
+    }
+    expect(customerMustChange).toBe(true);
+    expect(deletedUsers).toEqual([]);
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/friends");
+  });
+
+  it("rolls back auth user and allowlist row and hides temporary password if post-create step fails", async () => {
+    const deletedUsers: string[] = [];
+    const deletedTables: string[] = [];
+
+    mockCreateClient.mockResolvedValue(
+      buildOwnerSupabase({ logError: { code: "P0001" } }),
+    );
+    mockCreateAdminClient.mockReturnValue({
+      auth: {
+        admin: {
+          createUser: vi.fn().mockResolvedValue({
+            data: { user: { id: "friend-uid-2" } },
+            error: null,
+          }),
+          deleteUser: vi.fn().mockImplementation(async (uid: string) => {
+            deletedUsers.push(uid);
+            return { data: {}, error: null };
+          }),
+        },
+      },
+      from: vi.fn().mockImplementation((table: string) => {
+        if (table === "allowed_users") {
+          return {
+            insert: vi.fn().mockReturnValue({
+              select: vi.fn().mockReturnValue({
+                single: vi.fn().mockResolvedValue({
+                  data: { id: "allow-row-2" },
+                  error: null,
+                }),
+              }),
+            }),
+            delete: vi.fn().mockReturnValue({
+              eq: vi.fn().mockImplementation(async () => {
+                deletedTables.push("allowed_users");
+                return { error: null };
+              }),
+            }),
+          };
+        }
+        if (table === "customers") {
+          return {
+            update: vi.fn().mockReturnValue({
+              eq: vi.fn().mockResolvedValue({ error: null }),
+            }),
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                maybeSingle: vi.fn().mockResolvedValue({
+                  data: { must_change_password: true },
+                  error: null,
+                }),
+              }),
+            }),
+            delete: vi.fn().mockReturnValue({
+              eq: vi.fn().mockImplementation(async () => {
+                deletedTables.push("customers");
+                return { error: null };
+              }),
+            }),
+          };
+        }
+        return {
+          delete: vi.fn().mockReturnValue({
+            eq: vi.fn().mockImplementation(async () => {
+              deletedTables.push(table);
+              return { error: null };
+            }),
+          }),
+        };
+      }),
+    });
+
+    const res = await addFriend({
+      email: "friend.rollback@example.com",
+      displayName: "Rollback Friend",
+    });
+
+    expect(res.ok).toBe(false);
+    expect("temporaryPassword" in res).toBe(false);
+    expect(deletedUsers).toEqual(["friend-uid-2"]);
+    expect(deletedTables).toContain("allowed_users");
+    expect(deletedTables).toContain("customers");
+    expect(deletedTables).toContain("settings");
+    expect(deletedTables).toContain("categories");
   });
 });
