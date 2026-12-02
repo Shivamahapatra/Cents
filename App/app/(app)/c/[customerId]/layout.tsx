@@ -81,6 +81,12 @@ export default async function CustomerLedgerLayout({ children, params }: Props) 
 
   return (
     <div className="flex flex-1 flex-col min-h-screen">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-primary-container focus:text-on-primary-container focus:text-xs focus:font-semibold focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       {/* Auditor NavLinks scoped to this client */}
       <NavLinks
         basePath={`/c/${customerId}`}
@@ -98,7 +104,7 @@ export default async function CustomerLedgerLayout({ children, params }: Props) 
           <div className="flex items-center gap-2 min-w-0">
             <Link
               href="/customers"
-              className="text-primary-soft hover:text-white p-1 text-xs font-semibold flex items-center gap-1 shrink-0"
+              className="text-primary-soft hover:text-white min-h-11 px-2 text-xs font-semibold inline-flex items-center gap-1 shrink-0"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -118,7 +124,7 @@ export default async function CustomerLedgerLayout({ children, params }: Props) 
             <form action="/auth/signout" method="post">
               <button
                 type="submit"
-                className="p-1.5 rounded-lg text-on-surface-variant hover:text-red-400 transition-colors cursor-pointer"
+                className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg text-on-surface-variant hover:text-red-400 transition-colors cursor-pointer"
                 aria-label="Sign out"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -173,7 +179,11 @@ export default async function CustomerLedgerLayout({ children, params }: Props) 
         </header>
 
         <EntryProvider canEdit={false} categories={categories} sources={[]} methods={[]}>
-          <main className="flex-1 w-full max-w-6xl mx-auto p-4 pb-24 sm:p-6 sm:pb-28 lg:p-8 lg:pb-12">
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="flex-1 w-full max-w-6xl mx-auto p-4 pb-24 sm:p-6 sm:pb-28 lg:p-8 lg:pb-12 focus:outline-none"
+          >
             {children}
           </main>
         </EntryProvider>

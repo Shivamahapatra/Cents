@@ -17,7 +17,7 @@ export function MonthNav({
     `${basePath}?month=${m}${deleted ? "&deleted=1" : ""}`;
 
   const navBtn =
-    "inline-flex items-center justify-center px-3 py-1.5 rounded-lg text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container";
+    "inline-flex min-h-11 sm:min-h-0 items-center justify-center px-3 py-1.5 rounded-lg text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container";
 
   return (
     <nav
@@ -60,7 +60,7 @@ export function MonthNav({
         {month !== currentMonthIST() && (
           <Link
             href={href(currentMonthIST())}
-            className="px-2.5 py-1 rounded-lg bg-surface-container text-xs font-medium text-primary-soft hover:bg-surface-container-high transition-colors"
+            className="min-h-11 sm:min-h-0 inline-flex items-center px-2.5 py-1 rounded-lg bg-surface-container text-xs font-medium text-primary-soft hover:bg-surface-container-high transition-colors"
           >
             This month
           </Link>
@@ -69,7 +69,7 @@ export function MonthNav({
         {canToggleDeleted && (
           <Link
             href={href(month, !showDeleted)}
-            className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+            className={`min-h-11 sm:min-h-0 inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
               showDeleted
                 ? "bg-alert-amber/20 text-alert-amber border border-alert-amber/40"
                 : "text-on-surface-variant hover:text-on-surface bg-surface-container"

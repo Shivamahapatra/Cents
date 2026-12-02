@@ -79,7 +79,7 @@ export function DayDetailPanel({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+            className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 inline-flex items-center justify-center p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
             aria-label="Close day detail"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -94,7 +94,7 @@ export function DayDetailPanel({
             <span className="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider">
               Spent
             </span>
-            <span className="text-sm font-bold text-on-surface font-mono">
+            <span className="text-sm font-bold text-on-surface font-mono tabular-nums">
               {displayMoney(regularSpendPaise)}
             </span>
           </div>
@@ -103,7 +103,7 @@ export function DayDetailPanel({
             <span className="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider">
               Income
             </span>
-            <span className="text-sm font-bold text-secondary-emerald font-mono">
+            <span className="text-sm font-bold text-secondary-emerald font-mono tabular-nums">
               {displayMoney(incomePaise)}
             </span>
           </div>
@@ -116,7 +116,7 @@ export function DayDetailPanel({
                 </svg>
                 <span>Paid from emergency reserve</span>
               </div>
-              <span className="font-mono font-bold text-alert-amber">
+              <span className="font-mono tabular-nums font-bold text-alert-amber">
                 {displayMoney(emergencySpendPaise)}
               </span>
             </div>
@@ -141,7 +141,7 @@ export function DayDetailPanel({
                     <span className="font-medium text-on-surface truncate max-w-[180px]">
                       {tx.note || "Expense"}
                     </span>
-                    <span className="font-mono font-bold text-on-surface">
+                    <span className="font-mono tabular-nums font-bold text-on-surface">
                       -{displayMoney(tx.amount_paise)}
                     </span>
                   </div>
@@ -168,12 +168,12 @@ export function DayDetailPanel({
                       <span className="font-medium text-on-surface truncate max-w-[180px]">
                         {inc.source || "Income"}
                       </span>
-                      <span className="font-mono font-bold text-secondary-emerald">
+                      <span className="font-mono tabular-nums font-bold text-secondary-emerald">
                         +{displayMoney(netIncome)}
                       </span>
                     </div>
                     {inc.tds_paise > 0 && (
-                      <div className="text-[11px] text-on-surface-variant">
+                      <div className="text-[11px] text-on-surface-variant tabular-nums">
                         Gross {displayMoney(inc.amount_paise)} − TDS {displayMoney(inc.tds_paise)}
                       </div>
                     )}

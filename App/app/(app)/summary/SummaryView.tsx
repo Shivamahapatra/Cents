@@ -281,7 +281,7 @@ export function SummaryView({
       )}
 
       {/* Grand Totals */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 tabular-nums">
         <div className="rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-5 shadow-sm">
           <p className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Total Net Income Received</p>
           <p className="mt-1.5 text-2xl font-extrabold text-secondary-emerald">
@@ -313,7 +313,7 @@ export function SummaryView({
       <div className="rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-5 sm:p-6 shadow-sm space-y-4">
         <h2 className="text-sm sm:text-base font-bold text-on-surface border-b border-surface-container-highest/60 pb-3">Income by Tax Classification</h2>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="w-full text-left text-xs border-collapse tabular-nums">
             <thead className="border-b border-surface-container-highest text-on-surface-variant uppercase text-[10px] font-semibold tracking-wider">
               <tr>
                 <th className="py-2.5 px-3 font-semibold">Classification</th>
@@ -357,7 +357,7 @@ export function SummaryView({
         <h2 className="text-sm sm:text-base font-bold text-on-surface border-b border-surface-container-highest/60 pb-3">Spending by Classification & Category</h2>
 
         {/* Flag Totals */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 tabular-nums">
           {(["business", "personal", "unsure"] as const).map((flag) => {
             const s = spendByFlag.get(flag) ?? { entries: 0, amount_paise: 0 };
             return (
@@ -384,7 +384,7 @@ export function SummaryView({
             {businessCatList.length === 0 ? (
               <p className="text-xs text-on-surface-variant">No business spending in this period.</p>
             ) : (
-              <ul className="space-y-2 text-xs">
+              <ul className="space-y-2 text-xs tabular-nums">
                 {businessCatList.map((c) => (
                   <li
                     key={c.category_id}
@@ -410,7 +410,7 @@ export function SummaryView({
             {personalCatList.length === 0 ? (
               <p className="text-xs text-on-surface-variant">No personal spending in this period.</p>
             ) : (
-              <ul className="space-y-2 text-xs">
+              <ul className="space-y-2 text-xs tabular-nums">
                 {personalCatList.map((c) => (
                   <li
                     key={c.category_id}

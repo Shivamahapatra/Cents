@@ -59,7 +59,7 @@ export function EntryList(props: Props) {
                   {inc ? inc.source : categoryPath(tx!.category_id, byId!)}
                 </p>
               </div>
-              <p className={`shrink-0 text-lg font-bold ${deleted ? "line-through" : ""}`}>
+              <p className={`shrink-0 text-lg font-bold tabular-nums ${deleted ? "line-through" : ""}`}>
                 {inc ? <span aria-label="Income">+ </span> : <span aria-label="Spent">− </span>}
                 {formatRupees(row.amount_paise)}
               </p>
@@ -67,7 +67,7 @@ export function EntryList(props: Props) {
 
             <div className="mt-1 space-y-0.5 text-sm text-foreground-muted">
               {inc && (
-                <p className="text-xs font-medium text-foreground">
+                <p className="text-xs font-medium text-foreground tabular-nums">
                   Received: <span className="text-emerald-400">{formatRupees(inc.amount_paise - inc.tds_paise)}</span>
                   {inc.tds_paise > 0 && <span> (TDS {formatRupees(inc.tds_paise)})</span>}
                 </p>

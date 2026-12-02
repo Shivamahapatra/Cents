@@ -118,7 +118,7 @@ export function EntryProvider({
                 type="button"
                 onClick={runUndo}
                 disabled={undoing}
-                className="min-h-9 px-2 font-semibold text-primary-soft underline hover:text-white disabled:opacity-60 cursor-pointer"
+                className="min-h-11 sm:min-h-9 px-2 font-semibold text-primary-soft underline hover:text-white disabled:opacity-60 cursor-pointer"
               >
                 {undoing ? "Undoing…" : "Undo"}
               </button>
@@ -127,7 +127,7 @@ export function EntryProvider({
               type="button"
               onClick={() => setNotice(null)}
               aria-label="Dismiss message"
-              className="min-h-9 px-2 text-on-surface-variant hover:text-on-surface cursor-pointer"
+              className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 inline-flex items-center justify-center px-2 text-on-surface-variant hover:text-on-surface cursor-pointer"
             >
               ✕
             </button>
@@ -369,7 +369,7 @@ function EntrySheet({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="w-8 h-8 rounded-lg bg-surface-container border border-surface-container-highest/60 flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+            className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 sm:w-8 sm:h-8 rounded-lg bg-surface-container border border-surface-container-highest/60 flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
           >
             ✕
           </button>

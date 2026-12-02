@@ -96,6 +96,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
       {isCustomer ? (
         <EntryProvider canEdit={true} categories={categories} sources={sources} methods={methods}>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-primary-container focus:text-on-primary-container focus:text-xs focus:font-semibold focus:shadow-lg"
+          >
+            Skip to main content
+          </a>
           {showPasswordChangeGate ? (
             <ForcePasswordChangeGate />
           ) : showPrivacyGate ? (
@@ -131,19 +137,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 {session.isOwner && (
                   <Link
                     href="/friends"
-                    className="px-2.5 py-1 rounded-full bg-surface-container border border-surface-container-highest/60 text-[11px] font-semibold text-primary-soft hover:text-on-surface transition-colors"
+                    className="min-h-11 inline-flex items-center px-3 rounded-full bg-surface-container border border-surface-container-highest/60 text-[11px] font-semibold text-primary-soft hover:text-on-surface transition-colors"
                   >
                     Friends
                   </Link>
                 )}
                 <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container border border-surface-container-highest/60 text-xs">
-                  <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald animate-pulse" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald animate-pulse motion-reduce:animate-none" />
                   <span className="text-[11px] text-on-surface-variant font-medium">Private</span>
                 </div>
                 <form action="/auth/signout" method="post">
                   <button
                     type="submit"
-                    className="p-1.5 rounded-lg text-on-surface-variant hover:text-red-400 transition-colors cursor-pointer"
+                    className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg text-on-surface-variant hover:text-red-400 transition-colors cursor-pointer"
                     aria-label="Sign out"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -161,7 +167,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                   {session.displayName ? `Welcome, ${session.displayName}` : "Cents Private Ledger"}
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-surface-container-low border border-surface-container-highest text-secondary-emerald text-xs font-medium flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald animate-pulse" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald animate-pulse motion-reduce:animate-none" />
                   <span>Private ledger</span>
                 </span>
               </div>
@@ -188,7 +194,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </header>
 
             {/* Main Content Area */}
-            <main className="flex-1 w-full max-w-6xl mx-auto p-4 pb-24 sm:p-6 sm:pb-28 lg:p-8 lg:pb-12">
+            <main
+              id="main-content"
+              tabIndex={-1}
+              className="flex-1 w-full max-w-6xl mx-auto p-4 pb-24 sm:p-6 sm:pb-28 lg:p-8 lg:pb-12 focus:outline-none"
+            >
               {children}
             </main>
           </div>

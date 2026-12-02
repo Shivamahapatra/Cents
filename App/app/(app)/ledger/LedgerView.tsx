@@ -104,11 +104,12 @@ export function LedgerView({
             {searchInput && (
               <button
                 type="button"
+                aria-label="Clear search"
                 onClick={() => {
                   setSearchInput("");
                   updateQuery({ q: null });
                 }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface text-xs"
+                className="absolute right-0 top-1/2 -translate-y-1/2 min-h-11 min-w-11 inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface text-xs cursor-pointer"
               >
                 ✕
               </button>
@@ -418,10 +419,10 @@ export function LedgerView({
                           )}
                         </td>
 
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <td className="py-3.5 px-4 text-right whitespace-nowrap tabular-nums">
                           <div className="flex flex-col items-end">
                             <span
-                              className={`text-sm font-bold tracking-tight ${
+                              className={`text-sm font-bold tracking-tight tabular-nums ${
                                 isDel
                                   ? "line-through text-on-surface-variant"
                                   : isInc
@@ -534,9 +535,9 @@ export function LedgerView({
                     </div>
 
                     {/* Amount */}
-                    <div className="shrink-0 text-right">
+                    <div className="shrink-0 text-right tabular-nums">
                       <p
-                        className={`text-base font-bold sm:text-lg ${
+                        className={`text-base font-bold sm:text-lg tabular-nums ${
                           isDel ? "line-through" : isInc ? "text-secondary-emerald" : "text-on-surface"
                         }`}
                       >
@@ -642,14 +643,14 @@ export function LedgerView({
                 type="button"
                 onClick={() => setActiveEntry(null)}
                 aria-label="Close"
-                className="w-8 h-8 rounded-lg bg-surface-container border border-surface-container-highest/60 flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
+                className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 sm:w-8 sm:h-8 rounded-lg bg-surface-container border border-surface-container-highest/60 flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
             {/* Entry Details Summary */}
-            <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3 rounded-2xl border border-surface-container-highest/60 bg-surface-container p-4">
+            <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3 rounded-2xl border border-surface-container-highest/60 bg-surface-container p-4 tabular-nums">
               <div>
                 <dt className="text-on-surface-variant uppercase text-[10px] font-semibold">Amount</dt>
                 <dd className="text-sm font-bold text-on-surface mt-0.5">

@@ -134,7 +134,7 @@ export function SpendingCalendar({
             {netIsSurplus ? "Net surplus" : "Net spend"}
           </span>
           <span
-            className={`text-lg sm:text-2xl font-bold font-mono tracking-tight ${
+            className={`text-lg sm:text-2xl font-bold font-mono tabular-nums tracking-tight ${
               netIsSurplus ? "text-secondary-emerald" : "text-on-surface"
             }`}
           >
@@ -153,7 +153,7 @@ export function SpendingCalendar({
           <span className="text-[10px] sm:text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
             Total expenses
           </span>
-          <span className="text-lg sm:text-2xl font-bold font-mono tracking-tight text-on-surface">
+          <span className="text-lg sm:text-2xl font-bold font-mono tabular-nums tracking-tight text-on-surface">
             {displayMoney(data.totalExpensesPaise)}
           </span>
           <span className="text-[11px] text-on-surface-variant">
@@ -167,7 +167,7 @@ export function SpendingCalendar({
           <span className="text-[10px] sm:text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
             Net income
           </span>
-          <span className="text-lg sm:text-2xl font-bold font-mono tracking-tight text-secondary-emerald">
+          <span className="text-lg sm:text-2xl font-bold font-mono tabular-nums tracking-tight text-secondary-emerald">
             {hideFigures ? "••••••" : `+${formatRupees(data.totalIncomePaise)}`}
           </span>
           <span className="text-[11px] text-on-surface-variant">Received after TDS</span>
@@ -190,7 +190,7 @@ export function SpendingCalendar({
             <button
               type="button"
               onClick={() => setHideFigures(!hideFigures)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+              className="inline-flex min-h-11 sm:min-h-0 items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
             >
               {hideFigures ? (
                 <>
@@ -290,7 +290,7 @@ export function SpendingCalendar({
                         {/* Compact Spend Amount */}
                         <div className="w-full text-right truncate">
                           {day.isCurrentMonth && day.regularSpendPaise > 0 ? (
-                            <span className="font-mono text-[10px] sm:text-xs font-bold tracking-tight">
+                            <span className="font-mono tabular-nums text-[10px] sm:text-xs font-bold tracking-tight">
                               {hideFigures ? "•••" : formatCompactRupees(day.regularSpendPaise)}
                             </span>
                           ) : null}
@@ -346,7 +346,7 @@ export function SpendingCalendar({
           <span className="text-[10px] sm:text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
             Total Spent
           </span>
-          <span className="text-base sm:text-xl font-bold font-mono text-on-surface">
+          <span className="text-base sm:text-xl font-bold font-mono tabular-nums text-on-surface">
             {displayMoney(data.totalSpentPaise)}
           </span>
           <span className="text-[10px] text-on-surface-variant">Regular spending</span>
@@ -357,7 +357,7 @@ export function SpendingCalendar({
           <span className="text-[10px] sm:text-xs font-semibold text-on-surface-variant uppercase tracking-wider truncate">
             {data.averageLabel}
           </span>
-          <span className="text-base sm:text-xl font-bold font-mono text-primary-soft">
+          <span className="text-base sm:text-xl font-bold font-mono tabular-nums text-primary-soft">
             {displayMoney(data.dailyAveragePaise)}
           </span>
           <span className="text-[10px] text-on-surface-variant">Per calendar day</span>
@@ -368,7 +368,7 @@ export function SpendingCalendar({
           <span className="text-[10px] sm:text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
             Highest Day
           </span>
-          <span className="text-base sm:text-xl font-bold font-mono text-on-surface truncate">
+          <span className="text-base sm:text-xl font-bold font-mono tabular-nums text-on-surface truncate">
             {data.highestDay ? displayMoney(data.highestDay.amountPaise) : "₹0"}
           </span>
           <span className="text-[10px] text-on-surface-variant truncate">

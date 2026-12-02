@@ -99,7 +99,7 @@ export function SafeToSpendDailyCard({
           )}
         </div>
 
-        <p className="mt-1 text-xs text-on-surface-variant">
+        <p className="mt-1 text-xs text-on-surface-variant tabular-nums">
           {result.kind === "active" && (
             <>
               {money(result.safeToSpendPaise)} safe to spend this month ÷ {result.daysLeft}{" "}
@@ -123,14 +123,14 @@ export function SafeToSpendDailyCard({
 
       <div className="shrink-0 sm:text-right">
         {result.kind === "active" && (
-          <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-secondary-emerald font-mono">
+          <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-secondary-emerald font-mono tabular-nums">
             {money(result.perDayPaise)}{" "}
             <span className="text-sm font-semibold text-on-surface-variant">/ day</span>
           </span>
         )}
 
         {result.kind === "at_or_below_floor" && (
-          <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-alert-red font-mono">
+          <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-alert-red font-mono tabular-nums">
             {hideFigures ? "••••••" : "₹0"}{" "}
             <span className="text-sm font-semibold text-red-200/80">/ day</span>
           </span>

@@ -50,18 +50,27 @@ export function DashboardView({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Top Controls: Month Selector & Emergency Button */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="flex-1 max-w-lg">
-          <MonthNav
-            basePath="/"
-            month={month}
-            showDeleted={false}
-            canToggleDeleted={false}
-          />
+      {/* Page Heading & Top Controls */}
+      <div className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-on-surface">
+            Dashboard
+          </h1>
+          <span className="text-xs text-on-surface-variant font-medium">{monthLabel(month)}</span>
         </div>
-        <div className="flex items-center gap-2 self-end sm:self-center">
-          <EmergencyButton />
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="flex-1 max-w-lg">
+            <MonthNav
+              basePath="/"
+              month={month}
+              showDeleted={false}
+              canToggleDeleted={false}
+            />
+          </div>
+          <div className="flex items-center gap-2 self-end sm:self-center">
+            <EmergencyButton />
+          </div>
         </div>
       </div>
 
@@ -108,7 +117,7 @@ export function DashboardView({
                   </span>
                 </div>
 
-                <p className="mt-1 text-xs sm:text-sm leading-relaxed">
+                <p className="mt-1 text-xs sm:text-sm leading-relaxed tabular-nums">
                   {summary.floor_status === "breach" && (
                     <>
                       Balance is{" "}
@@ -135,7 +144,7 @@ export function DashboardView({
                   )}
                 </p>
 
-                <p className="mt-1.5 text-[11px] text-on-surface-variant/80">
+                <p className="mt-1.5 text-[11px] text-on-surface-variant/80 tabular-nums">
                   Assessed against{" "}
                   {summary.floor_basis_used === "usable"
                     ? `usable balance (${money(summary.usable_paise)})`
@@ -178,7 +187,7 @@ export function DashboardView({
                 <button
                   type="button"
                   onClick={() => setHideFigures(!hideFigures)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container border border-surface-container-highest/60 hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-all text-xs font-medium cursor-pointer"
+                  className="flex min-h-11 sm:min-h-0 items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container border border-surface-container-highest/60 hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-all text-xs font-medium cursor-pointer"
                   title="Toggle sensitive balance visibility"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -209,7 +218,7 @@ export function DashboardView({
                   </div>
                   <div className="mt-1 flex items-baseline gap-2">
                     <span
-                      className={`text-3xl sm:text-4xl font-extrabold tracking-tight ${
+                      className={`text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums ${
                         summary.total_paise < 0 ? "text-alert-red" : "text-on-surface"
                       }`}
                     >
@@ -237,7 +246,7 @@ export function DashboardView({
                   </div>
                   <div className="mt-1 flex items-baseline gap-2">
                     <span
-                      className={`text-3xl sm:text-4xl font-extrabold tracking-tight ${
+                      className={`text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums ${
                         summary.usable_paise < 0 ? "text-alert-red" : "text-primary-soft"
                       }`}
                     >
@@ -245,7 +254,7 @@ export function DashboardView({
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-on-surface-variant">
-                    Total balance − Emergency reserve ({money(summary.reserve_paise)})
+                    Total balance − Emergency reserve (<span className="tabular-nums">{money(summary.reserve_paise)}</span>)
                   </p>
                 </div>
               </div>
@@ -277,7 +286,7 @@ export function DashboardView({
                   </p>
                 </div>
                 <span
-                  className={`text-lg sm:text-xl font-bold tracking-tight shrink-0 ${
+                  className={`text-lg sm:text-xl font-bold tracking-tight tabular-nums shrink-0 ${
                     isNegativeCarry ? "text-alert-red" : "text-on-surface"
                   }`}
                 >
@@ -289,7 +298,7 @@ export function DashboardView({
               <div className="mt-2 p-4 rounded-xl bg-surface-container border border-surface-container-highest/60 flex flex-col gap-2">
                 <div className="flex items-center justify-between text-xs font-medium">
                   <div className="flex items-center gap-2">
-                    <span className="text-on-surface font-semibold">
+                    <span className="text-on-surface font-semibold tabular-nums">
                       Safety Floor: {money(summary.floor_paise)}
                     </span>
                     <span
@@ -308,7 +317,7 @@ export function DashboardView({
                         : "Safe Margin"}
                     </span>
                   </div>
-                  <span className="text-secondary-emerald font-semibold">
+                  <span className="text-secondary-emerald font-semibold tabular-nums">
                     {summary.safe_to_spend_paise >= 0
                       ? `+${money(summary.safe_to_spend_paise)} buffer`
                       : `−${money(Math.abs(summary.safe_to_spend_paise))} breach`}
@@ -410,7 +419,7 @@ export function DashboardView({
                   </span>
                 </div>
                 <div className="mt-3">
-                  <span className="text-2xl font-bold text-secondary-emerald tracking-tight">
+                  <span className="text-2xl font-bold text-secondary-emerald tracking-tight tabular-nums">
                     +{money(summary.month_income_paise)}
                   </span>
                   <p className="mt-1 text-[11px] text-on-surface-variant">Amount minus TDS withheld</p>
@@ -428,7 +437,7 @@ export function DashboardView({
                   </span>
                 </div>
                 <div className="mt-3">
-                  <span className="text-2xl font-bold text-on-surface tracking-tight">
+                  <span className="text-2xl font-bold text-on-surface tracking-tight tabular-nums">
                     −{money(summary.month_spend_paise)}
                   </span>
                   <p className="mt-1 text-[11px] text-on-surface-variant">Standard regular outflows</p>
@@ -445,7 +454,7 @@ export function DashboardView({
                     </span>
                   </div>
                   <div className="mt-3">
-                    <span className="text-2xl font-bold text-alert-amber tracking-tight">
+                    <span className="text-2xl font-bold text-alert-amber tracking-tight tabular-nums">
                       −{money(summary.month_emergency_paise)}
                     </span>
                     <p className="mt-1 text-[11px] text-on-surface-variant">Spent from emergency reserve</p>
@@ -462,7 +471,7 @@ export function DashboardView({
                     </span>
                   </div>
                   <div className="mt-3">
-                    <span className="text-2xl font-bold text-primary-soft tracking-tight">
+                    <span className="text-2xl font-bold text-primary-soft tracking-tight tabular-nums">
                       −{money(summary.reserve_funding_paise)}
                     </span>
                     <p className="mt-1 text-[11px] text-on-surface-variant">Funded on tracking start</p>
@@ -482,7 +491,7 @@ export function DashboardView({
                 </div>
                 <div className="mt-3">
                   <span
-                    className={`text-2xl font-bold tracking-tight ${
+                    className={`text-2xl font-bold tracking-tight tabular-nums ${
                       summary.projected_savings_paise >= 0 ? "text-secondary-emerald" : "text-alert-red"
                     }`}
                   >
@@ -504,7 +513,7 @@ export function DashboardView({
                 </div>
                 <div className="mt-3">
                   <span
-                    className={`text-2xl font-bold tracking-tight ${
+                    className={`text-2xl font-bold tracking-tight tabular-nums ${
                       summary.savings_after_refill_paise >= 0 ? "text-secondary-emerald" : "text-alert-red"
                     }`}
                   >
@@ -560,11 +569,11 @@ export function DashboardView({
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-container-highest/50 pb-3">
               <div>
                 <h3 className="text-base font-bold text-on-surface">Emergency Fund Reserve</h3>
-                <p className="text-xs text-on-surface-variant">
+                <p className="text-xs text-on-surface-variant tabular-nums">
                   Configured target: {money(settings?.emergency_target_paise ?? 50000)}
                 </p>
               </div>
-              <span className="px-3 py-1 rounded-full bg-surface-container border border-surface-container-highest/60 text-xs font-bold text-on-surface">
+              <span className="px-3 py-1 rounded-full bg-surface-container border border-surface-container-highest/60 text-xs font-bold text-on-surface tabular-nums">
                 {money(summary.reserve_paise)} available
               </span>
             </div>

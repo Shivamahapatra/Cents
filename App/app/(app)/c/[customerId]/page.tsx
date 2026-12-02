@@ -150,7 +150,7 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
                     ? "Approaching Balance Floor"
                     : "Balance Floor Protected"}
                 </h2>
-                <p className="mt-1 text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+                <p className="mt-1 text-xs sm:text-sm text-on-surface-variant leading-relaxed tabular-nums">
                   {summary.floor_status === "breach" && (
                     <>
                       Balance is{" "}
@@ -182,7 +182,7 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
                     </>
                   )}
                 </p>
-                <p className="mt-1.5 text-[11px] text-on-surface-variant">
+                <p className="mt-1.5 text-[11px] text-on-surface-variant tabular-nums">
                   Assessed against{" "}
                   {summary.floor_basis_used === "usable"
                     ? `usable balance (${formatRupees(summary.usable_paise)})`
@@ -217,7 +217,7 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
                 )}
               </div>
               <p
-                className={`mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight ${
+                className={`mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums ${
                   summary.total_paise < 0 ? "text-alert-red" : "text-on-surface"
                 }`}
               >
@@ -241,14 +241,14 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
                 )}
               </div>
               <p
-                className={`mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight ${
+                className={`mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums ${
                   summary.usable_paise < 0 ? "text-alert-red" : "text-primary-soft"
                 }`}
               >
                 {formatRupees(summary.usable_paise)}
               </p>
               <p className="mt-1 text-xs text-on-surface-variant">
-                Total balance − Emergency reserve ({formatRupees(summary.reserve_paise)})
+                Total balance − Emergency reserve (<span className="tabular-nums">{formatRupees(summary.reserve_paise)}</span>)
               </p>
             </div>
           </div>
@@ -280,7 +280,7 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
               </p>
             </div>
             <span
-              className={`text-lg sm:text-xl font-extrabold tracking-tight shrink-0 ${
+              className={`text-lg sm:text-xl font-extrabold tracking-tight tabular-nums shrink-0 ${
                 isNegativeCarry ? "text-alert-red" : "text-on-surface"
               }`}
             >
@@ -293,11 +293,11 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-container-highest/60 pb-3">
               <div>
                 <h2 className="text-sm sm:text-base font-bold text-on-surface">Emergency Fund Reserve</h2>
-                <p className="text-xs text-on-surface-variant">
+                <p className="text-xs text-on-surface-variant tabular-nums">
                   Target: {formatRupees(settings?.emergency_target_paise ?? 50000)}
                 </p>
               </div>
-              <span className="rounded-xl border border-surface-container-highest bg-surface-container px-3 py-1 text-xs font-bold text-on-surface">
+              <span className="rounded-xl border border-surface-container-highest bg-surface-container px-3 py-1 text-xs font-bold text-on-surface tabular-nums">
                 {formatRupees(summary.reserve_paise)} available
               </span>
             </div>
@@ -362,7 +362,7 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
               Monthly Flow & Savings ({monthLabel(month)})
             </h2>
 
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 text-xs">
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 text-xs tabular-nums">
               <div className="rounded-xl border border-surface-container-highest/60 bg-surface-container p-3.5">
                 <dt className="text-on-surface-variant uppercase text-[10px] font-semibold">Income (Received)</dt>
                 <dd className="mt-1 text-base sm:text-lg font-bold text-secondary-emerald">

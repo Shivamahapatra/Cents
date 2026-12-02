@@ -40,7 +40,7 @@ export function GoalBreachBanner({ items, hideFigures = false }: GoalBreachBanne
             </span>
           </div>
 
-          <ul className="mt-2 space-y-1 text-xs sm:text-sm leading-relaxed">
+          <ul className="mt-2 space-y-1 text-xs sm:text-sm leading-relaxed tabular-nums">
             {breached.map((item) => (
               <li key={item.goal_id}>
                 <span className="font-semibold text-white">{item.category_path}:</span>{" "}
@@ -192,7 +192,7 @@ export function GoalsProgressSection({
                   </div>
 
                   <span
-                    className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badgeTone}`}
+                    className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${badgeTone}`}
                   >
                     {item.status === "breach" && (
                       <>
@@ -226,7 +226,7 @@ export function GoalsProgressSection({
                 </div>
 
                 {/* Amounts row */}
-                <div className="flex items-baseline justify-between gap-2 text-xs">
+                <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
                   <span className="font-extrabold text-base text-on-surface">
                     {displayMoney(item.spent_paise, hideFigures)}
                   </span>
@@ -245,7 +245,7 @@ export function GoalsProgressSection({
                 </div>
 
                 {/* Distance / status text & emergency footnote */}
-                <div className="text-xs">
+                <div className="text-xs tabular-nums">
                   {item.goal_type === "limit" ? (
                     <p
                       className={
