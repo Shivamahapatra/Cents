@@ -6,9 +6,13 @@ The Cents money model resolves how balance, emergency funds, savings, and the ba
 
 ## 1. Core Principles
 
-1. **Total Balance**:
-   $$\text{Total Balance} = \text{Opening Balance} + \sum (\text{Income Amount} - \text{TDS Withheld}) - \sum \text{All Spending}$$
-   - Opening balance is configured in `settings`.
+1. **Total Balance & Month-Over-Month Carry-Over**:
+   $$\text{Closing Balance}(N) = \text{Opening Balance}(N) + \sum (\text{Month } N \text{ Net Income}) - \sum \text{Month } N \text{ All Spending}$$
+   $$\text{Opening Balance}(N+1) = \text{Closing Balance}(N)$$
+   - Initial opening balance for the `tracking_start_month` is configured in `settings`.
+   - For every subsequent month $N+1$, `month_opening_paise` is computed dynamically by `balance_summary` from all prior-month entries (`[tracking_start_month, v_start)`) rather than storing a mutable snapshot that could drift when past entries are edited.
+   - Negative closing balances carry over as negative opening balances (shown in red with an explicit warning badge, never color alone).
+   - Every transaction and income entry stays strictly in its own `entry_date` month with no double-counting.
    - Income counts only the cash actually received into the account (Gross minus TDS withheld by the client).
    - ALL spending (regular and emergency) reduces the total balance as it happens.
 
@@ -86,9 +90,10 @@ The Cents money model resolves how balance, emergency funds, savings, and the ba
    - In any given month, total active emergency spending cannot exceed `emergency_target_paise`. Attempts to exceed the remaining reserve raise an exception (*"Only ₹X is left in the emergency fund for that month. Log the rest as a normal spend."*).
    - Concurrency lock: acquires `SELECT ... FOR UPDATE` on `settings` (id=1) during emergency spend validation to prevent race conditions.
 
-2. **RPC `balance_summary(p_month date, p_today date default null)`**:
-   - Sole source of truth for the dashboard.
-   - `security invoker`: respects RLS policies for authenticated sessions.
+2. **RPC `balance_summary(p_month date, p_customer_id uuid default null, p_today date default null)`** (updated in `00006_multi_customer.sql` and `00014_month_opening_carryover.sql`):
+   - Sole source of truth for the dashboard (`App/lib/balance.ts` provides a pre-`00014` algebraic fallback and unit tests).
+   - `security invoker`: respects RLS policies for authenticated sessions (`REVOKE ALL` from `public, anon`; `GRANT EXECUTE` to `authenticated`).
+   - Returns `month_opening_paise` alongside `total_paise`, `reserve_paise`, and `usable_paise`.
    - Returns 0 rows if `tracking_start_month` is unconfigured or if queried month is prior to tracking start.
 
 ---

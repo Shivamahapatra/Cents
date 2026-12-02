@@ -4,6 +4,7 @@ import { getSession } from "@/lib/session";
 import { GoalBreachBanner, GoalsProgressSection } from "@/components/GoalsProgressSection";
 import { MonthNav } from "@/components/MonthNav";
 import { currentMonthIST, monthLabel, shiftMonth } from "@/lib/dates";
+import { isCarriedOverMonth, resolveMonthOpeningPaise } from "@/lib/balance";
 import { computeMonthGoalsProgress, resolveEffectiveGoalsForMonth } from "@/lib/goals";
 import { formatRupees } from "@/lib/money";
 import {
@@ -85,6 +86,10 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
   ).size;
 
   const basePath = `/c/${customerId}`;
+  const monthOpeningPaise = summary ? resolveMonthOpeningPaise(summary) : 0;
+  const carriedOver = summary ? isCarriedOverMonth(summary) : false;
+  const prevMonth = shiftMonth(month, -1);
+  const isNegativeCarry = monthOpeningPaise < 0;
 
   return (
     <div className="space-y-6">
@@ -192,28 +197,87 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
           {/* Balance Hero Cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-5 sm:p-6 shadow-sm">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-                Total Balance
-              </p>
-              <p className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+                  Total Balance
+                </p>
+                {summary.total_paise < 0 && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-alert-red/20 text-alert-red text-[10px] font-bold">
+                    <span aria-hidden="true">⚠</span>
+                    <span>Negative balance</span>
+                  </span>
+                )}
+              </div>
+              <p
+                className={`mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight ${
+                  summary.total_paise < 0 ? "text-alert-red" : "text-on-surface"
+                }`}
+              >
                 {formatRupees(summary.total_paise)}
               </p>
               <p className="mt-1 text-xs text-on-surface-variant">
-                Opening + Income received − All spending to date
+                Opening balance + Month income − Month spending
               </p>
             </div>
 
             <div className="rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-5 sm:p-6 shadow-sm">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-                Usable Balance
-              </p>
-              <p className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-primary-soft">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+                  Usable Balance
+                </p>
+                {summary.usable_paise < 0 && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-alert-red/20 text-alert-red text-[10px] font-bold">
+                    <span aria-hidden="true">⚠</span>
+                    <span>Negative usable</span>
+                  </span>
+                )}
+              </div>
+              <p
+                className={`mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight ${
+                  summary.usable_paise < 0 ? "text-alert-red" : "text-primary-soft"
+                }`}
+              >
                 {formatRupees(summary.usable_paise)}
               </p>
               <p className="mt-1 text-xs text-on-surface-variant">
                 Total balance − Emergency reserve ({formatRupees(summary.reserve_paise)})
               </p>
             </div>
+          </div>
+
+          {/* Opening Balance (Carried Over) */}
+          <div
+            className={`rounded-2xl border p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 ${
+              isNegativeCarry
+                ? "border-alert-red/60 bg-red-950/30"
+                : "border-surface-container-highest/70 bg-surface-container-low"
+            }`}
+          >
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs sm:text-sm font-bold text-on-surface">
+                  Opening balance (carried over)
+                </span>
+                {isNegativeCarry && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-alert-red/20 text-alert-red text-[10px] font-bold uppercase tracking-wider">
+                    <span aria-hidden="true">⚠</span>
+                    <span>Negative carry-over</span>
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-xs text-on-surface-variant">
+                {carriedOver
+                  ? `Carried over from ${monthLabel(prevMonth)} closing balance`
+                  : `Initial opening balance from Settings (${monthLabel(month)} tracking start)`}
+              </p>
+            </div>
+            <span
+              className={`text-lg sm:text-xl font-extrabold tracking-tight shrink-0 ${
+                isNegativeCarry ? "text-alert-red" : "text-on-surface"
+              }`}
+            >
+              {formatRupees(monthOpeningPaise)}
+            </span>
           </div>
 
           {/* Emergency Fund Card */}

@@ -84,6 +84,7 @@ export interface BalanceSummaryRow {
   floor_balance_paise: number;
   safe_to_spend_paise: number;
   floor_status: "ok" | "warning" | "breach";
+  month_opening_paise?: number;
 }
 
 export const CUSTOMER_COLUMNS =

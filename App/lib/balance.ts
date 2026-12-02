@@ -1,0 +1,141 @@
+import { monthBounds } from "@/lib/dates";
+import type { BalanceSummaryRow } from "@/lib/types";
+
+export interface BalanceIncomeEntry {
+  entryDate: string; // YYYY-MM-DD
+  amountPaise: number;
+  tdsPaise?: number;
+  deleted?: boolean;
+}
+
+export interface BalanceTransactionEntry {
+  entryDate: string; // YYYY-MM-DD
+  amountPaise: number;
+  fromEmergency?: boolean;
+  deleted?: boolean;
+}
+
+export interface ComputeMonthBalanceInput {
+  month: string; // YYYY-MM
+  trackingStartMonth: string; // YYYY-MM
+  initialOpeningPaise: number;
+  emergencyTargetPaise: number;
+  today: string; // YYYY-MM-DD (Asia/Kolkata)
+  income: readonly BalanceIncomeEntry[];
+  transactions: readonly BalanceTransactionEntry[];
+}
+
+export interface ComputedMonthBalance {
+  month: string;
+  monthStart: string;
+  trackingStart: string;
+  monthClosed: boolean;
+  isCarriedOver: boolean;
+  monthOpeningPaise: number;
+  monthIncomePaise: number;
+  monthSpendPaise: number;
+  monthEmergencyPaise: number;
+  totalPaise: number;
+  reservePaise: number;
+  usablePaise: number;
+}
+
+/**
+ * Returns the viewed month's opening balance in paise.
+ * Uses `summary.month_opening_paise` from migration 00014 when present, and
+ * falls back to the exact algebraic identity before 00014 is applied.
+ */
+export function resolveMonthOpeningPaise(
+  summary: Pick<
+    BalanceSummaryRow,
+    | "month_opening_paise"
+    | "total_paise"
+    | "month_income_paise"
+    | "month_spend_paise"
+    | "month_emergency_paise"
+  >,
+): number {
+  if (typeof summary.month_opening_paise === "number" && Number.isFinite(summary.month_opening_paise)) {
+    return summary.month_opening_paise;
+  }
+  return (
+    summary.total_paise -
+    summary.month_income_paise +
+    summary.month_spend_paise +
+    summary.month_emergency_paise
+  );
+}
+
+/** True when the viewed month is strictly after the customer's tracking start month. */
+export function isCarriedOverMonth(
+  summary: Pick<BalanceSummaryRow, "month_start" | "tracking_start">,
+): boolean {
+  return summary.month_start.slice(0, 7) > summary.tracking_start.slice(0, 7);
+}
+
+/**
+ * Pure reference computation matching `public.balance_summary` carry-over and
+ * automatic month-end emergency reserve refill semantics.
+ */
+export function computeMonthBalanceCarryOver(
+  input: ComputeMonthBalanceInput,
+): ComputedMonthBalance | null {
+  if (input.month < input.trackingStartMonth) {
+    return null;
+  }
+
+  const trackingStartDate = `${input.trackingStartMonth}-01`;
+  const { start: monthStart, end: monthEnd } = monthBounds(input.month);
+
+  let incAll = 0;
+  let incM = 0;
+  for (const row of input.income) {
+    if (row.deleted) continue;
+    if (row.entryDate < trackingStartDate || row.entryDate >= monthEnd) continue;
+    const net = row.amountPaise - (row.tdsPaise ?? 0);
+    incAll += net;
+    if (row.entryDate >= monthStart) {
+      incM += net;
+    }
+  }
+
+  let spendAll = 0;
+  let spendM = 0;
+  let emgM = 0;
+  for (const row of input.transactions) {
+    if (row.deleted) continue;
+    if (row.entryDate < trackingStartDate || row.entryDate >= monthEnd) continue;
+    spendAll += row.amountPaise;
+    if (row.entryDate >= monthStart) {
+      if (row.fromEmergency) {
+        emgM += row.amountPaise;
+      } else {
+        spendM += row.amountPaise;
+      }
+    }
+  }
+
+  const monthOpeningPaise =
+    input.initialOpeningPaise + (incAll - incM) - (spendAll - (spendM + emgM));
+  const totalPaise = input.initialOpeningPaise + incAll - spendAll;
+  const monthClosed = monthEnd <= input.today;
+  const reservePaise = monthClosed
+    ? input.emergencyTargetPaise
+    : Math.max(input.emergencyTargetPaise - emgM, 0);
+  const usablePaise = totalPaise - reservePaise;
+
+  return {
+    month: input.month,
+    monthStart,
+    trackingStart: trackingStartDate,
+    monthClosed,
+    isCarriedOver: input.month > input.trackingStartMonth,
+    monthOpeningPaise,
+    monthIncomePaise: incM,
+    monthSpendPaise: spendM,
+    monthEmergencyPaise: emgM,
+    totalPaise,
+    reservePaise,
+    usablePaise,
+  };
+}

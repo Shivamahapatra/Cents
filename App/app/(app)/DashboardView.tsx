@@ -5,7 +5,8 @@ import Link from "next/link";
 import { MonthNav } from "@/components/MonthNav";
 import { GoalBreachBanner, GoalsProgressSection } from "@/components/GoalsProgressSection";
 import { formatRupees } from "@/lib/money";
-import { currentMonthIST, monthLabel } from "@/lib/dates";
+import { currentMonthIST, monthLabel, shiftMonth } from "@/lib/dates";
+import { isCarriedOverMonth, resolveMonthOpeningPaise } from "@/lib/balance";
 import type { GoalProgressItem } from "@/lib/goals";
 import { useOptionalEntryUi } from "@/components/EntryProvider";
 import type { BalanceSummaryRow, SettingsRow } from "@/lib/types";
@@ -30,6 +31,11 @@ export function DashboardView({
 }: DashboardViewProps) {
   const [hideFigures, setHideFigures] = useState(false);
   const entryUi = useOptionalEntryUi();
+
+  const monthOpeningPaise = summary ? resolveMonthOpeningPaise(summary) : 0;
+  const carriedOver = summary ? isCarriedOverMonth(summary) : false;
+  const prevMonth = shiftMonth(month, -1);
+  const isNegativeCarry = monthOpeningPaise < 0;
 
   function money(paise: number): string {
     if (hideFigures) return "••••••";
@@ -179,29 +185,51 @@ export function DashboardView({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-1">
                 {/* Total Balance */}
                 <div className="flex flex-col">
-                  <span className="text-[11px] font-semibold text-outline-border uppercase tracking-wider">
-                    Total Consolidated Balance
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] font-semibold text-outline-border uppercase tracking-wider">
+                      Total Consolidated Balance
+                    </span>
+                    {summary.total_paise < 0 && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-alert-red/20 text-alert-red text-[10px] font-bold">
+                        <span aria-hidden="true">⚠</span>
+                        <span>Negative balance</span>
+                      </span>
+                    )}
+                  </div>
                   <div className="mt-1 flex items-baseline gap-2">
-                    <span className="text-3xl sm:text-4xl font-extrabold text-on-surface tracking-tight">
+                    <span
+                      className={`text-3xl sm:text-4xl font-extrabold tracking-tight ${
+                        summary.total_paise < 0 ? "text-alert-red" : "text-on-surface"
+                      }`}
+                    >
                       {money(summary.total_paise)}
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-on-surface-variant">
-                    Opening balance + Income received − All spending to date
+                    Opening balance + Month income − Month spending
                   </p>
                 </div>
 
                 {/* Usable Balance */}
                 <div className="flex flex-col">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-[11px] font-semibold text-primary-soft uppercase tracking-wider">
                       Usable Balance (Safe Liquidity)
                     </span>
                     <span className="w-1.5 h-1.5 rounded-full bg-primary-soft" />
+                    {summary.usable_paise < 0 && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-alert-red/20 text-alert-red text-[10px] font-bold">
+                        <span aria-hidden="true">⚠</span>
+                        <span>Negative usable</span>
+                      </span>
+                    )}
                   </div>
                   <div className="mt-1 flex items-baseline gap-2">
-                    <span className="text-3xl sm:text-4xl font-extrabold text-primary-soft tracking-tight">
+                    <span
+                      className={`text-3xl sm:text-4xl font-extrabold tracking-tight ${
+                        summary.usable_paise < 0 ? "text-alert-red" : "text-primary-soft"
+                      }`}
+                    >
                       {money(summary.usable_paise)}
                     </span>
                   </div>
@@ -209,6 +237,41 @@ export function DashboardView({
                     Total balance − Emergency reserve ({money(summary.reserve_paise)})
                   </p>
                 </div>
+              </div>
+
+              {/* Opening Balance (Carried Over) */}
+              <div
+                className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 ${
+                  isNegativeCarry
+                    ? "border-alert-red/60 bg-red-950/30"
+                    : "border-surface-container-highest/60 bg-surface-container"
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold text-on-surface">
+                      Opening balance (carried over)
+                    </span>
+                    {isNegativeCarry && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-alert-red/20 text-alert-red text-[10px] font-bold uppercase tracking-wider">
+                        <span aria-hidden="true">⚠</span>
+                        <span>Negative carry-over</span>
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-on-surface-variant">
+                    {carriedOver
+                      ? `Carried over from ${monthLabel(prevMonth)} closing balance`
+                      : `Initial opening balance from Settings (${monthLabel(month)} tracking start)`}
+                  </p>
+                </div>
+                <span
+                  className={`text-lg sm:text-xl font-bold tracking-tight shrink-0 ${
+                    isNegativeCarry ? "text-alert-red" : "text-on-surface"
+                  }`}
+                >
+                  {money(monthOpeningPaise)}
+                </span>
               </div>
 
               {/* Safety Floor Gauge */}

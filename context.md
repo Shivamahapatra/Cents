@@ -34,7 +34,7 @@ Private multi-customer personal finance platform supporting individual customer 
 - Income has tax classification (`personal`, `business`, `unsure`, default `unsure`), aligning with transactions.
 - Indian Financial Year (1 April - 31 March) in `Asia/Kolkata` time drives ledger ranges and summaries.
 - Database RPC `period_totals(p_from, p_to, p_customer_id)` is the single source of truth for financial-year summary reporting.
-- Database RPC `balance_summary(p_month, p_customer_id)` is the single source of truth for monthly balance and emergency fund calculations.
+- Database RPC `balance_summary(p_month, p_customer_id)` is the single source of truth for monthly balance, carried-over month opening balance (`month_opening_paise` in `00014_month_opening_carryover.sql`, with algebraic fallback in `App/lib/balance.ts`), and emergency fund calculations (`SECURITY INVOKER` + RLS). No stored balance snapshots; negative carry-overs surface in red with explicit text badges on both customer and auditor dashboards.
 - Database RPC `month_category_spend(p_month, p_customer_id)` aggregates regular vs emergency-fund spending per category for the month (`SECURITY INVOKER` + RLS).
 - Database RPC `month_daily_spend(p_month, p_customer_id)` aggregates daily regular vs emergency-fund spending, income, and entry counts for the month in `Asia/Kolkata` dates (`SECURITY INVOKER` + RLS).
 - Spending Calendar available at `/calendar` (customer) and `/c/[customerId]/calendar` (auditor, read-only when shared): Monday-start ISO weeks, heat shading, emergency-reserve and income markers, day entry detail drawer, and month metrics.
