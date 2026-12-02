@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { GoalBreachBanner, GoalsProgressSection } from "@/components/GoalsProgressSection";
 import { MonthNav } from "@/components/MonthNav";
-import { currentMonthIST, monthLabel, shiftMonth } from "@/lib/dates";
+import { SafeToSpendDailyCard } from "@/components/SafeToSpendDailyCard";
+import { currentMonthIST, monthLabel, shiftMonth, todayIST } from "@/lib/dates";
 import { isCarriedOverMonth, resolveMonthOpeningPaise } from "@/lib/balance";
 import { computeMonthGoalsProgress, resolveEffectiveGoalsForMonth } from "@/lib/goals";
 import { formatRupees } from "@/lib/money";
@@ -193,6 +194,13 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
           </div>
 
           <GoalBreachBanner items={goalItems} />
+
+          <SafeToSpendDailyCard
+            month={month}
+            safeToSpendPaise={summary.safe_to_spend_paise}
+            initialToday={todayIST()}
+            floorStatus={summary.floor_status}
+          />
 
           {/* Balance Hero Cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

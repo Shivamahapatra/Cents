@@ -1,4 +1,5 @@
-import { monthBounds } from "@/lib/dates";
+import { daysInMonth } from "@/lib/calendar";
+import { monthBounds, todayIST } from "@/lib/dates";
 import type { BalanceSummaryRow } from "@/lib/types";
 
 export interface BalanceIncomeEntry {
@@ -137,5 +138,62 @@ export function computeMonthBalanceCarryOver(
     totalPaise,
     reservePaise,
     usablePaise,
+  };
+}
+
+export type SafeToSpendDailyResult =
+  | {
+      kind: "active";
+      daysLeft: number;
+      safeToSpendPaise: number;
+      perDayPaise: number;
+    }
+  | {
+      kind: "at_or_below_floor";
+      daysLeft: number;
+      safeToSpendPaise: number;
+      perDayPaise: 0;
+    }
+  | { kind: "closed" }
+  | { kind: "future" };
+
+/**
+ * Computes daily safe-to-spend allowance for the viewed month using Asia/Kolkata dates.
+ * Rounds DOWN to whole rupees so the daily number is never optimistic.
+ */
+export function computeSafeToSpendPerDay(params: {
+  month: string; // YYYY-MM
+  safeToSpendPaise: number;
+  today?: string; // YYYY-MM-DD (defaults to todayIST())
+}): SafeToSpendDailyResult {
+  const today = params.today ?? todayIST();
+  const currentMonth = today.slice(0, 7);
+
+  if (params.month < currentMonth) {
+    return { kind: "closed" };
+  }
+  if (params.month > currentMonth) {
+    return { kind: "future" };
+  }
+
+  const totalDays = daysInMonth(params.month);
+  const todayDay = Math.min(totalDays, Math.max(1, Number(today.slice(8, 10))));
+  const daysLeft = Math.max(1, totalDays - todayDay + 1);
+
+  if (params.safeToSpendPaise <= 0) {
+    return {
+      kind: "at_or_below_floor",
+      daysLeft,
+      safeToSpendPaise: params.safeToSpendPaise,
+      perDayPaise: 0,
+    };
+  }
+
+  const perDayPaise = Math.floor(params.safeToSpendPaise / daysLeft / 100) * 100;
+  return {
+    kind: "active",
+    daysLeft,
+    safeToSpendPaise: params.safeToSpendPaise,
+    perDayPaise,
   };
 }

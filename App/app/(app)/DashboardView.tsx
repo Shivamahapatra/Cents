@@ -4,8 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { MonthNav } from "@/components/MonthNav";
 import { GoalBreachBanner, GoalsProgressSection } from "@/components/GoalsProgressSection";
+import { SafeToSpendDailyCard } from "@/components/SafeToSpendDailyCard";
 import { formatRupees } from "@/lib/money";
-import { currentMonthIST, monthLabel, shiftMonth } from "@/lib/dates";
+import { currentMonthIST, monthLabel, shiftMonth, todayIST } from "@/lib/dates";
 import { isCarriedOverMonth, resolveMonthOpeningPaise } from "@/lib/balance";
 import type { GoalProgressItem } from "@/lib/goals";
 import { useOptionalEntryUi } from "@/components/EntryProvider";
@@ -14,6 +15,7 @@ import { EmergencyButton } from "./EmergencyButton";
 
 interface DashboardViewProps {
   month: string;
+  initialToday?: string;
   summary: BalanceSummaryRow | null;
   settings: SettingsRow | null;
   goalItems?: GoalProgressItem[];
@@ -23,6 +25,7 @@ interface DashboardViewProps {
 
 export function DashboardView({
   month,
+  initialToday,
   summary,
   settings,
   goalItems = [],
@@ -144,6 +147,14 @@ export function DashboardView({
           </div>
 
           <GoalBreachBanner items={goalItems} hideFigures={hideFigures} />
+
+          <SafeToSpendDailyCard
+            month={month}
+            safeToSpendPaise={summary.safe_to_spend_paise}
+            initialToday={initialToday ?? todayIST()}
+            floorStatus={summary.floor_status}
+            hideFigures={hideFigures}
+          />
 
           {/* Hero Balance Widget (Stitch Architecture) */}
           <section className="relative overflow-hidden rounded-2xl bg-surface-container-low border border-surface-container-highest/70 p-5 sm:p-7 shadow-xl">

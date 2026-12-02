@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
-import { currentMonthIST, shiftMonth } from "@/lib/dates";
+import { currentMonthIST, shiftMonth, todayIST } from "@/lib/dates";
 import { computeMonthGoalsProgress, resolveEffectiveGoalsForMonth } from "@/lib/goals";
 import {
   CATEGORY_COLUMNS,
@@ -77,6 +77,7 @@ export default async function DashboardPage({ searchParams }: Props) {
   return (
     <DashboardView
       month={month}
+      initialToday={todayIST()}
       summary={summary}
       settings={settings}
       goalItems={goalItems}

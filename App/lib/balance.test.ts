@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   computeMonthBalanceCarryOver,
+  computeSafeToSpendPerDay,
   isCarriedOverMonth,
   resolveMonthOpeningPaise,
 } from "./balance";
@@ -316,5 +317,127 @@ describe("resolveMonthOpeningPaise & isCarriedOverMonth", () => {
     expect(isCarriedOverMonth({ month_start: "2026-10-01", tracking_start: "2026-10-01" })).toBe(false);
     expect(isCarriedOverMonth({ month_start: "2026-11-01", tracking_start: "2026-10-01" })).toBe(true);
     expect(isCarriedOverMonth({ month_start: "2027-01-01", tracking_start: "2026-12-01" })).toBe(true);
+  });
+});
+
+describe("computeSafeToSpendPerDay", () => {
+  it("computes remaining days inclusive of today and rounds down to whole rupees", () => {
+    // Nov 2026 has 30 days. On Nov 21, daysLeft = 30 - 21 + 1 = 10.
+    // ₹10,009.90 (1,000,990 paise) / 10 = 100,099 paise -> ₹1,000.99 -> rounds DOWN to ₹1,000 (100,000 paise)
+    const res = computeSafeToSpendPerDay({
+      month: "2026-11",
+      safeToSpendPaise: 10_009_90,
+      today: "2026-11-21",
+    });
+    expect(res).toEqual({
+      kind: "active",
+      daysLeft: 10,
+      safeToSpendPaise: 10_009_90,
+      perDayPaise: 1_000_00,
+    });
+  });
+
+  it("handles the last day of the month (daysLeft = 1)", () => {
+    const res = computeSafeToSpendPerDay({
+      month: "2026-11",
+      safeToSpendPaise: 4_567_89,
+      today: "2026-11-30",
+    });
+    expect(res).toEqual({
+      kind: "active",
+      daysLeft: 1,
+      safeToSpendPaise: 4_567_89,
+      perDayPaise: 4_567_00,
+    });
+  });
+
+  it("returns ₹0/day at_or_below_floor when safeToSpendPaise is zero or negative", () => {
+    expect(
+      computeSafeToSpendPerDay({
+        month: "2026-11",
+        safeToSpendPaise: 0,
+        today: "2026-11-15",
+      }),
+    ).toEqual({
+      kind: "at_or_below_floor",
+      daysLeft: 16,
+      safeToSpendPaise: 0,
+      perDayPaise: 0,
+    });
+
+    expect(
+      computeSafeToSpendPerDay({
+        month: "2026-11",
+        safeToSpendPaise: -2_500_00,
+        today: "2026-11-15",
+      }),
+    ).toEqual({
+      kind: "at_or_below_floor",
+      daysLeft: 16,
+      safeToSpendPaise: -2_500_00,
+      perDayPaise: 0,
+    });
+  });
+
+  it("returns closed for past months and future for upcoming months", () => {
+    expect(
+      computeSafeToSpendPerDay({
+        month: "2026-11",
+        safeToSpendPaise: 10_000_00,
+        today: "2026-12-01",
+      }),
+    ).toEqual({ kind: "closed" });
+
+    expect(
+      computeSafeToSpendPerDay({
+        month: "2027-01",
+        safeToSpendPaise: 10_000_00,
+        today: "2026-12-31",
+      }),
+    ).toEqual({ kind: "future" });
+  });
+
+  it("handles month/year boundaries and leap-year February accurately", () => {
+    // Dec 31 -> Jan 1 year boundary
+    expect(
+      computeSafeToSpendPerDay({
+        month: "2026-12",
+        safeToSpendPaise: 3_100_00,
+        today: "2026-12-31",
+      }),
+    ).toEqual({
+      kind: "active",
+      daysLeft: 1,
+      safeToSpendPaise: 3_100_00,
+      perDayPaise: 3_100_00,
+    });
+
+    // Jan 1 has 31 days
+    expect(
+      computeSafeToSpendPerDay({
+        month: "2027-01",
+        safeToSpendPaise: 31_000_00,
+        today: "2027-01-01",
+      }),
+    ).toEqual({
+      kind: "active",
+      daysLeft: 31,
+      safeToSpendPaise: 31_000_00,
+      perDayPaise: 1_000_00,
+    });
+
+    // Leap Feb 2024 on Feb 28 -> 2 days left (28, 29)
+    expect(
+      computeSafeToSpendPerDay({
+        month: "2024-02",
+        safeToSpendPaise: 5_000_00,
+        today: "2024-02-28",
+      }),
+    ).toEqual({
+      kind: "active",
+      daysLeft: 2,
+      safeToSpendPaise: 5_000_00,
+      perDayPaise: 2_500_00,
+    });
   });
 });
