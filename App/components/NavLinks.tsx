@@ -11,6 +11,7 @@ interface NavLinksProps {
   displayName?: string | null;
   role?: string | null;
   isOwner?: boolean;
+  isDemo?: boolean;
   clientName?: string | null;
 }
 
@@ -21,6 +22,7 @@ export function NavLinks({
   displayName,
   role = "customer",
   isOwner = false,
+  isDemo = false,
   clientName,
 }: NavLinksProps) {
   const pathname = usePathname();
@@ -114,7 +116,7 @@ export function NavLinks({
         </svg>
       ),
     },
-    ...(isCustomer && isOwner
+    ...(isCustomer && isOwner && !isDemo
       ? [
           {
             href: "/friends",
@@ -238,9 +240,11 @@ export function NavLinks({
             <Link href="/privacy" className="hover:text-on-surface transition-colors">
               Privacy
             </Link>
-            <Link href="/change-password" className="hover:text-on-surface transition-colors">
-              Password
-            </Link>
+            {!isDemo && (
+              <Link href="/change-password" className="hover:text-on-surface transition-colors">
+                Password
+              </Link>
+            )}
             <form action="/auth/signout" method="post">
               <button
                 type="submit"

@@ -21,6 +21,7 @@ export default async function ManageFriendsPage() {
   ]);
 
   if (
+    session.isDemo ||
     !userData.user ||
     aalData?.currentLevel !== "aal2" ||
     isOwnerDb !== true

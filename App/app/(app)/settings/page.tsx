@@ -50,6 +50,7 @@ export default async function SettingsPage() {
         initialCustomer={initialCustomer}
         initialExportLogs={initialExportLogs}
         canEdit={true}
+        isDemo={session.isDemo}
         hasEntries={hasEntries}
       />
     </div>

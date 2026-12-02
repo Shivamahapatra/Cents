@@ -13,6 +13,8 @@ export interface Session {
   customerId: string | null;
   /** True only when the user is the designated database owner (allowed_users.is_owner = true). */
   isOwner: boolean;
+  /** True only when the user is the designated public demo customer (allowed_users.is_demo = true). */
+  isDemo: boolean;
   /** True when a customer created with a temporary password must change it before using the app. */
   mustChangePassword: boolean;
   displayName: string | null;
@@ -78,7 +80,7 @@ export async function getSession(options?: { forceFresh?: boolean }): Promise<Se
   const [allowedRes, custRes] = await Promise.all([
     supabase
       .from("allowed_users")
-      .select("role, display_name, user_id, is_owner")
+      .select("role, display_name, user_id, is_owner, is_demo")
       .eq("user_id", user.id)
       .maybeSingle(),
     supabase
@@ -92,7 +94,7 @@ export async function getSession(options?: { forceFresh?: boolean }): Promise<Se
   if (!allowed && user.email) {
     const { data: byEmail } = await supabase
       .from("allowed_users")
-      .select("role, display_name, user_id, is_owner")
+      .select("role, display_name, user_id, is_owner, is_demo")
       .eq("email", user.email.toLowerCase())
       .maybeSingle();
     allowed = byEmail;
@@ -108,10 +110,11 @@ export async function getSession(options?: { forceFresh?: boolean }): Promise<Se
   let customerId: string | null = null;
   let displayName: string | null = custRes.data?.display_name ?? allowed?.display_name ?? null;
   const privacyAckAt: string | null = custRes.data?.privacy_ack_at ?? null;
-  const shareWithCa: boolean = Boolean(custRes.data?.share_with_ca);
   const isOwner: boolean = role === "customer" && Boolean(allowed?.is_owner);
+  const isDemo: boolean = role === "customer" && !isOwner && Boolean(allowed?.is_demo);
+  const shareWithCa: boolean = isDemo ? false : Boolean(custRes.data?.share_with_ca);
   const mustChangePassword: boolean =
-    role === "customer" && Boolean(custRes.data?.must_change_password);
+    role === "customer" && !isDemo && Boolean(custRes.data?.must_change_password);
 
   if (role === "customer") {
     customerId = user.id;
@@ -123,6 +126,7 @@ export async function getSession(options?: { forceFresh?: boolean }): Promise<Se
     role,
     customerId,
     isOwner,
+    isDemo,
     mustChangePassword,
     displayName,
     privacyAckAt,

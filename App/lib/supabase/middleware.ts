@@ -42,6 +42,8 @@ export async function updateSession(request: NextRequest) {
   const isLoginPage = pathname === "/login";
   const isMfaVerifyPage = pathname === "/mfa/verify";
   const isMfaEnrollPage = pathname === "/mfa/enroll";
+  const isChangePasswordPage = pathname === "/change-password";
+  const isFriendsPage = pathname === "/friends" || pathname.startsWith("/friends/");
   const isAuthAction = pathname.startsWith("/auth/");
 
   // 1. Unauthenticated users: can ONLY access /login
@@ -81,7 +83,18 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   }
 
-  // Session is aal1 (password-only authenticated)
+  // Only the database-flagged demo user (allowed_users.is_demo = true) skips AAL2.
+  const { data: isDemoDb } = await supabase.rpc("is_demo_user");
+  if (isDemoDb === true) {
+    if (isMfaVerifyPage || isMfaEnrollPage || isChangePasswordPage || isFriendsPage) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/";
+      return NextResponse.redirect(url);
+    }
+    return supabaseResponse;
+  }
+
+  // Session is aal1 (password-only authenticated) for all non-demo users
   if (aalData.nextLevel === "aal2") {
     // User already enrolled MFA; must verify TOTP challenge
     if (!isMfaVerifyPage && !isAuthAction) {

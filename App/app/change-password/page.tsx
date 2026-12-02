@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import { clearMustChangePasswordFlag } from "@/app/actions/settings";
+import { updateAccountPassword } from "@/app/actions/settings";
 
 export default function ChangePasswordPage() {
   const [password, setPassword] = useState("");
@@ -27,27 +26,14 @@ export default function ChangePasswordPage() {
       return;
     }
 
-    if (!isSupabaseConfigured()) {
-      setError("Supabase connection is unconfigured.");
-      return;
-    }
-
     setLoading(true);
 
     try {
-      const supabase = createClient();
-      const { error: updateError } = await supabase.auth.updateUser({
-        password,
-      });
-
-      if (updateError) {
-        setError(updateError.message);
-        setLoading(false);
+      const res = await updateAccountPassword(password, confirmPassword);
+      if (!res.ok) {
+        setError(res.error);
         return;
       }
-
-      // Clear temporary password gate if set on a customer account (ignored for auditor).
-      await clearMustChangePasswordFlag().catch(() => undefined);
 
       setSuccess(true);
       setPassword("");

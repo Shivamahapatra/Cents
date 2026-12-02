@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { DEMO_RESTRICTED_ERROR } from "@/lib/demo";
 import {
   GENERIC_ERROR,
   SIGNED_OUT,
@@ -34,6 +35,7 @@ export async function uploadAttachment(
 ): Promise<ActionResult<{ attachment: AttachmentRow }>> {
   const auth = await requireCustomer();
   if ("fail" in auth) return auth.fail;
+  if (auth.session.isDemo) return { ok: false, error: DEMO_RESTRICTED_ERROR };
 
   const file = formData.get("file") as File | null;
   const targetType = formData.get("targetType") as string | null;
@@ -186,6 +188,7 @@ export async function getAttachmentSignedUrl(
 export async function deleteAttachment(attachmentId: string): Promise<ActionResult> {
   const auth = await requireCustomer();
   if ("fail" in auth) return auth.fail;
+  if (auth.session.isDemo) return { ok: false, error: DEMO_RESTRICTED_ERROR };
   if (!isUuid(attachmentId)) return { ok: false, error: GENERIC_ERROR };
 
   const { data: attachment, error: fetchErr } = await auth.session.supabase

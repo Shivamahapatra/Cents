@@ -37,15 +37,20 @@ export default function LoginPage() {
         return;
       }
 
-      // Check MFA Status
+      // Check MFA Status (only the DB-flagged demo user skips AAL2 enrollment/verification)
       const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
 
       if (aalData?.currentLevel === "aal2") {
         router.push("/");
-      } else if (aalData?.nextLevel === "aal2") {
-        router.push("/mfa/verify");
       } else {
-        router.push("/mfa/enroll");
+        const { data: isDemoDb } = await supabase.rpc("is_demo_user");
+        if (isDemoDb === true) {
+          router.push("/");
+        } else if (aalData?.nextLevel === "aal2") {
+          router.push("/mfa/verify");
+        } else {
+          router.push("/mfa/enroll");
+        }
       }
       router.refresh();
     } catch {

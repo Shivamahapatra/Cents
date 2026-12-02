@@ -115,6 +115,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             displayName={session.displayName}
             role={session.role}
             isOwner={session.isOwner}
+            isDemo={session.isDemo}
           />
 
           {/* Main Shell - shifted on desktop for sidebar */}
@@ -179,9 +180,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 <Link href="/privacy" className="hover:text-on-surface transition-colors">
                   Privacy
                 </Link>
-                <Link href="/change-password" className="hover:text-on-surface transition-colors">
-                  Password
-                </Link>
+                {!session.isDemo && (
+                  <Link href="/change-password" className="hover:text-on-surface transition-colors">
+                    Password
+                  </Link>
+                )}
                 <form action="/auth/signout" method="post">
                   <button
                     type="submit"
@@ -199,6 +202,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               tabIndex={-1}
               className="flex-1 w-full max-w-6xl mx-auto p-4 pb-24 sm:p-6 sm:pb-28 lg:p-8 lg:pb-12 focus:outline-none"
             >
+              {session.isDemo && (
+                <div
+                  role="status"
+                  className="mb-5 rounded-xl border border-alert-amber/40 bg-amber-950/30 px-4 py-2.5 text-xs text-amber-200 flex items-center gap-2"
+                >
+                  <span aria-hidden="true">⚠</span>
+                  <span>
+                    <strong className="font-semibold text-amber-100">Demo account:</strong>{" "}
+                    sample fake data only — resets periodically.
+                  </span>
+                </div>
+              )}
               {children}
             </main>
           </div>

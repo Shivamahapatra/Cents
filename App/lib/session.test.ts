@@ -27,7 +27,7 @@ describe("session request caching & mutation invalidation", () => {
           eq: vi.fn().mockReturnValue({
             maybeSingle: vi.fn().mockImplementation(async () => {
               if (table === "allowed_users") {
-                return { data: { role: "customer", display_name: "Sneha", user_id: "user-123", is_owner: true } };
+                return { data: { role: "customer", display_name: "Sneha", user_id: "user-123", is_owner: true, is_demo: false } };
               }
               if (table === "customers") {
                 return { data: { display_name: "Sneha M", privacy_ack_at: "2026-11-10T00:00:00Z", must_change_password: false, share_with_ca: true } };
@@ -48,6 +48,7 @@ describe("session request caching & mutation invalidation", () => {
       expect(session1?.displayName).toBe("Sneha M");
       expect(session1?.privacyAckAt).toBe("2026-11-10T00:00:00Z");
       expect(session1?.isOwner).toBe(true);
+      expect(session1?.isDemo).toBe(false);
       expect(session1?.mustChangePassword).toBe(false);
       expect(session1?.shareWithCa).toBe(true);
       expect(getUserCalls).toBe(1);
@@ -81,7 +82,7 @@ describe("session request caching & mutation invalidation", () => {
           eq: vi.fn().mockReturnValue({
             maybeSingle: vi.fn().mockImplementation(async () => {
               if (table === "allowed_users") {
-                return { data: { role: "customer", display_name: "Sneha", user_id: "user-456", is_owner: false } };
+                return { data: { role: "customer", display_name: "Sneha", user_id: "user-456", is_owner: false, is_demo: false } };
               }
               if (table === "customers") {
                 return { data: { display_name: displayName, privacy_ack_at: privacyAckAt, must_change_password: mustChangePassword, share_with_ca: shareWithCa } };
@@ -151,6 +152,42 @@ describe("session request caching & mutation invalidation", () => {
       // Force fresh bypasses cache
       const s2 = await getSession({ forceFresh: true });
       expect(s2?.user.id).toBe("user-2");
+    });
+  });
+
+  it("sets isDemo = true only for non-owner demo customers and forces shareWithCa = false", async () => {
+    const mockSupabase = {
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: { id: "demo-1", email: "demo@example.com" } },
+        }),
+      },
+      from: vi.fn().mockImplementation((table: string) => ({
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            maybeSingle: vi.fn().mockImplementation(async () => {
+              if (table === "allowed_users") {
+                return { data: { role: "customer", display_name: "Demo User", user_id: "demo-1", is_owner: false, is_demo: true } };
+              }
+              if (table === "customers") {
+                return { data: { display_name: "Demo User", privacy_ack_at: "2026-12-01T00:00:00Z", must_change_password: true, share_with_ca: true } };
+              }
+              return { data: null };
+            }),
+          }),
+        }),
+      })),
+    };
+
+    vi.spyOn(serverSupabase, "createClient").mockResolvedValue(mockSupabase as any);
+
+    await runWithSessionStore({ session: undefined }, async () => {
+      const s = await getSession();
+      expect(s?.role).toBe("customer");
+      expect(s?.isOwner).toBe(false);
+      expect(s?.isDemo).toBe(true);
+      expect(s?.shareWithCa).toBe(false);
+      expect(s?.mustChangePassword).toBe(false);
     });
   });
 });

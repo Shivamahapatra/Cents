@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { DEMO_RESTRICTED_ERROR } from "@/lib/demo";
 import { getSession } from "@/lib/session";
 import { decideExportDeliveryOnLogFailure, sanitizeFileName } from "@/lib/exportUtils";
 import { filterVisibleGoals } from "@/lib/goals";
@@ -31,6 +32,9 @@ export async function GET(request: NextRequest) {
     return new NextResponse("Forbidden: Full data download is for customers only.", {
       status: 403,
     });
+  }
+  if (session.isDemo) {
+    return new NextResponse(DEMO_RESTRICTED_ERROR, { status: 403 });
   }
 
   const customerId = session.customerId;

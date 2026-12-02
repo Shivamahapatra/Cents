@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { DEMO_RESTRICTED_ERROR } from "@/lib/demo";
 import {
   GENERIC_ERROR,
   SIGNED_OUT,
@@ -56,6 +57,7 @@ export async function setNextMonthGoal(input: {
 }): Promise<ActionResult> {
   const auth = await requireCustomer();
   if ("fail" in auth) return auth.fail;
+  if (auth.session.isDemo) return { ok: false, error: DEMO_RESTRICTED_ERROR };
 
   const valid = validateGoalInput(input);
   if (!valid.ok) return { ok: false, error: valid.error };
@@ -127,6 +129,7 @@ export async function setNextMonthGoal(input: {
 export async function clearNextMonthGoal(categoryId: string): Promise<ActionResult> {
   const auth = await requireCustomer();
   if ("fail" in auth) return auth.fail;
+  if (auth.session.isDemo) return { ok: false, error: DEMO_RESTRICTED_ERROR };
   if (!isUuid(categoryId)) return { ok: false, error: "Choose a valid bucket." };
 
   const { supabase, user, customerId } = auth.session;

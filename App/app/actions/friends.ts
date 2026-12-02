@@ -51,8 +51,11 @@ async function requireOwner(): Promise<OwnerContext | { fail: Fail }> {
     return { fail: OWNER_DENIED };
   }
 
-  const { data: isOwnerDb, error: ownerError } = await supabase.rpc("is_owner");
-  if (ownerError || isOwnerDb !== true) {
+  const [{ data: isOwnerDb, error: ownerError }, { data: isDemoDb }] = await Promise.all([
+    supabase.rpc("is_owner"),
+    supabase.rpc("is_demo_user"),
+  ]);
+  if (isDemoDb === true || ownerError || isOwnerDb !== true) {
     return { fail: OWNER_DENIED };
   }
 

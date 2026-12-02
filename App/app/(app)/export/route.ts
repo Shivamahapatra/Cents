@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { DEMO_RESTRICTED_ERROR } from "@/lib/demo";
 import { getSession } from "@/lib/session";
 import { fyBounds, fyOf } from "@/lib/financialYear";
 import { isValidDate } from "@/lib/dates";
@@ -35,6 +36,9 @@ export async function GET(request: NextRequest) {
     return new NextResponse("Forbidden: Excel export on this route is for customers only.", {
       status: 403,
     });
+  }
+  if (session.isDemo) {
+    return new NextResponse(DEMO_RESTRICTED_ERROR, { status: 403 });
   }
 
   const customerId = session.customerId;

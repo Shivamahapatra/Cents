@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { DEMO_RESTRICTED_ERROR } from "@/lib/demo";
 import {
   GENERIC_ERROR,
   SIGNED_OUT,
@@ -101,6 +102,7 @@ export async function updateSettings(
 ): Promise<ActionResult> {
   const auth = await requireCustomer();
   if ("fail" in auth) return auth.fail;
+  if (auth.session.isDemo) return { ok: false, error: DEMO_RESTRICTED_ERROR };
   if (typeof loadedUpdatedAt !== "string") return { ok: false, error: GENERIC_ERROR };
 
   const v = validateSettings(input);
@@ -131,6 +133,7 @@ export async function updateCustomerProfile(
 ): Promise<ActionResult> {
   const auth = await requireCustomer();
   if ("fail" in auth) return auth.fail;
+  if (auth.session.isDemo) return { ok: false, error: DEMO_RESTRICTED_ERROR };
 
   const validName = validateDisplayName(displayName);
   if (!validName.ok) return { ok: false, error: validName.error };
@@ -215,6 +218,7 @@ export async function acknowledgePrivacyNotice(): Promise<ActionResult> {
 export async function clearMustChangePasswordFlag(): Promise<ActionResult> {
   const auth = await requireCustomer();
   if ("fail" in auth) return auth.fail;
+  if (auth.session.isDemo) return { ok: false, error: DEMO_RESTRICTED_ERROR };
 
   const { error } = await auth.session.supabase
     .from("customers")
@@ -222,6 +226,53 @@ export async function clearMustChangePasswordFlag(): Promise<ActionResult> {
     .eq("id", auth.session.customerId);
 
   if (error) return { ok: false, error: dbMessage(error) };
+
+  invalidateSessionCache();
+  refresh();
+  return { ok: true };
+}
+
+/**
+ * Updates the signed-in user's password on the server (rejects demo accounts)
+ * and clears customers.must_change_password when applicable.
+ */
+export async function updateAccountPassword(
+  newPassword: string,
+  confirmPassword: string,
+): Promise<ActionResult> {
+  const session = await getSession();
+  if (!session) return SIGNED_OUT;
+  if (session.isDemo) return { ok: false, error: DEMO_RESTRICTED_ERROR };
+  if (!session.role) return { ok: false, error: "You do not have permission to do that." };
+
+  if (typeof newPassword !== "string" || newPassword.length < 10) {
+    return { ok: false, error: "Password must be at least 10 characters long." };
+  }
+  if (newPassword.length > 128) {
+    return { ok: false, error: "Password must be 128 characters or fewer." };
+  }
+  if (newPassword !== confirmPassword) {
+    return { ok: false, error: "Passwords do not match." };
+  }
+
+  const { error: updateError } = await session.supabase.auth.updateUser({
+    password: newPassword,
+  });
+
+  if (updateError) {
+    console.error("password update error", updateError.code);
+    return {
+      ok: false,
+      error: "Could not update your password. Choose a new strong password and try again.",
+    };
+  }
+
+  if (session.role === "customer" && session.customerId) {
+    await session.supabase
+      .from("customers")
+      .update({ must_change_password: false })
+      .eq("id", session.customerId);
+  }
 
   invalidateSessionCache();
   refresh();
@@ -238,6 +289,7 @@ export async function completeRequiredPasswordChange(
 ): Promise<ActionResult> {
   const auth = await requireCustomer();
   if ("fail" in auth) return auth.fail;
+  if (auth.session.isDemo) return { ok: false, error: DEMO_RESTRICTED_ERROR };
 
   if (typeof newPassword !== "string" || newPassword.length < 10) {
     return { ok: false, error: "Password must be at least 10 characters long." };

@@ -17,6 +17,7 @@ interface Props {
   initialCustomer?: CustomerRow | null;
   initialExportLogs?: ExportLogRow[];
   canEdit: boolean;
+  isDemo?: boolean;
   hasEntries: boolean;
 }
 
@@ -25,6 +26,7 @@ export function SettingsForm({
   initialCustomer,
   initialExportLogs = [],
   canEdit,
+  isDemo = false,
   hasEntries,
 }: Props) {
   // Settings state
@@ -265,6 +267,17 @@ export function SettingsForm({
   // CUSTOMER EDITABLE VIEW
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {isDemo && (
+        <div
+          role="status"
+          className="rounded-xl border border-alert-amber/40 bg-amber-950/30 p-3.5 text-xs text-amber-200 flex items-center gap-2"
+        >
+          <span aria-hidden="true">⚠</span>
+          <span>
+            Demo account: settings, CA sharing, password changes, and data exports are disabled.
+          </span>
+        </div>
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* MAIN CONFIGURATION COLUMN (Left / 7 cols) */}
         <div className="lg:col-span-7 space-y-6">
@@ -477,10 +490,10 @@ export function SettingsForm({
             <div className="pt-2">
               <button
                 type="submit"
-                disabled={pending}
+                disabled={pending || isDemo}
                 className="px-6 py-2.5 rounded-xl bg-primary-container text-on-primary-container text-xs font-bold shadow-[0_0_16px_rgba(37,99,235,0.4)] hover:brightness-110 active:scale-95 transition-all disabled:opacity-60 cursor-pointer"
               >
-                {pending ? "Saving…" : "Save Settings"}
+                {isDemo ? "Disabled in Demo" : pending ? "Saving…" : "Save Settings"}
               </button>
             </div>
           </div>
@@ -496,26 +509,36 @@ export function SettingsForm({
             </div>
 
             <div className="space-y-3">
-              <div className="rounded-xl border border-surface-container-highest bg-surface-container p-3.5 flex items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-xs font-semibold text-on-surface">Account Password</h3>
-                  <p className="text-[11px] text-on-surface-variant">Update your account credentials</p>
+              {!isDemo && (
+                <div className="rounded-xl border border-surface-container-highest bg-surface-container p-3.5 flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-xs font-semibold text-on-surface">Account Password</h3>
+                    <p className="text-[11px] text-on-surface-variant">Update your account credentials</p>
+                  </div>
+                  <Link
+                    href="/change-password"
+                    className="px-3 py-1.5 rounded-lg border border-surface-container-highest bg-surface-container-low hover:bg-surface-container-high text-xs font-semibold text-primary-soft hover:text-white transition-colors cursor-pointer"
+                  >
+                    Change →
+                  </Link>
                 </div>
-                <Link
-                  href="/change-password"
-                  className="px-3 py-1.5 rounded-lg border border-surface-container-highest bg-surface-container-low hover:bg-surface-container-high text-xs font-semibold text-primary-soft hover:text-white transition-colors cursor-pointer"
-                >
-                  Change →
-                </Link>
-              </div>
+              )}
 
               <div className="rounded-xl border border-surface-container-highest bg-surface-container p-3.5 flex items-center justify-between gap-3">
                 <div>
                   <h3 className="text-xs font-semibold text-on-surface">Authenticator (TOTP)</h3>
-                  <p className="text-[11px] text-on-surface-variant">Mandatory two-factor authentication</p>
+                  <p className="text-[11px] text-on-surface-variant">
+                    {isDemo ? "Skipped for the demo account" : "Mandatory two-factor authentication"}
+                  </p>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full bg-secondary-emerald/15 border border-secondary-emerald/30 text-[10px] font-bold text-secondary-emerald uppercase">
-                  Active
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                    isDemo
+                      ? "bg-amber-950/40 border border-alert-amber/40 text-amber-200"
+                      : "bg-secondary-emerald/15 border border-secondary-emerald/30 text-secondary-emerald"
+                  }`}
+                >
+                  {isDemo ? "Demo" : "Active"}
                 </span>
               </div>
             </div>
@@ -594,19 +617,25 @@ export function SettingsForm({
                 )}
 
                 <div className="pt-1">
-                  <a
-                    href={
-                      useCustomExportRange && exportCustomFrom && exportCustomTo
-                        ? `/export?from=${exportCustomFrom}&to=${exportCustomTo}`
-                        : `/export?fy=${exportFy}`
-                    }
-                    className="w-full min-h-10 rounded-xl bg-surface-container-high hover:bg-surface-container-highest border border-surface-container-highest text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <svg className="w-4 h-4 text-secondary-emerald" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    <span>Download Workbook (.xlsx)</span>
-                  </a>
+                  {isDemo ? (
+                    <span className="w-full min-h-10 rounded-xl bg-surface-container-low border border-surface-container-highest/60 text-xs font-semibold text-on-surface-variant flex items-center justify-center">
+                      Exports disabled in demo
+                    </span>
+                  ) : (
+                    <a
+                      href={
+                        useCustomExportRange && exportCustomFrom && exportCustomTo
+                          ? `/export?from=${exportCustomFrom}&to=${exportCustomTo}`
+                          : `/export?fy=${exportFy}`
+                      }
+                      className="w-full min-h-10 rounded-xl bg-surface-container-high hover:bg-surface-container-highest border border-surface-container-highest text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <svg className="w-4 h-4 text-secondary-emerald" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                      <span>Download Workbook (.xlsx)</span>
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
@@ -623,15 +652,21 @@ export function SettingsForm({
                 Downloads a single JSON backup with all profile rows, settings, buckets, income, spending, audit notes, change logs, and export history.
               </p>
               <div className="pt-1">
-                <a
-                  href="/export/full-data"
-                  className="w-full min-h-10 rounded-xl bg-surface-container-high hover:bg-surface-container-highest border border-surface-container-highest text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <svg className="w-4 h-4 text-primary-soft" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                  </svg>
-                  <span>Download Full Data Dump (.json)</span>
-                </a>
+                {isDemo ? (
+                  <span className="w-full min-h-10 rounded-xl bg-surface-container-low border border-surface-container-highest/60 text-xs font-semibold text-on-surface-variant flex items-center justify-center">
+                    Full data dump disabled in demo
+                  </span>
+                ) : (
+                  <a
+                    href="/export/full-data"
+                    className="w-full min-h-10 rounded-xl bg-surface-container-high hover:bg-surface-container-highest border border-surface-container-highest text-xs font-semibold text-on-surface flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <svg className="w-4 h-4 text-primary-soft" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    <span>Download Full Data Dump (.json)</span>
+                  </a>
+                )}
               </div>
             </div>
 
