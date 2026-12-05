@@ -23,14 +23,14 @@ function InactivityBadge({ status }: { status: InactivityStatus }) {
   const isLong = status === "long_inactive";
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-semibold ${
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-semibold ${
         isLong
-          ? "border-alert-red/60 bg-red-950/60 text-red-200"
-          : "border-alert-amber/50 bg-amber-950/50 text-alert-amber"
+          ? "border-negative/50 bg-negative-tint text-negative"
+          : "border-warning/50 bg-warning-tint text-warning"
       }`}
     >
       <svg
-        className={`w-3 h-3 shrink-0 ${isLong ? "text-alert-red" : "text-alert-amber"}`}
+        className={`w-3 h-3 shrink-0 ${isLong ? "text-negative" : "text-warning"}`}
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
@@ -164,10 +164,10 @@ export function FriendsManager({
         {formError && (
           <div
             role="alert"
-            className="mb-4 rounded-xl border border-alert-red/60 bg-red-950/60 px-3.5 py-2.5 text-xs text-red-200 flex items-start gap-2"
+            className="bh-toast-error mb-4 flex items-start gap-2"
           >
             <svg
-              className="w-4 h-4 text-alert-red shrink-0 mt-0.5"
+              className="w-4 h-4 text-negative shrink-0 mt-0.5"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -188,7 +188,7 @@ export function FriendsManager({
           <div className="space-y-1.5">
             <label
               htmlFor="friend-email"
-              className="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-muted"
             >
               Email Address
             </label>
@@ -200,14 +200,14 @@ export function FriendsManager({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="friend@example.com"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-lowest border border-surface-container-highest text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary-container text-sm"
+              className="bh-input text-sm"
             />
           </div>
 
           <div className="space-y-1.5">
             <label
               htmlFor="friend-name"
-              className="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-muted"
             >
               Display Name
             </label>
@@ -219,14 +219,14 @@ export function FriendsManager({
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="e.g. Priya"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-lowest border border-surface-container-highest text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary-container text-sm"
+              className="bh-input text-sm"
             />
           </div>
 
           <button
             type="submit"
             disabled={isPending}
-            className="min-h-11 px-4 rounded-xl bg-primary-container text-on-primary-container text-xs sm:text-sm font-semibold shadow-[0_0_16px_rgba(37,99,235,0.3)] hover:brightness-110 disabled:opacity-60 cursor-pointer"
+            className="bh-btn-primary text-xs sm:text-sm"
           >
             {isPending ? "Creating..." : "Create Friend Account"}
           </button>
@@ -237,7 +237,7 @@ export function FriendsManager({
       {actionError && (
         <div
           role="alert"
-          className="rounded-xl border border-alert-red/60 bg-red-950/60 px-4 py-3 text-xs text-red-200"
+          className="bh-toast-error text-xs"
         >
           {actionError}
         </div>
@@ -245,14 +245,14 @@ export function FriendsManager({
       {actionSuccess && (
         <div
           role="status"
-          className="rounded-xl border border-secondary-emerald/50 bg-emerald-950/40 px-4 py-3 text-xs text-emerald-200"
+          className="bh-toast-success text-xs"
         >
           {actionSuccess}
         </div>
       )}
 
       {/* Allowed Users Directory */}
-      <section className="rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-5 sm:p-6 shadow-md">
+      <section className="bh-card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
             <h2 className="text-base font-bold text-on-surface tracking-tight">Allowed Users</h2>
@@ -496,35 +496,35 @@ export function FriendsManager({
       {/* One-Time Temporary Password Modal */}
       {oneTimeCreds && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/50 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="temp-creds-title"
         >
-          <div className="w-full max-w-md rounded-2xl border border-surface-container-highest bg-surface-container p-6 shadow-2xl space-y-4">
+          <div className="w-full max-w-md rounded-md border border-hairline bg-surface p-6 shadow-dialog space-y-4">
             <div className="space-y-1.5">
-              <span className="inline-block rounded-full bg-secondary-container/20 border border-secondary-emerald/40 px-3 py-0.5 text-[11px] font-semibold text-secondary-emerald">
+              <span className="bh-badge-positive text-[11px]">
                 Friend Account Created
               </span>
-              <h3 id="temp-creds-title" className="text-lg font-bold text-on-surface">
+              <h3 id="temp-creds-title" className="text-lg font-semibold text-foreground">
                 Save Temporary Password Now
               </h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
-                This temporary password is shown <strong className="text-on-surface">once only</strong>{" "}
+              <p className="text-xs text-muted leading-relaxed">
+                This temporary password is shown <strong className="text-foreground">once only</strong>{" "}
                 and is never stored or logged. Share it privately with{" "}
-                <strong className="text-on-surface">{oneTimeCreds.displayName}</strong>; they will be
+                <strong className="text-foreground">{oneTimeCreds.displayName}</strong>; they will be
                 required to set their own password right after scanning 2FA.
               </p>
             </div>
 
-            <div className="rounded-xl border border-surface-container-highest bg-surface-container-lowest p-4 space-y-2 text-xs">
+            <div className="rounded-md border border-hairline bg-surface-alt p-4 space-y-2 text-xs">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-on-surface-variant">Email</span>
-                <span className="font-mono text-on-surface select-all">{oneTimeCreds.email}</span>
+                <span className="text-muted">Email</span>
+                <span className="font-mono text-foreground select-all">{oneTimeCreds.email}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-on-surface-variant">Temporary Password</span>
-                <span className="font-mono font-bold text-primary-soft select-all">
+                <span className="text-muted">Temporary Password</span>
+                <span className="font-mono font-bold text-accent select-all">
                   {oneTimeCreds.temporaryPassword}
                 </span>
               </div>
@@ -534,14 +534,14 @@ export function FriendsManager({
               <button
                 type="button"
                 onClick={handleCopyCredentials}
-                className="min-h-10 px-4 rounded-xl bg-surface-container-high border border-surface-container-highest text-xs font-semibold text-on-surface hover:brightness-110 cursor-pointer"
+                className="bh-btn-secondary min-h-10 text-xs"
               >
                 {copiedCreds ? "Copied!" : "Copy Credentials"}
               </button>
               <button
                 type="button"
                 onClick={closeCredentialsModal}
-                className="min-h-10 px-4 rounded-xl bg-primary-container text-on-primary-container text-xs font-semibold hover:brightness-110 cursor-pointer"
+                className="bh-btn-primary min-h-10 text-xs"
               >
                 I&apos;ve saved it — Done
               </button>
@@ -553,19 +553,19 @@ export function FriendsManager({
       {/* Confirm Authenticator Reset Modal */}
       {resetTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/50 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="reset-mfa-title"
         >
-          <div className="w-full max-w-md rounded-2xl border border-surface-container-highest bg-surface-container p-6 shadow-2xl space-y-4">
+          <div className="w-full max-w-md rounded-md border border-hairline bg-surface p-6 shadow-dialog space-y-4">
             <div className="space-y-2">
-              <h3 id="reset-mfa-title" className="text-lg font-bold text-on-surface">
+              <h3 id="reset-mfa-title" className="text-lg font-semibold text-foreground">
                 Reset Two-Factor Authenticator?
               </h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
+              <p className="text-xs text-muted leading-relaxed">
                 This will remove all two-factor authenticator factors and sign{" "}
-                <strong className="text-on-surface">{resetTarget.display_name || resetTarget.email}</strong>{" "}
+                <strong className="text-foreground">{resetTarget.display_name || resetTarget.email}</strong>{" "}
                 ({resetTarget.email}) out of all active sessions. On their next sign-in, they will
                 set up a new authenticator QR code.
               </p>
@@ -576,7 +576,7 @@ export function FriendsManager({
                 type="button"
                 onClick={() => setResetTarget(null)}
                 disabled={isPending}
-                className="min-h-10 px-4 rounded-xl bg-surface-container-high border border-surface-container-highest text-xs font-semibold text-on-surface hover:brightness-110 cursor-pointer"
+                className="bh-btn-secondary min-h-10 text-xs"
               >
                 Cancel
               </button>
@@ -584,7 +584,7 @@ export function FriendsManager({
                 type="button"
                 onClick={handleConfirmReset}
                 disabled={isPending}
-                className="min-h-10 px-4 rounded-xl bg-alert-red text-white text-xs font-semibold hover:brightness-110 disabled:opacity-60 cursor-pointer"
+                className="min-h-10 px-4 rounded-md bg-negative text-on-indigo-ink text-xs font-semibold hover:opacity-90 disabled:opacity-60 cursor-pointer"
               >
                 {isPending ? "Resetting..." : "Confirm Reset"}
               </button>

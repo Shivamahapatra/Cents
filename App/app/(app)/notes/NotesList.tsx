@@ -51,16 +51,13 @@ export function NotesList({
   return (
     <div className="space-y-5">
       {/* Filter Tabs */}
-      <div className="flex gap-2 border-b border-surface-container-highest/60 pb-3">
+      <div className="bh-tabs pb-1">
         {(["open", "resolved", "all"] as const).map((s) => (
           <Link
             key={s}
             href={filterHref(s)}
-            className={`min-h-10 rounded-xl px-4 py-2 text-xs font-bold capitalize transition-all cursor-pointer ${
-              currentStatus === s
-                ? "bg-primary-container text-on-primary-container shadow-sm"
-                : "border border-surface-container-highest bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
-            }`}
+            data-active={currentStatus === s ? "true" : "false"}
+            className="bh-tab capitalize inline-flex items-center"
           >
             {s}
           </Link>
@@ -68,19 +65,21 @@ export function NotesList({
       </div>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-alert-red/70 bg-red-950/40 p-3 text-xs text-red-200 flex items-center gap-2">
-          <span aria-hidden="true">⚠</span>
+        <div role="alert" className="bh-toast-error flex items-center gap-2">
+          <span className="font-semibold" aria-hidden="true">!</span>
           <span>{error}</span>
         </div>
       )}
 
       {items.length === 0 ? (
-        <div className="rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-10 text-center shadow-sm">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-surface-container-highest bg-surface-container text-2xl" aria-hidden="true">
-            💬
+        <div className="bh-card p-10 text-center">
+          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-md border border-hairline bg-surface-alt text-muted" aria-hidden="true">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+            </svg>
           </div>
-          <p className="text-base font-bold text-on-surface">No audit remarks found</p>
-          <p className="mt-1 text-xs text-on-surface-variant max-w-sm mx-auto leading-relaxed">
+          <p className="text-base font-semibold text-foreground">No audit remarks found</p>
+          <p className="mt-1 text-xs text-muted max-w-sm mx-auto leading-relaxed">
             {currentStatus === "open"
               ? "All audit queries and remarks are currently resolved."
               : currentStatus === "resolved"
@@ -90,7 +89,7 @@ export function NotesList({
           <div className="mt-4">
             <Link
               href={ledgerBasePath}
-              className="inline-flex min-h-10 items-center rounded-xl border border-surface-container-highest bg-surface-container px-4 text-xs font-semibold text-on-surface hover:bg-surface-container-high transition-colors"
+              className="bh-btn-secondary text-xs"
             >
               Browse Ledger to leave remarks →
             </Link>

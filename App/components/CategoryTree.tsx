@@ -10,14 +10,11 @@ import { formatRupees } from "@/lib/money";
 import type { ActionResult } from "@/lib/session";
 import { LIMITS, type CategoryRow, type GoalRow, type GoalType } from "@/lib/types";
 
-const btn =
-  "min-h-10 rounded-xl border border-surface-container-highest bg-surface-container px-3 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container disabled:opacity-40 transition-all cursor-pointer";
-const primaryBtn =
-  "min-h-10 rounded-xl bg-primary-container px-3.5 py-1.5 text-xs font-semibold text-on-primary-container shadow-sm hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-soft disabled:opacity-50 transition-all cursor-pointer";
+const btn = "bh-btn-secondary min-h-10 text-xs";
+const primaryBtn = "bh-btn-primary min-h-10 text-xs";
 const dangerBtn =
-  "min-h-10 rounded-xl border border-alert-red/50 bg-red-950/40 px-3 py-1.5 text-xs font-semibold text-red-200 hover:bg-red-950/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-alert-red disabled:opacity-50 transition-all cursor-pointer";
-const inputClass =
-  "min-h-10 w-full rounded-xl border border-surface-container-highest bg-surface-container px-3.5 py-2 text-sm text-on-surface placeholder:text-outline-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container";
+  "min-h-10 rounded-md border border-negative/50 bg-negative-tint px-3 py-1.5 text-xs font-semibold text-negative hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-negative disabled:opacity-50 transition-colors cursor-pointer";
+const inputClass = "bh-input min-h-10 text-sm";
 
 type Editing =
   | { type: "add"; parentId: string | null }
@@ -320,7 +317,7 @@ export function CategoryTree({
           )}
 
           {isEditingHere("archive") && (
-            <div role="alert" className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-alert-amber/40 bg-amber-950/30 p-3 text-xs text-amber-200">
+            <div role="alert" className="bh-toast-warning flex w-full flex-wrap items-center gap-2 text-xs">
               <span className="flex-1">
                 Archive “{node.name}”? It disappears from pickers; old entries keep its name.
               </span>
@@ -376,8 +373,8 @@ export function CategoryTree({
   return (
     <div>
       {error && (
-        <p role="alert" className="mb-4 rounded-xl border border-alert-red/60 bg-red-950/40 px-3.5 py-2.5 text-xs sm:text-sm text-red-200 flex items-center gap-2">
-          <span aria-hidden="true">⚠</span>
+        <p role="alert" className="bh-toast-error mb-4 text-xs sm:text-sm flex items-center gap-2">
+          <span className="font-semibold" aria-hidden="true">!</span>
           <span>{error}</span>
         </p>
       )}

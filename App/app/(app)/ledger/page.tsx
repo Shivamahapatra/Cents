@@ -322,9 +322,11 @@ export default async function LedgerPage({ searchParams }: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold tracking-tight">Ledger & Audit Log</h1>
-        <p className="text-xs text-foreground-muted sm:text-sm">
-          Comprehensive financial vouchers for review, filtering, and audit remarks.
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          Ledger
+        </h1>
+        <p className="mt-0.5 text-sm text-muted">
+          Financial vouchers for review, filtering, and audit remarks.
         </p>
       </div>
 

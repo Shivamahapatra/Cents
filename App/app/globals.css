@@ -3,30 +3,229 @@
 @tailwind utilities;
 
 :root {
-  --background: #051424;
-  --surface: #122131;
-  --surface-raised: #1c2b3c;
-  --surface-border: #273647;
-  --foreground: #d4e4fa;
-  --foreground-muted: #c3c6d7;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --alert-red: #ef4444;
-  --alert-amber: #f59e0b;
+  color-scheme: light dark;
+
+  /* RGB triplets for Tailwind opacity-modifier support */
+  --bg-rgb: 247 244 238;            /* #F7F4EE */
+  --surface-rgb: 255 253 249;       /* #FFFDF9 */
+  --surface-alt-rgb: 239 234 224;   /* #EFEAE0 */
+  --surface-hover-rgb: 231 225 212; /* #E7E1D4 */
+  --border-rgb: 221 214 200;        /* #DDD6C8 */
+  --border-strong-rgb: 184 175 160; /* #B8AFA0 */
+
+  --text-rgb: 30 27 24;             /* #1E1B18 */
+  --text-muted-rgb: 90 83 75;       /* #5A534B */
+
+  --accent-rgb: 43 58 103;          /* #2B3A67 Ink Indigo */
+  --accent-hover-rgb: 33 45 82;     /* #212D52 */
+  --on-accent-rgb: 255 253 249;     /* #FFFDF9 */
+  --accent-tint-rgb: 236 239 247;   /* #ECEFF7 */
+
+  --positive-rgb: 27 99 69;         /* #1B6345 */
+  --positive-tint-rgb: 234 244 238; /* #EAF4EE */
+  --negative-rgb: 169 34 26;        /* #A9221A (negative amounts & errors only) */
+  --negative-tint-rgb: 251 236 235; /* #FBECEB */
+  --warning-rgb: 140 79 6;          /* #8C4F06 */
+  --warning-tint-rgb: 253 244 227;  /* #FDF4E3 */
+
+  /* Direct semantic aliases */
+  --background: rgb(var(--bg-rgb));
+  --surface: rgb(var(--surface-rgb));
+  --surface-raised: rgb(var(--surface-alt-rgb));
+  --surface-border: rgb(var(--border-rgb));
+  --foreground: rgb(var(--text-rgb));
+  --foreground-muted: rgb(var(--text-muted-rgb));
+  --accent: rgb(var(--accent-rgb));
+  --accent-hover: rgb(var(--accent-hover-rgb));
+  --alert-red: rgb(var(--negative-rgb));
+  --alert-amber: rgb(var(--warning-rgb));
+
+  /* Bahi Khata geometry & elevation (shadows reserved for dialogs & sheets only) */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --shadow-dialog: 0 16px 36px rgba(30, 27, 24, 0.16);
+  --shadow-sheet: 0 -10px 28px rgba(30, 27, 24, 0.14);
 }
 
-body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  min-height: 100vh;
-  -webkit-font-smoothing: antialiased;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-rgb: 20 18 16;             /* #141210 */
+    --surface-rgb: 29 26 23;        /* #1D1A17 */
+    --surface-alt-rgb: 38 34 30;    /* #26221E */
+    --surface-hover-rgb: 48 43 38;  /* #302B26 */
+    --border-rgb: 52 47 41;         /* #342F29 */
+    --border-strong-rgb: 79 72 64;  /* #4F4840 */
+
+    --text-rgb: 243 239 231;        /* #F3EFE7 */
+    --text-muted-rgb: 176 168 156;  /* #B0A89C */
+
+    --accent-rgb: 143 163 217;      /* #8FA3D9 Pale Indigo */
+    --accent-hover-rgb: 165 183 230;/* #A5B7E6 */
+    --on-accent-rgb: 18 22 34;      /* #121622 */
+    --accent-tint-rgb: 30 37 56;    /* #1E2538 */
+
+    --positive-rgb: 94 194 149;     /* #5EC295 */
+    --positive-tint-rgb: 22 42 34;  /* #162A22 */
+    --negative-rgb: 240 122 118;    /* #F07A76 (negative amounts & errors only) */
+    --negative-tint-rgb: 46 25 24;  /* #2E1918 */
+    --warning-rgb: 232 174 78;      /* #E8AE4E */
+    --warning-tint-rgb: 43 34 20;   /* #2B2214 */
+
+    --shadow-dialog: 0 18px 42px rgba(0, 0, 0, 0.55);
+    --shadow-sheet: 0 -10px 32px rgba(0, 0, 0, 0.48);
+  }
 }
 
+@layer base {
+  html {
+    font-family: var(--font-ibm-plex-sans), "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-ibm-plex-sans), "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    caret-color: var(--accent);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-fraunces), Georgia, serif;
+    text-wrap: balance;
+  }
+
+  /* Keep currency inputs and numeric tables tabular in IBM Plex Sans */
+  input[type="number"],
+  input[inputmode="decimal"],
+  table,
+  td,
+  th {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    background-color: rgb(var(--accent-tint-rgb));
+    color: rgb(var(--accent-rgb));
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Buttons */
+  .bh-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 text-sm font-semibold rounded-[4px] border border-accent bg-accent text-on-primary-container hover:bg-accent-hover transition-colors cursor-pointer disabled:opacity-60;
+  }
+
+  .bh-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 text-sm font-semibold rounded-[4px] border border-hairline-strong bg-surface text-foreground hover:bg-paper-hover transition-colors cursor-pointer disabled:opacity-60;
+  }
+
+  .bh-btn-danger {
+    @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 text-sm font-semibold rounded-[4px] border border-negative/40 bg-negative-tint text-negative hover:bg-negative/15 transition-colors cursor-pointer disabled:opacity-60;
+  }
+
+  .bh-btn-ghost {
+    @apply inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-1.5 text-sm font-medium rounded-[4px] text-foreground-muted hover:text-foreground hover:bg-paper-hover transition-colors cursor-pointer disabled:opacity-60;
+  }
+
+  /* Inputs & Selects */
+  .bh-input,
+  .bh-select {
+    @apply w-full min-h-[44px] px-3.5 py-2 text-sm rounded-[4px] border border-hairline-strong bg-surface text-foreground placeholder:text-foreground-muted/70 tabular-nums focus:outline-none focus:border-accent;
+  }
+
+  /* Cards & Hairline Sections (zero shadow) */
+  .bh-card {
+    @apply rounded-[6px] border border-hairline bg-surface text-foreground;
+  }
+
+  .bh-rule-section {
+    @apply border-t border-hairline pt-5;
+  }
+
+  /* Tables */
+  .bh-table {
+    @apply w-full text-left border-collapse text-xs sm:text-sm tabular-nums;
+  }
+  .bh-table thead tr {
+    @apply border-b border-hairline bg-surface-raised text-[11px] uppercase tracking-wider text-foreground-muted;
+  }
+  .bh-table tbody tr {
+    @apply border-b border-hairline/70 hover:bg-paper-hover/60 transition-colors;
+  }
+
+  /* Tabs / Segmented Controls */
+  .bh-tabs {
+    @apply inline-flex items-center gap-1 p-1 rounded-[6px] border border-hairline bg-surface-raised;
+  }
+  .bh-tab {
+    @apply min-h-[40px] px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-[4px] text-foreground-muted hover:text-foreground transition-colors cursor-pointer;
+  }
+  .bh-tab-active,
+  .bh-tab[data-active="true"] {
+    @apply bg-accent text-on-primary-container;
+  }
+
+  /* Toasts / Alerts */
+  .bh-toast {
+    @apply rounded-[6px] border border-hairline bg-surface-raised px-4 py-3 text-xs sm:text-sm text-foreground flex items-center justify-between gap-3;
+  }
+  .bh-toast-error {
+    @apply rounded-[6px] border border-negative/40 bg-negative-tint px-4 py-3 text-xs sm:text-sm text-negative flex items-start gap-2;
+  }
+  .bh-toast-warn,
+  .bh-toast-warning {
+    @apply rounded-[6px] border border-warning/40 bg-warning-tint px-4 py-3 text-xs sm:text-sm text-warning flex items-start gap-2;
+  }
+  .bh-toast-success {
+    @apply rounded-[6px] border border-positive/40 bg-positive-tint px-4 py-3 text-xs sm:text-sm text-positive flex items-start gap-2;
+  }
+
+  /* Rectangular Micro Badges (never pills) */
+  .bh-badge {
+    @apply inline-flex items-center gap-1 rounded-[4px] border border-hairline bg-surface-raised px-2 py-0.5 text-[11px] font-semibold text-foreground-muted;
+  }
+  .bh-badge-accent,
+  .bh-badge-indigo {
+    @apply inline-flex items-center gap-1 rounded-[4px] border border-accent/30 bg-indigo-tint px-2 py-0.5 text-[11px] font-semibold text-accent;
+  }
+  .bh-badge-positive {
+    @apply inline-flex items-center gap-1 rounded-[4px] border border-positive/35 bg-positive-tint px-2 py-0.5 text-[11px] font-semibold text-positive;
+  }
+  .bh-badge-negative {
+    @apply inline-flex items-center gap-1 rounded-[4px] border border-negative/35 bg-negative-tint px-2 py-0.5 text-[11px] font-semibold text-negative;
+  }
+  .bh-badge-warning {
+    @apply inline-flex items-center gap-1 rounded-[4px] border border-warning/35 bg-warning-tint px-2 py-0.5 text-[11px] font-semibold text-warning;
+  }
+
+  /* Elevated overlays ONLY (dialogs & bottom sheets) */
+  .bh-dialog {
+    @apply rounded-[6px] border border-hairline bg-surface text-foreground shadow-dialog;
+  }
+  .bh-sheet {
+    @apply rounded-t-[6px] border-t border-hairline bg-surface text-foreground shadow-sheet;
+  }
+}
+
+/* Custom subtle scrollbars tuned to paper/ink palette */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgb(var(--bg-rgb));
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--border-strong-rgb));
+  border-radius: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -38,4 +237,3 @@ body {
     animation: none !important;
   }
 }
-

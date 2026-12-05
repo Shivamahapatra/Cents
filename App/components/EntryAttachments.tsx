@@ -39,6 +39,7 @@ export function EntryAttachments({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [uploading, startUpload] = useTransition();
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -127,9 +128,6 @@ export function EntryAttachments({
   }
 
   async function handleDelete(attachmentId: string) {
-    if (!confirm("Are you sure you want to permanently delete this receipt file?")) {
-      return;
-    }
     setError(null);
     setDeletingId(attachmentId);
     try {
@@ -137,6 +135,7 @@ export function EntryAttachments({
       if (res.ok) {
         const next = attachments.filter((a) => a.id !== attachmentId);
         setAttachments(next);
+        setConfirmDeleteId(null);
         onCountChange?.(next.length);
       } else {
         setError(res.error);
@@ -150,9 +149,12 @@ export function EntryAttachments({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-          <span>📎</span> Receipts & Bills
+          <svg className="w-4 h-4 text-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+          </svg>
+          <span>Receipts &amp; bills</span>
           {attachments.length > 0 && (
-            <span className="rounded-full bg-surface-raised px-2 py-0.5 text-xs text-foreground-muted">
+            <span className="bh-badge tabular-nums">
               {attachments.length}
             </span>
           )}
@@ -160,51 +162,75 @@ export function EntryAttachments({
       </div>
 
       {loading ? (
-        <p className="text-xs text-foreground-muted">Loading receipts…</p>
+        <p className="text-xs text-muted">Loading receipts…</p>
       ) : attachments.length === 0 ? (
-        <p className="text-xs text-foreground-muted italic">No receipts attached to this entry.</p>
+        <p className="text-xs text-muted">No receipts attached to this entry.</p>
       ) : (
-        <ul className="space-y-2">
-          {attachments.map((att) => (
-            <li
-              key={att.id}
-              className="flex items-center justify-between gap-3 rounded-lg border border-surface-border bg-surface-raised/50 p-2.5 text-xs"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium text-foreground">{att.file_name}</p>
-                <p className="text-[11px] text-foreground-muted">
-                  {formatAttachmentSize(att.file_size_bytes)} · {formatDateTimeIST(att.created_at)}
-                </p>
-              </div>
+        <ul className="divide-y divide-hairline border-y border-hairline">
+          {attachments.map((att) => {
+            const isConfirming = confirmDeleteId === att.id;
+            return (
+              <li
+                key={att.id}
+                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 py-2.5 text-xs"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium text-foreground">{att.file_name}</p>
+                  <p className="text-[11px] text-muted font-sans tabular-nums">
+                    {formatAttachmentSize(att.file_size_bytes)} · {formatDateTimeIST(att.created_at)}
+                  </p>
+                </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => handleView(att)}
-                  disabled={openingId === att.id}
-                  className="rounded border border-surface-border bg-surface px-2.5 py-1 text-xs font-semibold text-blue-400 hover:text-blue-300 disabled:opacity-60"
-                >
-                  {openingId === att.id ? "Opening…" : "View / Download"}
-                </button>
-
-                {canDelete && (
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() => handleDelete(att.id)}
-                    disabled={deletingId === att.id}
-                    className="rounded border border-surface-border bg-surface px-2.5 py-1 text-xs font-semibold text-red-400 hover:text-red-300 disabled:opacity-60"
+                    onClick={() => handleView(att)}
+                    disabled={openingId === att.id}
+                    className="min-h-11 lg:min-h-9 px-2.5 rounded border border-hairline bg-surface hover:bg-surface-hover text-xs font-semibold text-accent disabled:opacity-60 cursor-pointer"
                   >
-                    {deletingId === att.id ? "Deleting…" : "Delete"}
+                    {openingId === att.id ? "Opening…" : "View / Download"}
                   </button>
-                )}
-              </div>
-            </li>
-          ))}
+
+                  {canDelete && !isConfirming && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(att.id)}
+                      disabled={deletingId === att.id}
+                      className="min-h-11 lg:min-h-9 px-2.5 rounded border border-hairline bg-surface hover:bg-surface-hover text-xs font-semibold text-muted hover:text-negative disabled:opacity-60 cursor-pointer"
+                    >
+                      Delete
+                    </button>
+                  )}
+
+                  {canDelete && isConfirming && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(att.id)}
+                        disabled={deletingId === att.id}
+                        className="bh-btn-danger min-h-11 lg:min-h-9 px-2.5 py-1 text-xs"
+                      >
+                        {deletingId === att.id ? "Deleting…" : "Confirm delete"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        disabled={deletingId === att.id}
+                        className="min-h-11 lg:min-h-9 px-2.5 rounded border border-hairline bg-surface text-xs font-medium text-muted hover:text-foreground cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
 
       {canUpload && (
-        <form onSubmit={handleUpload} className="mt-3 space-y-2 border-t border-surface-border/60 pt-3">
+        <form onSubmit={handleUpload} className="mt-3 space-y-2 border-t border-hairline pt-3">
           <div className="space-y-1">
             <label htmlFor="receipt-file-input" className="block text-xs font-medium text-foreground">
               Attach a receipt or bill (JPEG, PNG, WebP, PDF up to 10MB)
@@ -215,19 +241,19 @@ export function EntryAttachments({
               accept="image/jpeg,image/png,image/webp,application/pdf"
               onChange={handleFileSelect}
               disabled={uploading}
-              className="block w-full text-xs text-foreground-muted file:mr-3 file:min-h-9 file:rounded-lg file:border-0 file:bg-surface-raised file:px-3 file:py-1 file:text-xs file:font-semibold file:text-foreground hover:file:bg-surface-border cursor-pointer"
+              className="block w-full text-xs text-muted file:mr-3 file:min-h-11 lg:file:min-h-9 file:rounded file:border file:border-hairline file:bg-surface-alt file:px-3 file:py-1 file:text-xs file:font-semibold file:text-foreground hover:file:bg-surface-hover cursor-pointer"
             />
           </div>
 
-          <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between pt-1">
-            <p className="text-[11px] text-foreground-muted">
-              🔒 Receipts are private and visible only to you and, if sharing is on, the CA.
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between pt-1">
+            <p className="text-[11px] text-muted">
+              Receipts are private and visible only to you and, if sharing is on, the CA.
             </p>
 
             <button
               type="submit"
               disabled={!selectedFile || uploading}
-              className="min-h-9 rounded-lg bg-accent px-4 text-xs font-semibold text-white hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-50"
+              className="bh-btn-primary text-xs"
             >
               {uploading ? "Uploading receipt…" : "Upload receipt"}
             </button>
@@ -236,8 +262,7 @@ export function EntryAttachments({
       )}
 
       {error && (
-        <p role="alert" className="rounded-lg border border-alert-red/60 bg-red-950/40 px-3 py-2 text-xs text-red-200">
-          <span aria-hidden="true">⚠ </span>
+        <p role="alert" className="bh-toast-error text-xs">
           {error}
         </p>
       )}

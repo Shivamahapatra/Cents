@@ -64,12 +64,9 @@ export default function ChangePasswordPage() {
         </div>
 
         {error && (
-          <div
-            role="alert"
-            className="mb-5 p-3 rounded-lg bg-red-950/50 border border-alert-red text-red-200 text-sm flex items-start gap-2"
-          >
+          <div role="alert" className="mb-5 bh-toast-error">
             <svg
-              className="w-5 h-5 text-alert-red shrink-0 mt-0.5"
+              className="w-5 h-5 shrink-0 mt-0.5"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -87,12 +84,9 @@ export default function ChangePasswordPage() {
         )}
 
         {success && (
-          <div
-            role="status"
-            className="mb-5 p-3 rounded-lg bg-emerald-950/50 border border-emerald-500 text-emerald-200 text-sm flex items-start gap-2"
-          >
+          <div role="status" className="mb-5 bh-toast-success">
             <svg
-              className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5"
+              className="w-5 h-5 shrink-0 mt-0.5"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -124,7 +118,7 @@ export default function ChangePasswordPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg bg-surface-raised border border-surface-border text-foreground placeholder-foreground-muted/50 focus:outline-none focus:ring-2 focus:ring-accent text-sm"
+              className="bh-input"
               placeholder="••••••••••••"
             />
           </div>
@@ -143,7 +137,7 @@ export default function ChangePasswordPage() {
               required
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg bg-surface-raised border border-surface-border text-foreground placeholder-foreground-muted/50 focus:outline-none focus:ring-2 focus:ring-accent text-sm"
+              className="bh-input"
               placeholder="••••••••••••"
             />
           </div>
@@ -151,7 +145,7 @@ export default function ChangePasswordPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 px-4 rounded-lg bg-accent hover:bg-accent-hover text-white font-medium text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface focus:ring-accent disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+            className="w-full bh-btn-primary mt-2"
           >
             {loading ? "Updating..." : "Update Password"}
           </button>

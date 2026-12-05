@@ -1,7 +1,5 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
-import { CalendarLendingStrip } from "@/components/CalendarLendingStrip";
-import { MonthNav } from "@/components/MonthNav";
 import { SpendingCalendar } from "@/components/SpendingCalendar";
 import { currentMonthIST, isMonthBeforeTrackingStart, monthBounds, todayIST } from "@/lib/dates";
 import { computeMonthLendingFlow } from "@/lib/lendings";
@@ -87,41 +85,17 @@ export default async function CalendarPage({ searchParams }: Props) {
   const isBeforeTrackingStart = isMonthBeforeTrackingStart(month, trackingStartMonth);
 
   return (
-    <div className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-      {/* Page Title & Month Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-black text-on-surface tracking-tight">
-            Spending Calendar
-          </h1>
-          <p className="text-xs sm:text-sm text-on-surface-variant mt-0.5">
-            Daily spending heatmap, income markers, and entry drill-downs
-          </p>
-        </div>
-
-        <MonthNav
-          basePath="/calendar"
-          month={month}
-          showDeleted={showDeleted}
-          canToggleDeleted={true}
-        />
-      </div>
-
-      {/* Calendar & Heatmap */}
-      <SpendingCalendar
-        dailySpendRows={dailySpendRows}
-        trackingStartMonth={trackingStartMonth}
-        initialToday={todayIST()}
-        month={month}
-        basePath=""
-        transactions={transactions}
-        income={income}
-        isBeforeTrackingStart={isBeforeTrackingStart}
-      />
-
-      {!isBeforeTrackingStart && (
-        <CalendarLendingStrip month={month} flow={monthLendingFlow} />
-      )}
-    </div>
+    <SpendingCalendar
+      dailySpendRows={dailySpendRows}
+      trackingStartMonth={trackingStartMonth}
+      initialToday={todayIST()}
+      month={month}
+      basePath=""
+      transactions={transactions}
+      income={income}
+      isBeforeTrackingStart={isBeforeTrackingStart}
+      showDeleted={showDeleted}
+      lendingFlow={monthLendingFlow}
+    />
   );
 }

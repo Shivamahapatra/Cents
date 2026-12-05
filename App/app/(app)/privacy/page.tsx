@@ -113,10 +113,10 @@ export default function PrivacyPage() {
         </p>
       </section>
 
-      <div className="pt-6 border-t border-surface-border">
+      <div className="pt-6 border-t border-hairline">
         <Link
           href="/settings"
-          className="text-xs font-semibold text-blue-400 hover:underline"
+          className="text-xs font-semibold text-accent hover:underline"
         >
           ← Back to Settings
         </Link>

@@ -1,9 +1,6 @@
 import { redirect } from "next/navigation";
-import { EntryList } from "@/components/EntryList";
-import { MonthNav } from "@/components/MonthNav";
-import { SpendingBreakdownCard } from "@/components/SpendingBreakdownCard";
-import { currentMonthIST, isValidMonth, monthBounds, monthLabel } from "@/lib/dates";
-import { formatRupees } from "@/lib/money";
+import { MonthlyEntriesView } from "@/components/MonthlyEntriesView";
+import { currentMonthIST, isValidMonth, monthBounds } from "@/lib/dates";
 import { loadRecurringLinksForTxIds, postDueRecurringBillsSafe } from "@/lib/recurringServer";
 import { getSession } from "@/lib/session";
 import {
@@ -61,40 +58,23 @@ export default async function TransactionsPage({
   });
   const categories = (cats ?? []) as CategoryRow[];
   const live = rows.filter((r) => r.deleted_at === null);
-  const total = live.reduce((sum, r) => sum + r.amount_paise, 0);
   const breakdown = buildSpendingBreakdown(
     aggregateTransactionsToCategorySpend(live),
     categories,
   );
 
   return (
-    <section aria-labelledby="spend-heading">
-      <h1 id="spend-heading" className="mb-4 text-xl font-bold">Spending</h1>
-      <MonthNav basePath="/transactions" month={month} showDeleted={showDeleted} canToggleDeleted={true} />
-
-      {error && (
-        <p role="alert" className="mb-4 rounded-lg border border-alert-red/60 bg-red-950/40 px-3 py-2 text-sm text-red-200">
-          <span aria-hidden="true">⚠ </span>Could not load spending. Please refresh.
-        </p>
-      )}
-
-      {!error && (
-        <SpendingBreakdownCard month={month} breakdown={breakdown} className="mb-6" />
-      )}
-
-      {live.length > 0 && (
-        <p className="mb-4 text-sm text-foreground-muted tabular-nums">
-          Total this month: <span className="font-semibold text-foreground">{formatRupees(total)}</span>
-        </p>
-      )}
-
-      {rows.length === 0 && !error ? (
-        <div className="rounded-xl border border-surface-border bg-surface p-8 text-center text-sm text-foreground-muted">
-          No spending logged for {monthLabel(month)}. Use the + button to add one.
-        </div>
-      ) : (
-        <EntryList kind="spend" rows={rows} categories={categories} />
-      )}
-    </section>
+    <MonthlyEntriesView
+      kind="spend"
+      month={month}
+      basePath="/transactions"
+      showDeleted={showDeleted}
+      canToggleDeleted={true}
+      canEdit={true}
+      error={Boolean(error)}
+      rows={rows}
+      categories={categories}
+      breakdown={breakdown}
+    />
   );
 }

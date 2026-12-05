@@ -253,15 +253,17 @@ export function SummaryView({
 
       {/* Unsure Items Highlight Banner */}
       {totalUnsureEntries > 0 && (
-        <div className="rounded-2xl border border-alert-amber/60 bg-amber-950/30 p-4 text-amber-200 shadow-sm">
+        <div className="bh-toast-warning p-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5">
-              <span className="text-xl shrink-0" aria-hidden="true">⚠</span>
+              <svg className="w-4 h-4 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+              </svg>
               <div>
-                <h3 className="text-sm font-bold text-amber-100">
+                <h3 className="text-sm font-semibold text-warning">
                   {totalUnsureEntries} {totalUnsureEntries === 1 ? "entry" : "entries"} flagged as Unsure ({formatRupees(totalUnsurePaise)})
                 </h3>
-                <p className="mt-0.5 text-xs text-amber-200/80 leading-relaxed">
+                <p className="mt-0.5 text-xs text-muted leading-relaxed">
                   {unsureIncome.entries > 0 && `${unsureIncome.entries} income (${formatRupees(unsureIncome.gross_paise)})`}
                   {unsureIncome.entries > 0 && unsureSpend.entries > 0 && " · "}
                   {unsureSpend.entries > 0 && `${unsureSpend.entries} spend (${formatRupees(unsureSpend.amount_paise)})`}
@@ -272,7 +274,7 @@ export function SummaryView({
 
             <Link
               href={ledgerUnsureLink}
-              className="shrink-0 self-start sm:self-auto rounded-xl border border-amber-500/60 bg-amber-950/60 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-900/60 transition-colors"
+              className="bh-btn-secondary shrink-0 self-start sm:self-auto text-xs"
             >
               Review in Ledger →
             </Link>
@@ -378,7 +380,7 @@ export function SummaryView({
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 pt-2">
           {/* Business Categories */}
           <div className="space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-purple-300">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-accent">
               Business Spending Breakdown
             </h3>
             {businessCatList.length === 0 ? (

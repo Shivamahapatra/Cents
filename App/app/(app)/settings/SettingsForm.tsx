@@ -270,9 +270,9 @@ export function SettingsForm({
       {isDemo && (
         <div
           role="status"
-          className="rounded-xl border border-alert-amber/40 bg-amber-950/30 p-3.5 text-xs text-amber-200 flex items-center gap-2"
+          className="bh-toast-warning flex items-center gap-2"
         >
-          <span aria-hidden="true">⚠</span>
+          <span className="font-semibold" aria-hidden="true">!</span>
           <span>
             Demo account: settings, CA sharing, password changes, and data exports are disabled.
           </span>
@@ -348,8 +348,8 @@ export function SettingsForm({
             </div>
 
             {hasHistoricalChange && (
-              <div role="alert" className="rounded-xl border border-alert-amber/60 bg-amber-950/40 p-3.5 text-xs text-amber-200 flex items-start gap-2">
-                <span aria-hidden="true" className="font-bold shrink-0">⚠</span>
+              <div role="alert" className="bh-toast-warning flex items-start gap-2">
+                <span aria-hidden="true" className="font-bold shrink-0">!</span>
                 <span>
                   <strong>Note:</strong> You have existing income or spending records. Modifying the opening balance or tracking start month will alter past and current balance calculations.
                 </span>
@@ -461,8 +461,8 @@ export function SettingsForm({
             </div>
 
             {error && (
-              <div role="alert" className="rounded-xl border border-alert-red/70 bg-red-950/40 p-3 text-xs text-red-200 flex items-center gap-2">
-                <span aria-hidden="true">⚠</span>
+              <div role="alert" className="bh-toast-error flex items-center gap-2">
+                <span className="font-semibold" aria-hidden="true">!</span>
                 <span>{error}</span>
               </div>
             )}
@@ -473,7 +473,7 @@ export function SettingsForm({
                   type="button"
                   onClick={reload}
                   disabled={pending}
-                  className="px-4 py-2 rounded-xl border border-surface-container-highest bg-surface-container text-xs font-semibold text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+                  className="bh-btn-secondary text-xs"
                 >
                   Reload latest version
                 </button>
@@ -481,7 +481,7 @@ export function SettingsForm({
             )}
 
             {saved && (
-              <div role="status" className="rounded-xl border border-secondary-emerald/50 bg-emerald-950/40 p-3 text-xs text-secondary-emerald flex items-center gap-2">
+              <div role="status" className="bh-toast-success flex items-center gap-2">
                 <span>✓</span>
                 <span>Settings saved successfully.</span>
               </div>
@@ -491,7 +491,7 @@ export function SettingsForm({
               <button
                 type="submit"
                 disabled={pending || isDemo}
-                className="px-6 py-2.5 rounded-xl bg-primary-container text-on-primary-container text-xs font-bold shadow-[0_0_16px_rgba(37,99,235,0.4)] hover:brightness-110 active:scale-95 transition-all disabled:opacity-60 cursor-pointer"
+                className="bh-btn-primary text-xs"
               >
                 {isDemo ? "Disabled in Demo" : pending ? "Saving…" : "Save Settings"}
               </button>
@@ -502,41 +502,40 @@ export function SettingsForm({
         {/* SIDE COLUMN: SECURITY, EXPORTS & PRIVACY (Right / 5 cols) */}
         <div className="lg:col-span-5 space-y-6">
           {/* Card 3: Account Security */}
-          <div className="rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-5 sm:p-6 shadow-sm space-y-4">
-            <div className="flex items-center gap-2.5 border-b border-surface-container-highest/60 pb-3">
-              <span className="text-lg" aria-hidden="true">🔒</span>
-              <h2 className="text-sm sm:text-base font-bold text-on-surface">Account Security</h2>
+          <div className="bh-card p-5 sm:p-6 space-y-4">
+            <div className="flex items-center gap-2.5 border-b border-hairline pb-3">
+              <h2 className="text-sm sm:text-base font-semibold text-foreground">Account Security</h2>
             </div>
 
             <div className="space-y-3">
               {!isDemo && (
-                <div className="rounded-xl border border-surface-container-highest bg-surface-container p-3.5 flex items-center justify-between gap-3">
+                <div className="rounded-md border border-hairline bg-surface-alt p-3.5 flex items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-xs font-semibold text-on-surface">Account Password</h3>
-                    <p className="text-[11px] text-on-surface-variant">Update your account credentials</p>
+                    <h3 className="text-xs font-semibold text-foreground">Account Password</h3>
+                    <p className="text-[11px] text-muted">Update your account credentials</p>
                   </div>
                   <Link
                     href="/change-password"
-                    className="px-3 py-1.5 rounded-lg border border-surface-container-highest bg-surface-container-low hover:bg-surface-container-high text-xs font-semibold text-primary-soft hover:text-white transition-colors cursor-pointer"
+                    className="bh-btn-secondary min-h-9 px-3 py-1.5 text-xs"
                   >
                     Change →
                   </Link>
                 </div>
               )}
 
-              <div className="rounded-xl border border-surface-container-highest bg-surface-container p-3.5 flex items-center justify-between gap-3">
+              <div className="rounded-md border border-hairline bg-surface-alt p-3.5 flex items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-xs font-semibold text-on-surface">Authenticator (TOTP)</h3>
-                  <p className="text-[11px] text-on-surface-variant">
+                  <h3 className="text-xs font-semibold text-foreground">Authenticator (TOTP)</h3>
+                  <p className="text-[11px] text-muted">
                     {isDemo ? "Skipped for the demo account" : "Mandatory two-factor authentication"}
                   </p>
                 </div>
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                  className={
                     isDemo
-                      ? "bg-amber-950/40 border border-alert-amber/40 text-amber-200"
-                      : "bg-secondary-emerald/15 border border-secondary-emerald/30 text-secondary-emerald"
-                  }`}
+                      ? "bh-badge-warning uppercase"
+                      : "bh-badge-positive uppercase"
+                  }
                 >
                   {isDemo ? "Demo" : "Active"}
                 </span>
@@ -758,30 +757,29 @@ export function SettingsForm({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/80 backdrop-blur-md p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/50 p-4"
         >
-          <div className="w-full max-w-md rounded-2xl border border-surface-container-highest bg-surface-container-low p-6 shadow-2xl space-y-4">
-            <div className="flex items-center gap-3 border-b border-surface-container-highest/60 pb-3">
-              <span className="text-2xl" aria-hidden="true">🤝</span>
-              <h3 className="text-base font-bold text-on-surface">
+          <div className="w-full max-w-md rounded-md border border-hairline bg-surface p-6 shadow-dialog space-y-4">
+            <div className="flex items-center gap-3 border-b border-hairline pb-3">
+              <h3 className="text-base font-semibold text-foreground">
                 Share Ledger with CA Khanak?
               </h3>
             </div>
-            <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+            <p className="text-xs sm:text-sm text-muted leading-relaxed">
               Are you sure you want to share your ledger? Khanak will be granted read-only visibility to inspect your vouchers, category breakdown, summaries, and leave audit notes. She will not be able to modify or delete any of your entries. You can revoke access at any time.
             </p>
             <div className="flex justify-end gap-2.5 pt-2">
               <button
                 type="button"
                 onClick={() => setConfirmingShareModal(false)}
-                className="px-4 py-2 rounded-xl border border-surface-container-highest bg-surface-container text-xs font-semibold text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+                className="bh-btn-secondary text-xs"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={confirmShare}
-                className="px-4 py-2 rounded-xl bg-primary-container text-on-primary-container text-xs font-bold hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+                className="bh-btn-primary text-xs"
               >
                 Confirm & Enable Sharing
               </button>
