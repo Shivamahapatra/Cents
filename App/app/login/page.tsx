@@ -1,8 +1,42 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { checkIsDemoUser } from "@/lib/demo";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+
+const REASON_MESSAGES: Record<string, string> = {
+  session_error: "Your session could not be verified. Please sign in again.",
+  unauthorized:
+    "Your account is not authorised to access this ledger. Please sign in with an approved account.",
+};
+
+function LoginReasonNotice() {
+  const searchParams = useSearchParams();
+  const reason = searchParams.get("reason");
+  const message = reason ? REASON_MESSAGES[reason] : undefined;
+  if (!message) return null;
+
+  return (
+    <div role="status" className="mt-5 bh-toast-warn">
+      <svg
+        className="w-4 h-4 shrink-0 mt-0.5"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+        />
+      </svg>
+      <span className="leading-relaxed">{message}</span>
+    </div>
+  );
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -43,8 +77,8 @@ export default function LoginPage() {
       if (aalData?.currentLevel === "aal2") {
         router.push("/");
       } else {
-        const { data: isDemoDb } = await supabase.rpc("is_demo_user");
-        if (isDemoDb === true) {
+        const isDemoDb = await checkIsDemoUser(supabase);
+        if (isDemoDb) {
           router.push("/");
         } else if (aalData?.nextLevel === "aal2") {
           router.push("/mfa/verify");
@@ -118,7 +152,12 @@ export default function LoginPage() {
               </p>
             </div>
 
-            {/* Error Message */}
+            {/* Reason / Error Message */}
+            {!error && (
+              <Suspense fallback={null}>
+                <LoginReasonNotice />
+              </Suspense>
+            )}
             {error && (
               <div role="alert" className="mt-5 bh-toast-error">
                 <svg

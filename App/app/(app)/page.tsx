@@ -33,7 +33,7 @@ export default async function DashboardPage({ searchParams }: Props) {
   const session = await getSession();
   if (!session) redirect("/login");
   if (session.role === "auditor") redirect("/customers");
-  if (session.role !== "customer" || !session.customerId) redirect("/login");
+  if (session.role !== "customer" || !session.customerId) redirect("/login?reason=unauthorized");
 
   const params = await searchParams;
   const currentMonth = currentMonthIST();

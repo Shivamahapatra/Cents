@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { checkIsDemoUser } from "@/lib/demo";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -56,23 +57,33 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   }
 
-  // 2. Authenticated user visiting /login: redirect to root
-  if (isLoginPage) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/";
-    return NextResponse.redirect(url);
-  }
-
-  // 3. MFA enforcement via Authenticator Assurance Level (AAL)
+  // 2. Check Authenticator Assurance Level (AAL) before redirecting away from /login
+  // so AAL errors or /login?reason=... notices never oscillate between / and /login.
   const { data: aalData, error: aalError } =
     await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
 
-  if (aalError) {
+  if (aalError || !aalData) {
+    if (isLoginPage) {
+      return supabaseResponse;
+    }
     const url = request.nextUrl.clone();
     url.pathname = "/login";
+    url.search = "?reason=session_error";
     return NextResponse.redirect(url);
   }
 
+  // 3. Authenticated user visiting /login: stay if a ?reason= notice is present, else go to /
+  if (isLoginPage) {
+    if (request.nextUrl.searchParams.has("reason")) {
+      return supabaseResponse;
+    }
+    const url = request.nextUrl.clone();
+    url.pathname = "/";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
+  // 4. MFA enforcement via Authenticator Assurance Level (AAL)
   if (aalData.currentLevel === "aal2") {
     // Fully MFA verified: if navigating to MFA verify, redirect to dashboard
     if (isMfaVerifyPage) {
@@ -84,8 +95,8 @@ export async function updateSession(request: NextRequest) {
   }
 
   // Only the database-flagged demo user (allowed_users.is_demo = true) skips AAL2.
-  const { data: isDemoDb } = await supabase.rpc("is_demo_user");
-  if (isDemoDb === true) {
+  const isDemoDb = await checkIsDemoUser(supabase);
+  if (isDemoDb) {
     if (isMfaVerifyPage || isMfaEnrollPage || isChangePasswordPage || isFriendsPage) {
       const url = request.nextUrl.clone();
       url.pathname = "/";

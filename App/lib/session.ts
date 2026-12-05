@@ -60,6 +60,14 @@ export function invalidateSessionCache(): void {
   store.session = undefined;
 }
 
+/** Detects Postgres 42703 ("undefined_column") on `allowed_users.is_demo` before migration 00016 runs. */
+function isMissingIsDemoColumnError(
+  error: { code?: string; message?: string } | null | undefined,
+): boolean {
+  if (!error || error.code !== "42703") return false;
+  return !error.message || /is_demo/i.test(error.message);
+}
+
 /** Returns the logged-in user's session and role, or null when logged out. Runs as the user (RLS applies). */
 export async function getSession(options?: { forceFresh?: boolean }): Promise<Session | null> {
   const store = getRequestSessionStore();
@@ -90,14 +98,50 @@ export async function getSession(options?: { forceFresh?: boolean }): Promise<Se
       .maybeSingle(),
   ]);
 
-  let allowed = allowedRes.data;
-  if (!allowed && user.email) {
-    const { data: byEmail } = await supabase
+  let allowed: {
+    role?: string | null;
+    display_name?: string | null;
+    user_id?: string | null;
+    is_owner?: boolean | null;
+    is_demo?: boolean | null;
+  } | null = allowedRes.data;
+
+  const missingIsDemoColumn = isMissingIsDemoColumnError(allowedRes.error);
+  if (missingIsDemoColumn) {
+    const { data: legacyById } = await supabase
       .from("allowed_users")
-      .select("role, display_name, user_id, is_owner, is_demo")
-      .eq("email", user.email.toLowerCase())
+      .select("role, display_name, user_id, is_owner")
+      .eq("user_id", user.id)
       .maybeSingle();
-    allowed = byEmail;
+    allowed = legacyById;
+  }
+
+  if (!allowed && user.email) {
+    const emailLower = user.email.toLowerCase();
+    if (missingIsDemoColumn) {
+      const { data: legacyByEmail } = await supabase
+        .from("allowed_users")
+        .select("role, display_name, user_id, is_owner")
+        .eq("email", emailLower)
+        .maybeSingle();
+      allowed = legacyByEmail;
+    } else {
+      const { data: byEmail, error: byEmailError } = await supabase
+        .from("allowed_users")
+        .select("role, display_name, user_id, is_owner, is_demo")
+        .eq("email", emailLower)
+        .maybeSingle();
+      if (!byEmail && isMissingIsDemoColumnError(byEmailError)) {
+        const { data: legacyByEmail } = await supabase
+          .from("allowed_users")
+          .select("role, display_name, user_id, is_owner")
+          .eq("email", emailLower)
+          .maybeSingle();
+        allowed = legacyByEmail;
+      } else {
+        allowed = byEmail;
+      }
+    }
   }
 
   const role: Role | null =
@@ -108,10 +152,11 @@ export async function getSession(options?: { forceFresh?: boolean }): Promise<Se
         : null;
 
   let customerId: string | null = null;
-  let displayName: string | null = custRes.data?.display_name ?? allowed?.display_name ?? null;
+  const displayName: string | null = custRes.data?.display_name ?? allowed?.display_name ?? null;
   const privacyAckAt: string | null = custRes.data?.privacy_ack_at ?? null;
   const isOwner: boolean = role === "customer" && Boolean(allowed?.is_owner);
-  const isDemo: boolean = role === "customer" && !isOwner && Boolean(allowed?.is_demo);
+  const isDemo: boolean =
+    !missingIsDemoColumn && role === "customer" && !isOwner && Boolean(allowed?.is_demo);
   const shareWithCa: boolean = isDemo ? false : Boolean(custRes.data?.share_with_ca);
   const mustChangePassword: boolean =
     role === "customer" && !isDemo && Boolean(custRes.data?.must_change_password);
