@@ -3,6 +3,22 @@ import type { Role } from "@/lib/types";
 export const DEMO_RESTRICTED_ERROR = "This action is disabled for the demo account.";
 
 /**
+ * Queries the `is_demo_user` database RPC safely.
+ * Fails closed (returns false) on any error, missing RPC, or exception
+ * so normal 2FA enforcement can never be bypassed or trigger a redirect loop.
+ */
+export async function checkIsDemoUser(supabase: {
+  rpc: (fn: string) => PromiseLike<{ data: unknown; error: unknown }>;
+}): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc("is_demo_user");
+    return !error && data === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Only the designated database demo customer (allowed_users.is_demo = true,
  * role = 'customer', is_owner = false) can bypass 2FA/AAL2.
  * Keyed strictly on database flags, never on an email address string.
