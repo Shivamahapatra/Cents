@@ -1,8 +1,6 @@
 import { redirect } from "next/navigation";
-import { EntryList } from "@/components/EntryList";
-import { MonthNav } from "@/components/MonthNav";
-import { currentMonthIST, isValidMonth, monthBounds, monthLabel } from "@/lib/dates";
-import { formatRupees } from "@/lib/money";
+import { MonthlyEntriesView } from "@/components/MonthlyEntriesView";
+import { currentMonthIST, isValidMonth, monthBounds } from "@/lib/dates";
 import { getSession } from "@/lib/session";
 import { INCOME_COLUMNS, type IncomeRow } from "@/lib/types";
 import { isUuid } from "@/lib/validation";
@@ -37,51 +35,19 @@ export default async function AuditorIncomePage({ params, searchParams }: Props)
     .order("created_at", { ascending: false });
 
   const rows = (data ?? []) as unknown as IncomeRow[];
-  const total = rows.reduce((sum, r) => sum + r.amount_paise, 0);
-  const tds = rows.reduce((sum, r) => sum + r.tds_paise, 0);
-
   const basePath = `/c/${customerId}/income`;
 
   return (
-    <section aria-labelledby="income-heading" className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 id="income-heading" className="text-xl font-bold tracking-tight text-on-surface">Client Inflows</h1>
-          <p className="text-xs sm:text-sm text-on-surface-variant">
-            Inflow vouchers and TDS deductions for {monthLabel(month)}.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <span className="bh-badge-positive">
-            <span className="w-1.5 h-1.5 rounded-full bg-positive" aria-hidden="true" />
-            <span>Auditor (Read-Only)</span>
-          </span>
-        </div>
-      </div>
-
-      <MonthNav basePath={basePath} month={month} showDeleted={false} canToggleDeleted={false} />
-
-      {error && (
-        <p role="alert" className="bh-toast-error mb-4">
-          Could not load income. Please refresh.
-        </p>
-      )}
-
-      {rows.length > 0 && (
-        <p className="mb-4 text-sm text-muted tabular-nums">
-          Total this month: <span className="font-semibold text-foreground">{formatRupees(total)}</span>
-          {tds > 0 && <> · TDS {formatRupees(tds)}</>}
-        </p>
-      )}
-
-      {rows.length === 0 && !error ? (
-        <div className="bh-card p-8 text-center text-sm text-muted">
-          No income logged for {monthLabel(month)}.
-        </div>
-      ) : (
-        <EntryList kind="income" rows={rows} />
-      )}
-    </section>
+    <MonthlyEntriesView
+      kind="income"
+      month={month}
+      basePath={basePath}
+      showDeleted={false}
+      canToggleDeleted={false}
+      canEdit={false}
+      error={Boolean(error)}
+      rows={rows}
+    />
   );
 }
 

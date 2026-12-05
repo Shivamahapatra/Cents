@@ -38,9 +38,7 @@ export function useOptionalEntryUi(): EntryUi | null {
   return useContext(Ctx);
 }
 
-const inputClass =
-  "w-full min-h-11 rounded-xl border border-surface-container-highest bg-surface-container px-3.5 py-2 text-sm text-on-surface placeholder:text-outline-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-container transition-all";
-const labelClass = "block text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1.5";
+const labelClass = "block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1.5";
 
 export function EntryProvider({
   canEdit,
@@ -94,31 +92,20 @@ export function EntryProvider({
     <Ctx.Provider value={ui}>
       {children}
 
-      {canEdit && !sheet && (
-        <button
-          type="button"
-          onClick={() => ui.openCreate("spend")}
-          aria-label="Add an entry"
-          className="fixed bottom-6 right-6 z-30 hidden lg:flex h-14 w-14 items-center justify-center rounded-full bg-indigo-ink text-3xl font-light text-on-indigo-ink border border-hairline hover:bg-indigo-ink-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
-        >
-          <span aria-hidden="true">+</span>
-        </button>
-      )}
-
       {notice && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-24 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-md border border-hairline bg-surface px-4 py-3 text-xs sm:text-sm shadow-dialog"
+          className="fixed bottom-20 lg:bottom-6 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-md border border-hairline bg-surface px-4 py-3 text-xs sm:text-sm font-sans tabular-nums shadow-dialog"
         >
           <span className="text-foreground font-medium">{notice.message}</span>
-          <span className="flex items-center gap-3">
+          <span className="flex items-center gap-2 shrink-0">
             {notice.undo && (
               <button
                 type="button"
                 onClick={runUndo}
                 disabled={undoing}
-                className="min-h-11 sm:min-h-9 px-2 font-semibold text-accent underline hover:text-indigo-ink-hover disabled:opacity-60 cursor-pointer"
+                className="min-h-11 lg:min-h-9 px-2.5 font-semibold text-accent underline hover:text-indigo-ink-hover disabled:opacity-60 cursor-pointer"
               >
                 {undoing ? "Undoing…" : "Undo"}
               </button>
@@ -127,9 +114,11 @@ export function EntryProvider({
               type="button"
               onClick={() => setNotice(null)}
               aria-label="Dismiss message"
-              className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 inline-flex items-center justify-center px-2 text-muted hover:text-foreground cursor-pointer"
+              className="min-h-11 min-w-11 lg:min-h-9 lg:min-w-9 inline-flex items-center justify-center rounded text-muted hover:text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
             >
-              ✕
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M6 18L18 6M6 6l12 12" />
+              </svg>
             </button>
           </span>
         </div>
@@ -309,11 +298,19 @@ function EntrySheet({
     });
   }
 
-  const title = editing ? (kind === "income" ? "Edit Income" : "Edit Expense") : (kind === "income" ? "Add Income" : "Record Expense");
+  const title = editing
+    ? kind === "income"
+      ? "Edit income"
+      : "Edit expense"
+    : kind === "income"
+    ? "Record income"
+    : "Record expense";
+
+  const reserveDepleted = Boolean(reserveInfo && reserveInfo.remainingPaise <= 0);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/50 overflow-y-auto sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/50 sm:items-center sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <form
@@ -321,77 +318,54 @@ function EntrySheet({
         aria-modal="true"
         aria-labelledby="entry-sheet-title"
         onSubmit={submit}
-        className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-md sm:rounded-md border border-hairline bg-surface shadow-sheet sm:shadow-dialog my-auto flex flex-col"
+        className="relative flex flex-col max-h-[92dvh] w-full max-w-xl overflow-hidden rounded-t-md sm:rounded-md border border-hairline bg-surface shadow-sheet sm:shadow-dialog my-auto"
       >
         {/* Top Accent Indicator Bar */}
         <div
-          className={`h-1 w-full transition-colors duration-200 ${
+          className={`h-1 w-full shrink-0 transition-colors duration-200 ${
             kind === "income" ? "bg-positive" : "bg-accent"
           }`}
         />
 
-        {/* Mobile Drag Handle */}
-        <div className="sm:hidden w-full flex justify-center pt-2.5 pb-1">
-          <div className="w-12 h-1.5 rounded-full bg-border-strong" />
-        </div>
-
-        {/* Header Section */}
-        <div className="px-5 sm:px-7 pt-4 pb-3 flex items-center justify-between border-b border-hairline">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-md bg-surface-alt border border-hairline flex items-center justify-center text-accent">
-              {kind === "income" ? (
-                <svg className="w-5 h-5 text-positive" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 11l5-5m0 0l5 5m-5-5v12" />
-                </svg>
-              ) : (
-                <svg className="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 13l-5 5m0 0l-5-5m5 5V6" />
-                </svg>
-              )}
-            </div>
-            <div className="flex flex-col">
-              <div className="flex items-center gap-2">
-                <h2 id="entry-sheet-title" className="text-base sm:text-lg font-semibold text-foreground tracking-tight">
-                  {title}
-                </h2>
-                <span className="bh-badge-positive text-[10px]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-positive" aria-hidden="true" />
-                  <span>Private ledger</span>
-                </span>
-              </div>
-              <p className="text-xs text-muted">
-                {editing ? "Update entry values in your private ledger" : "Log directly to your private ledger"}
-              </p>
-            </div>
-          </div>
+        {/* Compact Single-Row Header */}
+        <div className="shrink-0 px-5 py-3.5 flex items-center justify-between gap-3 border-b border-hairline">
+          <h2 id="entry-sheet-title" className="text-lg font-semibold text-foreground tracking-tight">
+            {title}
+          </h2>
 
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 sm:w-8 sm:h-8 rounded-md bg-surface-alt border border-hairline flex items-center justify-center text-muted hover:text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
+            className="min-h-11 min-w-11 lg:min-h-9 lg:min-w-9 rounded bg-surface-alt border border-hairline flex items-center justify-center text-muted hover:text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
           >
-            ✕
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M6 18L18 6M6 6l12 12" />
+            </svg>
           </button>
         </div>
 
-        {/* Form Body */}
-        <div className="px-5 sm:px-7 py-5 flex flex-col gap-4 overflow-y-auto">
+        {/* Scrollable Middle Form Body */}
+        <div className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-4">
           {/* Segmented Type Toggle (when creating) */}
           {!editing && (
-            <div className="flex p-1 bg-surface-alt rounded-md gap-1 border border-hairline" role="group" aria-label="Entry type">
+            <div
+              className="grid grid-cols-2 p-1 bg-surface-alt rounded-md gap-1 border border-hairline"
+              role="group"
+              aria-label="Entry type"
+            >
               <button
                 type="button"
                 aria-pressed={kind === "spend"}
                 onClick={() => { setKind("spend"); setError(null); }}
-                className={`flex-1 py-2 px-3 rounded text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                className={`min-h-11 lg:min-h-9 px-3 rounded text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   kind === "spend"
                     ? "bg-indigo-ink text-on-indigo-ink"
                     : "text-muted hover:text-foreground"
                 }`}
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 13l-5 5m0 0l-5-5m5 5V6" />
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M17 13l-5 5m0 0l-5-5m5 5V6" />
                 </svg>
                 <span>Expense</span>
               </button>
@@ -399,33 +373,39 @@ function EntrySheet({
                 type="button"
                 aria-pressed={kind === "income"}
                 onClick={() => { setKind("income"); setError(null); }}
-                className={`flex-1 py-2 px-3 rounded text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                className={`min-h-11 lg:min-h-9 px-3 rounded text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   kind === "income"
-                    ? "bg-positive text-on-indigo-ink font-semibold"
+                    ? "bg-positive text-on-indigo-ink"
                     : "text-muted hover:text-foreground"
                 }`}
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 11l5-5m0 0l5 5m-5-5v12" />
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M7 11l5-5m0 0l5 5m-5-5v12" />
                 </svg>
                 <span>Income</span>
               </button>
             </div>
           )}
 
-          {/* Hero Amount Field with Stepper Buttons */}
-          <div className="bg-surface-container p-4 rounded-2xl flex flex-col gap-2 border border-surface-container-highest/60 shadow-inner">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-on-surface-variant uppercase tracking-wider">
-                {kind === "income" ? "Amount (Gross, ₹)" : "Transaction Amount (₹)"}
-              </span>
-              <span className="text-[11px] text-primary-soft font-medium">
-                Indian Rupee (INR)
-              </span>
+          {/* Hero Amount Field with One-Handed Quick Steppers */}
+          <div className="bg-surface-alt p-4 rounded-md flex flex-col gap-2.5 border border-hairline">
+            <div className="flex items-center justify-between gap-2 min-h-6">
+              <label htmlFor="amount" className="text-[11px] font-semibold text-muted uppercase tracking-wider">
+                {kind === "income" ? "Amount (Gross, ₹)" : "Amount (₹)"}
+              </label>
+              {amount && (
+                <button
+                  type="button"
+                  onClick={resetAmount}
+                  className="min-h-11 lg:min-h-7 px-2 -my-2 rounded text-xs font-semibold text-muted hover:text-foreground transition-colors cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
             </div>
 
-            <div className="flex items-center gap-2 py-1">
-              <span className="text-3xl sm:text-4xl font-extrabold text-on-surface select-none">
+            <div className="flex items-baseline gap-2">
+              <span className="text-3xl sm:text-4xl font-bold text-foreground font-sans tabular-nums select-none" aria-hidden="true">
                 ₹
               </span>
               <input
@@ -436,54 +416,26 @@ function EntrySheet({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="0.00"
-                className="w-full bg-transparent text-3xl sm:text-4xl font-extrabold text-on-surface border-0 outline-none p-0 focus:ring-0 tracking-tight placeholder:text-outline-border"
+                className="w-full bg-transparent text-3xl sm:text-4xl font-bold text-foreground font-sans tabular-nums border-0 outline-none p-0 focus:ring-0 tracking-tight placeholder:text-muted/50"
               />
             </div>
 
-            {/* Quick Stepper Pills */}
-            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-surface-container-highest/40">
-              <button
-                type="button"
-                onClick={() => adjustAmount(100)}
-                className="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-primary-soft text-xs font-semibold transition-all cursor-pointer"
-              >
-                +₹100
-              </button>
-              <button
-                type="button"
-                onClick={() => adjustAmount(500)}
-                className="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-primary-soft text-xs font-semibold transition-all cursor-pointer"
-              >
-                +₹500
-              </button>
-              <button
-                type="button"
-                onClick={() => adjustAmount(1000)}
-                className="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-primary-soft text-xs font-semibold transition-all cursor-pointer"
-              >
-                +₹1,000
-              </button>
-              <button
-                type="button"
-                onClick={() => adjustAmount(5000)}
-                className="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-primary-soft text-xs font-semibold transition-all cursor-pointer"
-              >
-                +₹5,000
-              </button>
-              {amount && (
+            {/* 44px Quick Steppers */}
+            <div className="grid grid-cols-4 gap-1.5 pt-2.5 border-t border-hairline font-sans tabular-nums">
+              {[100, 500, 1000, 5000].map((step) => (
                 <button
+                  key={step}
                   type="button"
-                  onClick={resetAmount}
-                  className="px-2 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant hover:text-on-surface text-xs font-medium ml-auto transition-all cursor-pointer"
-                  title="Clear amount"
+                  onClick={() => adjustAmount(step)}
+                  className="min-h-11 lg:min-h-9 rounded border border-hairline bg-surface hover:bg-surface-hover text-accent text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  Clear
+                  +{formatRupees(step * 100)}
                 </button>
-              )}
+              ))}
             </div>
 
             {kind === "income" && (
-              <p className="text-[11px] text-on-surface-variant pt-1">
+              <p className="text-xs text-muted">
                 Your balance counts gross amount minus TDS withheld.
               </p>
             )}
@@ -496,7 +448,7 @@ function EntrySheet({
                 <label htmlFor="category" className={labelClass}>
                   Category / Bucket
                 </label>
-                <select id="category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={inputClass}>
+                <select id="category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="bh-select">
                   <option value="">Choose a category…</option>
                   {options.map((o) => (
                     <option key={o.id} value={o.id}>{o.label}</option>
@@ -504,14 +456,30 @@ function EntrySheet({
                 </select>
               </div>
 
-              {/* Paid from Emergency Reserve Card */}
-              <div className="rounded-xl border border-surface-container-highest/60 bg-surface-container p-3.5 transition-all">
+              {/* Paid from Emergency Reserve */}
+              <div
+                className={`rounded border p-3.5 transition-colors ${
+                  fromEmergency
+                    ? "border-warning/45 bg-warning-tint"
+                    : "border-hairline bg-surface-alt"
+                }`}
+              >
                 <label className="flex cursor-pointer items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-base" aria-hidden="true">🚨</span>
+                  <div className="flex items-start gap-2.5">
+                    <svg
+                      className={`w-4 h-4 mt-0.5 shrink-0 ${fromEmergency ? "text-warning" : "text-muted"}`}
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                    </svg>
                     <div>
-                      <span className="text-xs font-bold text-on-surface block">Paid from emergency fund</span>
-                      <span className="text-[11px] text-on-surface-variant block">
+                      <span className="text-xs font-semibold text-foreground block">
+                        Paid from emergency fund
+                      </span>
+                      <span className="text-[11px] text-muted block">
                         Does not reduce usable budget; refilled automatically at month end
                       </span>
                     </div>
@@ -520,18 +488,20 @@ function EntrySheet({
                     type="checkbox"
                     checked={fromEmergency}
                     onChange={(e) => setFromEmergency(e.target.checked)}
-                    className="h-4 w-4 rounded border-surface-container-highest bg-surface-container-high text-primary-container focus:ring-primary-container cursor-pointer"
+                    className="h-5 w-5 rounded border-border-strong bg-surface text-accent focus:ring-accent cursor-pointer shrink-0"
                   />
                 </label>
                 {fromEmergency && (
-                  <div className="mt-2.5 pt-2 border-t border-surface-container-highest/50 text-xs flex items-center justify-between">
-                    <span className="text-on-surface-variant text-[11px]">Available reserve:</span>
+                  <div className="mt-2.5 pt-2 border-t border-hairline text-xs flex items-center justify-between gap-2 font-sans tabular-nums">
+                    <span className="text-muted">Available reserve:</span>
                     {reserveInfo ? (
-                      <span className="font-semibold text-secondary-emerald">
-                        {formatRupees(reserveInfo.remainingPaise)} of {formatRupees(reserveInfo.targetPaise)}
+                      <span className={`font-semibold ${reserveDepleted ? "text-negative" : "text-positive"}`}>
+                        {reserveDepleted
+                          ? `${formatRupees(reserveInfo.remainingPaise)} available — reserve depleted`
+                          : `${formatRupees(reserveInfo.remainingPaise)} of ${formatRupees(reserveInfo.targetPaise)}`}
                       </span>
                     ) : (
-                      <span className="text-on-surface-variant text-[11px]">Calculating…</span>
+                      <span className="text-muted">Calculating…</span>
                     )}
                   </div>
                 )}
@@ -549,7 +519,7 @@ function EntrySheet({
                 value={source}
                 onChange={(e) => setSource(e.target.value)}
                 placeholder="e.g. Salary, Client retainer, Dividend"
-                className={inputClass}
+                className="bh-input"
               />
               <datalist id="source-suggestions">
                 {sources.map((s) => <option key={s} value={s} />)}
@@ -566,38 +536,50 @@ function EntrySheet({
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className={inputClass}
+              className="bh-input"
             />
           </div>
 
           {/* Collapsible Additional Details */}
-          <details open={editing} className="group rounded-xl border border-surface-container-highest/60 bg-surface-container/40 px-4 py-2.5 transition-all">
-            <summary className="cursor-pointer py-1 text-xs font-semibold text-on-surface-variant hover:text-on-surface flex items-center justify-between select-none">
-              <span>Additional Details (Tax, Method, Memo)</span>
-              <span className="text-[11px] group-open:rotate-180 transition-transform">▼</span>
+          <details open={editing} className="group rounded border border-hairline bg-surface-alt/60 px-3.5">
+            <summary className="min-h-11 lg:min-h-9 cursor-pointer py-2 text-xs font-semibold text-muted hover:text-foreground flex items-center justify-between select-none list-none">
+              <span>
+                {kind === "income"
+                  ? "Additional details (client, invoice, TDS, tax, memo)"
+                  : "Additional details (method, tax, memo)"}
+              </span>
+              <svg
+                className="w-4 h-4 shrink-0 transition-transform group-open:rotate-180"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M19 9l-7 7-7-7" />
+              </svg>
             </summary>
-            <div className="space-y-3.5 pt-3 pb-1 border-t border-surface-container-highest/40 mt-2">
+            <div className="space-y-3.5 pt-3 pb-3.5 border-t border-hairline">
               {kind === "income" ? (
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label htmlFor="client" className={labelClass}>Client</label>
-                      <input id="client" maxLength={LIMITS.client} value={client} onChange={(e) => setClient(e.target.value)} placeholder="Client / Payer entity" className={inputClass} />
+                      <input id="client" maxLength={LIMITS.client} value={client} onChange={(e) => setClient(e.target.value)} placeholder="Client / Payer entity" className="bh-input" />
                     </div>
                     <div>
                       <label htmlFor="invoice" className={labelClass}>Invoice Number</label>
-                      <input id="invoice" maxLength={LIMITS.invoice} value={invoice} onChange={(e) => setInvoice(e.target.value)} placeholder="INV-2026-001" className={inputClass} />
+                      <input id="invoice" maxLength={LIMITS.invoice} value={invoice} onChange={(e) => setInvoice(e.target.value)} placeholder="INV-2026-001" className="bh-input" />
                     </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label htmlFor="tds" className={labelClass}>TDS Withheld (₹)</label>
-                      <input id="tds" inputMode="decimal" value={tds} onChange={(e) => setTds(e.target.value)} placeholder="0.00" className={inputClass} />
-                      <p className="mt-1 text-[11px] text-on-surface-variant">Tax deducted at source</p>
+                      <input id="tds" inputMode="decimal" value={tds} onChange={(e) => setTds(e.target.value)} placeholder="0.00" className="bh-input" />
+                      <p className="mt-1 text-[11px] text-muted">Tax deducted at source</p>
                     </div>
                     <div>
                       <label htmlFor="tax-income" className={labelClass}>Tax Classification</label>
-                      <select id="tax-income" value={taxFlag} onChange={(e) => setTaxFlag(e.target.value as TaxFlag)} className={inputClass}>
+                      <select id="tax-income" value={taxFlag} onChange={(e) => setTaxFlag(e.target.value as TaxFlag)} className="bh-select">
                         <option value="unsure">Unsure</option>
                         <option value="personal">Personal</option>
                         <option value="business">Business</option>
@@ -609,14 +591,14 @@ function EntrySheet({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label htmlFor="method" className={labelClass}>Payment Method / Mode</label>
-                    <input id="method" list="method-suggestions" maxLength={LIMITS.paymentMethod} value={method} onChange={(e) => setMethod(e.target.value)} placeholder="e.g. UPI, HDFC Card, Cash" className={inputClass} />
+                    <input id="method" list="method-suggestions" maxLength={LIMITS.paymentMethod} value={method} onChange={(e) => setMethod(e.target.value)} placeholder="e.g. UPI, HDFC Card, Cash" className="bh-input" />
                     <datalist id="method-suggestions">
                       {methods.map((m) => <option key={m} value={m} />)}
                     </datalist>
                   </div>
                   <div>
                     <label htmlFor="tax" className={labelClass}>Tax Classification</label>
-                    <select id="tax" value={taxFlag} onChange={(e) => setTaxFlag(e.target.value as TaxFlag)} className={inputClass}>
+                    <select id="tax" value={taxFlag} onChange={(e) => setTaxFlag(e.target.value as TaxFlag)} className="bh-select">
                       <option value="unsure">Unsure</option>
                       <option value="personal">Personal</option>
                       <option value="business">Business</option>
@@ -627,66 +609,65 @@ function EntrySheet({
 
               <div>
                 <label htmlFor="note" className={labelClass}>Memo / Description</label>
-                <textarea id="note" rows={2} maxLength={LIMITS.note} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional transaction note..." className={inputClass} />
+                <textarea id="note" rows={2} maxLength={LIMITS.note} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional transaction note..." className="bh-input" />
               </div>
             </div>
           </details>
         </div>
 
-        {/* Error Notification */}
-        {error && (
-          <div role="alert" className="mx-5 sm:mx-7 mb-2 bh-toast-error flex items-center gap-2">
-            <span className="font-semibold" aria-hidden="true">!</span>
-            <span>{error}</span>
+        {/* Error & Optimistic Lock Recovery */}
+        {(error || conflict) && (
+          <div className="shrink-0 px-5 pb-2 space-y-2">
+            {error && (
+              <div role="alert" className="bh-toast-error">
+                <svg className="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                </svg>
+                <span>{error}</span>
+              </div>
+            )}
+
+            {conflict && (
+              <button
+                type="button"
+                onClick={reload}
+                disabled={pending}
+                className="bh-btn-secondary w-full sm:w-auto text-xs"
+              >
+                Reload latest version
+              </button>
+            )}
           </div>
         )}
 
-        {conflict && (
-          <div className="mx-5 sm:mx-7 mb-2">
-            <button
-              type="button"
-              onClick={reload}
-              disabled={pending}
-              className="bh-btn-secondary text-xs"
-            >
-              Reload latest version
-            </button>
-          </div>
-        )}
-
-        {/* Action Footer */}
-        <div className="px-5 sm:px-7 py-4 bg-surface-alt border-t border-hairline flex items-center justify-between gap-3 mt-auto">
-          <div className="flex items-center gap-1.5 text-xs text-muted">
-            <span className="w-1.5 h-1.5 rounded-full bg-positive" aria-hidden="true" />
-            <span className="text-[11px] font-medium">Protected ledger</span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={pending}
-              className="bh-btn-secondary text-xs"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={pending}
-              className="bh-btn-primary text-xs flex items-center gap-1.5"
-            >
-              {pending ? (
-                <span>Saving…</span>
-              ) : (
-                <>
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
-                  <span>{editing ? "Save Changes" : kind === "income" ? "Log Income" : "Log Expense"}</span>
-                </>
-              )}
-            </button>
-          </div>
+        {/* Pinned Thumb-Zone Action Footer */}
+        <div className="shrink-0 px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-surface-alt border-t border-hairline flex items-center gap-2.5 sm:justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={pending}
+            className="bh-btn-secondary flex-1 sm:flex-none text-xs sm:text-sm"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={pending}
+            className="bh-btn-primary flex-[2] sm:flex-none text-xs sm:text-sm"
+          >
+            {pending ? (
+              <span>Saving…</span>
+            ) : (
+              <>
+                <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+                <span>
+                  {editing ? "Save changes" : kind === "income" ? "Save income" : "Save expense"}
+                </span>
+              </>
+            )}
+          </button>
         </div>
       </form>
     </div>

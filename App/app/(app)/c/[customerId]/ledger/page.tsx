@@ -323,9 +323,11 @@ export default async function AuditorLedgerPage({ params, searchParams }: Props)
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold tracking-tight">Ledger & Audit Log</h1>
-        <p className="text-xs text-foreground-muted sm:text-sm">
-          Comprehensive customer financial vouchers for audit review and remarks.
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          Ledger
+        </h1>
+        <p className="mt-0.5 text-sm text-muted">
+          Customer financial vouchers for audit review and remarks.
         </p>
       </div>
 

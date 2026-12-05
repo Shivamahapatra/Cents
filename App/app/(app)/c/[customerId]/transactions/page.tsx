@@ -1,9 +1,6 @@
 import { redirect } from "next/navigation";
-import { EntryList } from "@/components/EntryList";
-import { MonthNav } from "@/components/MonthNav";
-import { SpendingBreakdownCard } from "@/components/SpendingBreakdownCard";
-import { currentMonthIST, isValidMonth, monthBounds, monthLabel } from "@/lib/dates";
-import { formatRupees } from "@/lib/money";
+import { MonthlyEntriesView } from "@/components/MonthlyEntriesView";
+import { currentMonthIST, isValidMonth, monthBounds } from "@/lib/dates";
 import { loadRecurringLinksForTxIds } from "@/lib/recurringServer";
 import { getSession } from "@/lib/session";
 import {
@@ -59,7 +56,6 @@ export default async function AuditorTransactionsPage({ params, searchParams }: 
     return link ? { ...r, ...link } : r;
   });
   const categories = (cats ?? []) as CategoryRow[];
-  const total = rows.reduce((sum, r) => sum + r.amount_paise, 0);
   const breakdown = buildSpendingBreakdown(
     aggregateTransactionsToCategorySpend(rows),
     categories,
@@ -68,48 +64,18 @@ export default async function AuditorTransactionsPage({ params, searchParams }: 
   const basePath = `/c/${customerId}/transactions`;
 
   return (
-    <section aria-labelledby="spend-heading" className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 id="spend-heading" className="text-xl font-bold tracking-tight text-on-surface">Client Outflows</h1>
-          <p className="text-xs sm:text-sm text-on-surface-variant">
-            Outflow vouchers and category allocations for {monthLabel(month)}.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <span className="bh-badge-positive">
-            <span className="w-1.5 h-1.5 rounded-full bg-positive" aria-hidden="true" />
-            <span>Auditor (Read-Only)</span>
-          </span>
-        </div>
-      </div>
-
-      <MonthNav basePath={basePath} month={month} showDeleted={false} canToggleDeleted={false} />
-
-      {error && (
-        <p role="alert" className="bh-toast-error mb-4">
-          Could not load spending. Please refresh.
-        </p>
-      )}
-
-      {!error && (
-        <SpendingBreakdownCard month={month} breakdown={breakdown} readOnly={true} />
-      )}
-
-      {rows.length > 0 && (
-        <p className="mb-4 text-sm text-foreground-muted tabular-nums">
-          Total this month: <span className="font-semibold text-foreground">{formatRupees(total)}</span>
-        </p>
-      )}
-
-      {rows.length === 0 && !error ? (
-        <div className="rounded-xl border border-surface-border bg-surface p-8 text-center text-sm text-foreground-muted">
-          No spending logged for {monthLabel(month)}.
-        </div>
-      ) : (
-        <EntryList kind="spend" rows={rows} categories={categories} />
-      )}
-    </section>
+    <MonthlyEntriesView
+      kind="spend"
+      month={month}
+      basePath={basePath}
+      showDeleted={false}
+      canToggleDeleted={false}
+      canEdit={false}
+      error={Boolean(error)}
+      rows={rows}
+      categories={categories}
+      breakdown={breakdown}
+    />
   );
 }
 

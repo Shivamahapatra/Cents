@@ -1,8 +1,6 @@
 import { redirect } from "next/navigation";
-import { EntryList } from "@/components/EntryList";
-import { MonthNav } from "@/components/MonthNav";
-import { currentMonthIST, isValidMonth, monthBounds, monthLabel } from "@/lib/dates";
-import { formatRupees } from "@/lib/money";
+import { MonthlyEntriesView } from "@/components/MonthlyEntriesView";
+import { currentMonthIST, isValidMonth, monthBounds } from "@/lib/dates";
 import { getSession } from "@/lib/session";
 import { INCOME_COLUMNS, type IncomeRow } from "@/lib/types";
 
@@ -35,35 +33,17 @@ export default async function IncomePage({
 
   const { data, error } = await query;
   const rows = (data ?? []) as unknown as IncomeRow[];
-  const live = rows.filter((r) => r.deleted_at === null);
-  const total = live.reduce((sum, r) => sum + r.amount_paise, 0);
-  const tds = live.reduce((sum, r) => sum + r.tds_paise, 0);
 
   return (
-    <section aria-labelledby="income-heading">
-      <h1 id="income-heading" className="mb-4 text-xl font-bold">Income</h1>
-      <MonthNav basePath="/income" month={month} showDeleted={showDeleted} canToggleDeleted={true} />
-
-      {error && (
-        <p role="alert" className="bh-toast-error mb-4">
-          Could not load income. Please refresh.
-        </p>
-      )}
-
-      {live.length > 0 && (
-        <p className="mb-4 text-sm text-muted tabular-nums">
-          Total this month: <span className="font-semibold text-foreground">{formatRupees(total)}</span>
-          {tds > 0 && <> · TDS {formatRupees(tds)}</>}
-        </p>
-      )}
-
-      {rows.length === 0 && !error ? (
-        <div className="bh-card p-8 text-center text-sm text-muted">
-          No income logged for {monthLabel(month)}. Use the + button to add one.
-        </div>
-      ) : (
-        <EntryList kind="income" rows={rows} />
-      )}
-    </section>
+    <MonthlyEntriesView
+      kind="income"
+      month={month}
+      basePath="/income"
+      showDeleted={showDeleted}
+      canToggleDeleted={true}
+      canEdit={true}
+      error={Boolean(error)}
+      rows={rows}
+    />
   );
 }

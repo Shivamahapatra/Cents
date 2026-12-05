@@ -10,12 +10,14 @@ import { formatDate } from "@/lib/dates";
 import { formatRupees } from "@/lib/money";
 import type { CategoryRow, IncomeRow, TransactionRow } from "@/lib/types";
 
-const btn =
-  "min-h-11 rounded-lg border border-surface-border px-3 text-sm font-medium text-foreground hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60";
+const actionBtn =
+  "min-h-11 lg:min-h-8 inline-flex items-center px-1.5 rounded text-xs font-semibold text-accent hover:bg-surface-hover transition-colors disabled:opacity-60 cursor-pointer";
+const mutedActionBtn =
+  "min-h-11 lg:min-h-8 inline-flex items-center px-1.5 rounded text-xs font-medium text-muted hover:text-foreground hover:bg-surface-hover transition-colors disabled:opacity-60 cursor-pointer";
 
 type Props =
-  | { kind: "income"; rows: IncomeRow[]; categories?: undefined }
-  | { kind: "spend"; rows: TransactionRow[]; categories: CategoryRow[] };
+  | { kind: "income"; rows: IncomeRow[]; categories?: undefined; hideFigures?: boolean }
+  | { kind: "spend"; rows: TransactionRow[]; categories: CategoryRow[]; hideFigures?: boolean };
 
 export function EntryList(props: Props) {
   const router = useRouter();
@@ -24,6 +26,9 @@ export function EntryList(props: Props) {
   const [pending, startTransition] = useTransition();
   const table = props.kind === "income" ? "income" : "transactions";
   const byId = props.kind === "spend" ? new Map(props.categories.map((c) => [c.id, c])) : null;
+  const hideFigures = props.hideFigures ?? false;
+
+  const money = (paise: number) => (hideFigures ? "••••••" : formatRupees(paise));
 
   function remove(id: string, label: string) {
     startTransition(async () => {
@@ -46,105 +51,151 @@ export function EntryList(props: Props) {
   const label = props.kind === "income" ? "Income" : "Spending";
 
   return (
-    <ul className="space-y-3">
-      {rows.map((row) => {
-        const deleted = row.deleted_at !== null;
-        const inc = props.kind === "income" ? (row as IncomeRow) : null;
-        const tx = props.kind === "spend" ? (row as TransactionRow) : null;
-        return (
-          <li key={row.id} className={`rounded-xl border border-surface-border bg-surface p-4 ${deleted ? "opacity-70" : ""}`}>
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-xs text-foreground-muted">{formatDate(row.entry_date)}</p>
-                <p className={`break-words font-semibold ${deleted ? "line-through" : ""}`}>
-                  {inc ? inc.source : categoryPath(tx!.category_id, byId!)}
-                </p>
-              </div>
-              <p className={`shrink-0 text-lg font-bold tabular-nums ${deleted ? "line-through" : ""}`}>
-                {inc ? <span aria-label="Income">+ </span> : <span aria-label="Spent">− </span>}
-                {formatRupees(row.amount_paise)}
-              </p>
-            </div>
+    <div className="bh-card overflow-hidden">
+      <ul className="divide-y divide-hairline">
+        {rows.map((row) => {
+          const deleted = row.deleted_at !== null;
+          const inc = props.kind === "income" ? (row as IncomeRow) : null;
+          const tx = props.kind === "spend" ? (row as TransactionRow) : null;
+          const taxText = row.tax_flag.charAt(0).toUpperCase() + row.tax_flag.slice(1);
+          const metaParts = inc
+            ? [
+                formatDate(row.entry_date),
+                `Tax: ${taxText}`,
+                inc.client,
+                inc.invoice_number && `Inv ${inc.invoice_number}`,
+              ].filter(Boolean)
+            : [
+                formatDate(row.entry_date),
+                tx?.payment_method,
+                `Tax: ${taxText}`,
+              ].filter(Boolean);
 
-            <div className="mt-1 space-y-0.5 text-sm text-muted">
-              {inc && (
-                <p className="text-xs font-medium text-foreground tabular-nums">
-                  Received: <span className="text-positive">{formatRupees(inc.amount_paise - inc.tds_paise)}</span>
-                  {inc.tds_paise > 0 && <span> (TDS {formatRupees(inc.tds_paise)})</span>}
-                </p>
-              )}
-              {inc && (
-                <p>Tax: {inc.tax_flag.charAt(0).toUpperCase() + inc.tax_flag.slice(1)}</p>
-              )}
-              {inc && (inc.client || inc.invoice_number) && (
-                <p>{[inc.client, inc.invoice_number && `Invoice ${inc.invoice_number}`].filter(Boolean).join(" · ")}</p>
-              )}
-              {tx && (
-                <p>
-                  Tax: {tx.tax_flag.charAt(0).toUpperCase() + tx.tax_flag.slice(1)}
-                  {tx.payment_method ? ` · ${tx.payment_method}` : ""}
-                </p>
-              )}
-              {row.note && <p className="break-words">{row.note}</p>}
-            </div>
-
-            {tx && (tx.from_emergency || tx.recurring_rule_id) && (
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                {tx.from_emergency && (
-                  <p className="bh-badge-warning">
-                    <span>Emergency fund</span>
+          return (
+            <li
+              key={row.id}
+              className={`px-4 py-3.5 sm:px-5 transition-colors ${
+                deleted ? "bg-surface-alt/50 opacity-70" : "hover:bg-surface-alt/40"
+              }`}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className={`break-words text-sm sm:text-base font-semibold text-foreground ${deleted ? "line-through text-muted" : ""}`}>
+                    {inc ? inc.source : categoryPath(tx!.category_id, byId!)}
                   </p>
-                )}
-                {tx.recurring_rule_id &&
-                  (canEdit ? (
-                    <Link
-                      href="/recurring"
-                      className="inline-flex items-center gap-1 rounded border border-accent/30 bg-indigo-tint px-2 py-0.5 text-xs font-semibold text-accent hover:underline"
-                    >
-                      <span aria-hidden="true">↻</span>
-                      <span>Recurring</span>
-                    </Link>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 rounded border border-accent/30 bg-indigo-tint px-2 py-0.5 text-xs font-semibold text-accent">
-                      <span aria-hidden="true">↻</span>
-                      <span>Recurring</span>
-                    </span>
-                  ))}
+
+                  <p className="text-xs text-muted font-sans tabular-nums">
+                    {metaParts.join(" · ")}
+                  </p>
+
+                  {row.note && (
+                    <p className="text-xs text-muted break-words italic">“{row.note}”</p>
+                  )}
+
+                  {((tx && (tx.from_emergency || tx.recurring_rule_id)) || deleted) && (
+                    <div className="pt-1 flex flex-wrap items-center gap-1.5">
+                      {tx?.from_emergency && (
+                        <span className="bh-badge-warning">Emergency fund</span>
+                      )}
+                      {tx?.recurring_rule_id &&
+                        (canEdit ? (
+                          <Link
+                            href="/recurring"
+                            className="bh-badge-indigo hover:underline"
+                          >
+                            <span aria-hidden="true">↻</span>
+                            <span>Recurring</span>
+                          </Link>
+                        ) : (
+                          <span className="bh-badge-indigo">
+                            <span aria-hidden="true">↻</span>
+                            <span>Recurring</span>
+                          </span>
+                        ))}
+                      {deleted && (
+                        <span className="bh-badge-negative">Deleted</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Right-Aligned Focal Rupee Figure */}
+                <div className="shrink-0 text-right font-sans tabular-nums">
+                  <p
+                    className={`text-base sm:text-lg font-bold tracking-tight ${
+                      deleted
+                        ? "line-through text-muted"
+                        : inc
+                        ? "text-positive"
+                        : "text-foreground"
+                    }`}
+                  >
+                    {inc ? <span aria-label="Income">+ </span> : <span aria-label="Spent">− </span>}
+                    {money(row.amount_paise)}
+                  </p>
+                  {inc && (
+                    <p className="mt-0.5 text-[11px] text-muted">
+                      Net{" "}
+                      <span className="font-semibold text-foreground">
+                        {money(inc.amount_paise - inc.tds_paise)}
+                      </span>
+                      {inc.tds_paise > 0 && <> · TDS {money(inc.tds_paise)}</>}
+                    </p>
+                  )}
+                </div>
               </div>
-            )}
 
-            {deleted && (
-              <p className="mt-2 bh-badge-negative">
-                Deleted
-              </p>
-            )}
-
-            <div className="mt-3 flex flex-wrap gap-2">
-              {canEdit && !deleted && (
-                <>
-                  <button type="button" className={btn} onClick={() => inc ? openEdit({ mode: "edit", kind: "income", row: inc }) : openEdit({ mode: "edit", kind: "spend", row: tx! })}>
+              {/* Subtle Hairline-Separated Row Actions */}
+              <div className="mt-2.5 pt-2 border-t border-hairline/60 flex flex-wrap items-center gap-2">
+                {canEdit && !deleted && (
+                  <button
+                    type="button"
+                    className={actionBtn}
+                    onClick={() =>
+                      inc
+                        ? openEdit({ mode: "edit", kind: "income", row: inc })
+                        : openEdit({ mode: "edit", kind: "spend", row: tx! })
+                    }
+                  >
                     Edit
                   </button>
-                  <button type="button" className={btn} disabled={pending} onClick={() => remove(row.id, label)}>
+                )}
+                {canEdit && deleted && (
+                  <button
+                    type="button"
+                    className={actionBtn}
+                    disabled={pending}
+                    onClick={() => restore(row.id, label)}
+                  >
+                    Restore
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={mutedActionBtn}
+                  aria-expanded={historyId === row.id}
+                  onClick={() => setHistoryId(historyId === row.id ? null : row.id)}
+                >
+                  History
+                </button>
+                {canEdit && !deleted && (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => remove(row.id, label)}
+                    className="ml-auto min-h-11 lg:min-h-8 inline-flex items-center px-1.5 rounded text-xs font-medium text-muted hover:text-negative hover:bg-negative-tint transition-colors disabled:opacity-60 cursor-pointer"
+                  >
                     Delete
                   </button>
-                </>
-              )}
-              {canEdit && deleted && (
-                <button type="button" className={btn} disabled={pending} onClick={() => restore(row.id, label)}>
-                  Restore
-                </button>
-              )}
-              <button type="button" className={btn} aria-expanded={historyId === row.id} onClick={() => setHistoryId(historyId === row.id ? null : row.id)}>
-                History
-              </button>
-            </div>
+                )}
+              </div>
 
-            {historyId === row.id && <HistoryPanel table={table} id={row.id} />}
-          </li>
-        );
-      })}
-    </ul>
+              {historyId === row.id && <HistoryPanel table={table} id={row.id} />}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
@@ -163,21 +214,21 @@ function HistoryPanel({ table, id }: { table: "income" | "transactions"; id: str
   }, [table, id]);
 
   return (
-    <div className="mt-3 rounded-md border border-hairline bg-canvas p-3 text-sm" aria-live="polite">
-      <p className="mb-2 font-semibold">History</p>
+    <div className="mt-2.5 rounded border border-hairline bg-surface-alt p-3 text-xs font-sans tabular-nums" aria-live="polite">
+      <p className="mb-2 font-semibold text-foreground">History</p>
       {error && <p className="text-negative">{error}</p>}
-      {!error && items === null && <p className="text-foreground-muted">Loading…</p>}
-      {items && items.length === 0 && <p className="text-foreground-muted">No history recorded.</p>}
+      {!error && items === null && <p className="text-muted">Loading…</p>}
+      {items && items.length === 0 && <p className="text-muted">No history recorded.</p>}
       {items && items.length > 0 && (
-        <ol className="space-y-3">
+        <ol className="space-y-2">
           {items.map((item, i) => (
             <li key={i}>
               <p>
-                <span className="font-medium">{item.label}</span>{" "}
-                <span className="text-foreground-muted">by {item.who} · {item.at}</span>
+                <span className="font-medium text-foreground">{item.label}</span>{" "}
+                <span className="text-muted">by {item.who} · {item.at}</span>
               </p>
               {item.changes.length > 0 && (
-                <ul className="mt-1 space-y-0.5 text-foreground-muted">
+                <ul className="mt-1 space-y-0.5 text-muted">
                   {item.changes.map((c) => (
                     <li key={c.field} className="break-words">
                       {c.field}: <span className="line-through">{c.from}</span> → <span className="text-foreground">{c.to}</span>
@@ -192,4 +243,3 @@ function HistoryPanel({ table, id }: { table: "income" | "transactions"; id: str
     </div>
   );
 }
-
