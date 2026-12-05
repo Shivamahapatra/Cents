@@ -1,7 +1,5 @@
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
-import { CalendarLendingStrip } from "@/components/CalendarLendingStrip";
-import { MonthNav } from "@/components/MonthNav";
 import { SpendingCalendar } from "@/components/SpendingCalendar";
 import { currentMonthIST, isMonthBeforeTrackingStart, monthBounds, todayIST } from "@/lib/dates";
 import { computeMonthLendingFlow } from "@/lib/lendings";
@@ -106,53 +104,17 @@ export default async function AuditorCalendarPage({ params, searchParams }: Prop
   const basePath = `/c/${customerId}`;
 
   return (
-    <div className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-      {/* Read-only Auditor Banner */}
-      <div className="p-3 rounded-xl bg-surface-container border border-surface-container-highest flex items-center justify-between text-xs">
-        <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-secondary-emerald" />
-          <span className="font-semibold text-on-surface">Auditor View (Read-Only):</span>
-          <span className="text-on-surface-variant font-medium">{customer.display_name}</span>
-        </div>
-        <span className="px-2 py-0.5 rounded bg-surface-container-high text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">
-          Read Only
-        </span>
-      </div>
-
-      {/* Page Title & Month Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-black text-on-surface tracking-tight">
-            Spending Calendar
-          </h1>
-          <p className="text-xs sm:text-sm text-on-surface-variant mt-0.5">
-            Client daily spending heatmap, income markers, and entry drill-downs
-          </p>
-        </div>
-
-        <MonthNav
-          basePath={`${basePath}/calendar`}
-          month={month}
-          showDeleted={showDeleted}
-          canToggleDeleted={true}
-        />
-      </div>
-
-      {/* Calendar & Heatmap */}
-      <SpendingCalendar
-        dailySpendRows={dailySpendRows}
-        trackingStartMonth={trackingStartMonth}
-        initialToday={todayIST()}
-        month={month}
-        basePath={basePath}
-        transactions={transactions}
-        income={income}
-        isBeforeTrackingStart={isBeforeTrackingStart}
-      />
-
-      {!isBeforeTrackingStart && (
-        <CalendarLendingStrip month={month} flow={monthLendingFlow} basePath={basePath} />
-      )}
-    </div>
+    <SpendingCalendar
+      dailySpendRows={dailySpendRows}
+      trackingStartMonth={trackingStartMonth}
+      initialToday={todayIST()}
+      month={month}
+      basePath={basePath}
+      transactions={transactions}
+      income={income}
+      isBeforeTrackingStart={isBeforeTrackingStart}
+      showDeleted={showDeleted}
+      lendingFlow={monthLendingFlow}
+    />
   );
 }

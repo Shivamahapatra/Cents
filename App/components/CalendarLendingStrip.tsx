@@ -7,66 +7,74 @@ interface CalendarLendingStripProps {
   month: string;
   flow: MonthLendingFlowSummary;
   basePath?: string;
+  hideFigures?: boolean;
 }
 
 export function CalendarLendingStrip({
   month,
   flow,
   basePath = "",
+  hideFigures = false,
 }: CalendarLendingStripProps) {
   if (flow.eventCount === 0) return null;
 
-  const signedNet =
-    flow.netCashFlowPaise > 0
-      ? `+${formatRupees(flow.netCashFlowPaise)}`
-      : flow.netCashFlowPaise < 0
-      ? `−${formatRupees(Math.abs(flow.netCashFlowPaise))}`
-      : "₹0";
+  const isAuditor = basePath !== "";
+  const money = (paise: number) => (hideFigures ? "••••••" : formatRupees(paise));
+
+  const signedNet = hideFigures
+    ? "••••••"
+    : flow.netCashFlowPaise > 0
+    ? `+${formatRupees(flow.netCashFlowPaise)}`
+    : flow.netCashFlowPaise < 0
+    ? `−${formatRupees(Math.abs(flow.netCashFlowPaise))}`
+    : "₹0";
+
+  const legs = [
+    { label: "Lent out", paise: flow.lentOutPaise },
+    { label: "Borrowed in", paise: flow.borrowedInPaise },
+    { label: isAuditor ? "Repayments received" : "Repaid to you", paise: flow.lentRepaidPaise },
+    { label: isAuditor ? "Repayments made" : "Repaid by you", paise: flow.borrowedRepaidPaise },
+  ].filter((leg) => leg.paise > 0);
 
   return (
     <section
-      aria-label={`Lending cash flows for ${monthLabel(month)}`}
-      className="rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs tabular-nums"
+      aria-labelledby="calendar-lendings-heading"
+      className="bh-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 tabular-nums"
     >
-      <div className="space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-bold text-on-surface uppercase tracking-wider text-[11px]">
-            Lending cash flows ({monthLabel(month)})
-          </span>
-          <span className="bh-badge">
-            Not counted in Net Spend or Income
-          </span>
-        </div>
-        <p className="text-muted">
-          Lent out: {formatRupees(flow.lentOutPaise)} · Borrowed in:{" "}
-          {formatRupees(flow.borrowedInPaise)} · Repaid to you:{" "}
-          {formatRupees(flow.lentRepaidPaise)} · Repaid by you:{" "}
-          {formatRupees(flow.borrowedRepaidPaise)}
-        </p>
+      <div className="min-w-0 space-y-1">
+        <h2 id="calendar-lendings-heading" className="text-base font-semibold text-foreground">
+          Lendings in {monthLabel(month)}
+        </h2>
+        <p className="text-xs text-muted">Kept separate from Net spend and Income.</p>
+        {legs.length > 0 && (
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-sm text-foreground">
+            {legs.map((leg) => (
+              <li key={leg.label}>
+                <span className="text-muted">{leg.label}</span> {money(leg.paise)}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
-      <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
+      <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0 border-t border-hairline pt-3 sm:border-t-0 sm:pt-0">
         <div className="sm:text-right">
-          <p className="text-[10px] uppercase tracking-wider text-muted font-semibold">
+          <p className="text-[11px] uppercase tracking-wider text-muted font-semibold">
             Lendings (net)
           </p>
           <p
-            className={`text-base font-bold ${
-              flow.netCashFlowPaise > 0
-                ? "text-positive"
-                : flow.netCashFlowPaise < 0
-                ? "text-warning"
-                : "text-foreground"
+            className={`text-lg font-bold ${
+              flow.netCashFlowPaise > 0 ? "text-positive" : "text-foreground"
             }`}
           >
             {signedNet}
           </p>
+          {flow.netCashFlowPaise !== 0 && (
+            <p className="text-xs text-muted">{flow.netCashFlowPaise > 0 ? "Net inflow" : "Net outflow"}</p>
+          )}
         </div>
 
-        <Link
-          href={`${basePath}/lendings`}
-          className="bh-btn-secondary min-h-9 px-3 py-1.5 text-xs"
-        >
+        <Link href={`${basePath}/lendings`} className="bh-btn-secondary min-h-11 lg:min-h-9 px-3 py-1.5 text-xs">
           Lendings →
         </Link>
       </div>
