@@ -104,14 +104,14 @@ export default async function CustomerLedgerLayout({ children, params }: Props) 
       {/* Main shell offset for desktop sidebar and mobile bottom nav */}
       <div className="flex-1 min-w-0 lg:pl-64 xl:pl-72 flex flex-col min-h-screen relative z-10">
         {/* Mobile Top Header for Auditor */}
-        <header className="lg:hidden sticky top-0 w-full z-40 bg-surface border-b border-hairline px-4 h-16 flex items-center justify-between">
+        <header className="lg:hidden sticky top-0 w-full z-40 bg-surface border-b border-hairline px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-2 min-w-0">
             <Link
               href="/customers"
-              className="text-accent hover:underline min-h-11 px-2 text-xs font-semibold inline-flex items-center gap-1 shrink-0"
+              className="text-accent hover:underline min-h-11 px-1.5 text-xs font-semibold inline-flex items-center gap-1 shrink-0"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 19l-7-7 7-7" />
               </svg>
               <span>Clients</span>
             </Link>
@@ -128,65 +128,45 @@ export default async function CustomerLedgerLayout({ children, params }: Props) 
             <form action="/auth/signout" method="post">
               <button
                 type="submit"
-                className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-md text-muted hover:text-negative transition-colors cursor-pointer"
+                className="min-h-11 min-w-11 inline-flex items-center justify-center rounded text-muted hover:text-foreground transition-colors cursor-pointer"
                 aria-label="Sign out"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                 </svg>
               </button>
             </form>
           </div>
         </header>
 
-        {/* Desktop Top Header Bar for Auditor */}
-        <header className="hidden lg:flex sticky top-0 h-16 bg-surface border-b border-hairline px-8 items-center justify-between z-30">
-          <div className="flex items-center gap-3">
+        {/* Single Desktop Client Context Bar for Auditor */}
+        <header className="hidden lg:flex sticky top-0 h-14 bg-surface border-b border-hairline px-10 items-center justify-between z-30">
+          <div className="flex items-center gap-3 min-w-0">
             <Link
               href="/customers"
-              className="text-xs text-accent hover:underline font-semibold flex items-center gap-1"
+              className="text-xs text-accent hover:underline font-semibold flex items-center gap-1 shrink-0"
             >
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 19l-7-7 7-7" />
               </svg>
               <span>All Clients</span>
             </Link>
             <span className="text-border-strong">/</span>
-            <span className="text-sm font-semibold text-foreground">
+            <span className="text-sm font-semibold text-foreground truncate">
               {customer.display_name}
-            </span>
-            <span className="bh-badge-positive">
-              <span className="w-1.5 h-1.5 rounded-full bg-positive" aria-hidden="true" />
-              <span>Shared with CA</span>
             </span>
           </div>
 
-          <div className="flex items-center gap-4 text-xs text-muted">
-            <span className="bh-badge-positive text-[11px]">
-              Auditor (Read-Only)
-            </span>
-            <span className="text-[11px] text-muted">
-              {session.user.email}
-            </span>
-            <Link href="/privacy" className="hover:text-foreground transition-colors">
-              Privacy
-            </Link>
-            <form action="/auth/signout" method="post">
-              <button
-                type="submit"
-                className="text-negative hover:underline font-medium transition-colors cursor-pointer"
-              >
-                Sign Out
-              </button>
-            </form>
-          </div>
+          <span className="bh-badge-positive text-[11px] shrink-0">
+            Read-Only · Shared with CA
+          </span>
         </header>
 
         <EntryProvider canEdit={false} categories={categories} sources={[]} methods={[]}>
           <main
             id="main-content"
             tabIndex={-1}
-            className="flex-1 w-full max-w-6xl mx-auto p-4 pb-24 sm:p-6 sm:pb-28 lg:p-8 lg:pb-12 focus:outline-none"
+            className="flex-1 w-full max-w-5xl mx-auto p-4 pb-24 sm:p-6 sm:pb-28 lg:px-10 lg:py-8 lg:pb-12 focus:outline-none"
           >
             {children}
           </main>

@@ -13,6 +13,10 @@ interface SafeToSpendDailyCardProps {
   initialToday: string; // YYYY-MM-DD (Asia/Kolkata)
   floorStatus?: "ok" | "warning" | "breach";
   hideFigures?: boolean;
+  embedded?: boolean;
+  readOnly?: boolean;
+  floorPaise?: number;
+  floorBasisUsed?: "usable" | "total";
 }
 
 export function SafeToSpendDailyCard({
@@ -23,6 +27,10 @@ export function SafeToSpendDailyCard({
   initialToday,
   floorStatus = "ok",
   hideFigures = false,
+  embedded = false,
+  readOnly = false,
+  floorPaise,
+  floorBasisUsed,
 }: SafeToSpendDailyCardProps) {
   const [today, setToday] = useState(initialToday);
 
@@ -76,47 +84,48 @@ export function SafeToSpendDailyCard({
       ? "borrowed dues"
       : "upcoming bills";
 
-  return (
-    <div
-      className={`rounded-md border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
+  const floorOwnerPhrase = readOnly ? "safety floor" : "your safety floor";
+
+  const wrapperClass = embedded
+    ? "flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3"
+    : `rounded-md border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
         isBreach
           ? "border-negative/50 bg-negative-tint"
           : isWarning
           ? "border-warning/50 bg-warning-tint"
           : "border-hairline bg-surface"
-      }`}
-    >
-      <div className="min-w-0">
+      }`;
+
+  return (
+    <div className={wrapperClass}>
+      <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-            Safe to spend per day
+            Safe to spend today
           </span>
 
           {isBreach && (
             <span className="bh-badge-negative uppercase tracking-wider text-[10px]">
-              <span aria-hidden="true">!</span>
+              <svg className="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+              </svg>
               <span>
-                {coveredByCommitments ? `Covered by ${commitmentLabel}` : "At or below your floor"}
+                {coveredByCommitments ? `Covered by ${commitmentLabel}` : "At or below floor"}
               </span>
             </span>
           )}
 
           {isWarning && (
             <span className="bh-badge-warning uppercase tracking-wider text-[10px]">
-              <span aria-hidden="true">!</span>
+              <svg className="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
               <span>Warning buffer</span>
-            </span>
-          )}
-
-          {result.kind === "active" && !isWarning && (
-            <span className="bh-badge-positive uppercase tracking-wider text-[10px]">
-              <span aria-hidden="true">✓</span>
-              <span>Daily pace</span>
             </span>
           )}
         </div>
 
-        <p className="mt-1 text-xs text-muted tabular-nums">
+        <p className="text-xs sm:text-sm text-muted tabular-nums">
           {result.kind === "active" && (
             <>
               {money(result.safeToSpendPaise)} net spendable
@@ -130,7 +139,7 @@ export function SafeToSpendDailyCard({
             <>
               {coveredByCommitments
                 ? `₹0 net spendable after ${money(totalUpcomingPaise)} ${commitmentLabel}`
-                : "At or below your safety floor"}{" "}
+                : `At or below ${floorOwnerPhrase}`}{" "}
               · {result.daysLeft} {dayUnit(result.daysLeft)} left in {monthLabel(month)}
             </>
           )}
@@ -141,33 +150,41 @@ export function SafeToSpendDailyCard({
             <>Upcoming month ({monthLabel(month)}).</>
           )}
         </p>
+
+        {floorStatus === "ok" && floorPaise !== undefined && (
+          <p className="text-xs text-muted tabular-nums">
+            <span className="font-semibold text-positive">{money(safeToSpendPaise)}</span> above{" "}
+            {money(floorPaise)} safety floor
+            {floorBasisUsed ? ` (${floorBasisUsed} balance)` : ""}
+          </p>
+        )}
       </div>
 
       <div className="shrink-0 sm:text-right">
         {result.kind === "active" && (
-          <span className="text-2xl sm:text-3xl font-bold tracking-tight text-positive font-sans tabular-nums">
-            {money(result.perDayPaise)}{" "}
-            <span className="text-sm font-semibold text-muted">/ day</span>
+          <span
+            className={`text-3xl sm:text-4xl font-bold tracking-tight font-sans tabular-nums ${
+              isWarning ? "text-warning" : "text-positive"
+            }`}
+          >
+            {money(result.perDayPaise)}
+            <span className="text-sm font-medium text-muted"> / day</span>
           </span>
         )}
 
         {result.kind === "at_or_below_floor" && (
-          <span className="text-2xl sm:text-3xl font-bold tracking-tight text-negative font-sans tabular-nums">
-            {hideFigures ? "••••••" : "₹0"}{" "}
-            <span className="text-sm font-semibold text-negative/80">/ day</span>
+          <span className="text-3xl sm:text-4xl font-bold tracking-tight text-negative font-sans tabular-nums">
+            {hideFigures ? "••••••" : "₹0"}
+            <span className="text-sm font-medium text-negative/80"> / day</span>
           </span>
         )}
 
         {result.kind === "closed" && (
-          <span className="bh-badge font-semibold">
-            Month closed
-          </span>
+          <span className="bh-badge font-semibold">Month closed</span>
         )}
 
         {result.kind === "future" && (
-          <span className="bh-badge font-semibold">
-            Future month
-          </span>
+          <span className="bh-badge font-semibold">Future month</span>
         )}
       </div>
     </div>

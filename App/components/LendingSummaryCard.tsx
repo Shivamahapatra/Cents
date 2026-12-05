@@ -11,6 +11,7 @@ interface LendingSummaryCardProps {
   monthFlow: MonthLendingFlowSummary;
   basePath?: string;
   hideFigures?: boolean;
+  readOnly?: boolean;
 }
 
 export function LendingSummaryCard({
@@ -19,7 +20,9 @@ export function LendingSummaryCard({
   monthFlow,
   basePath = "",
   hideFigures = false,
+  readOnly,
 }: LendingSummaryCardProps) {
+  const isAuditor = readOnly ?? Boolean(basePath);
   const money = (paise: number) => (hideFigures ? "••••••" : formatRupees(paise));
 
   function signedMoney(paise: number): string {
@@ -29,70 +32,98 @@ export function LendingSummaryCard({
     return "₹0";
   }
 
-  return (
-    <section className="p-5 sm:p-6 rounded-2xl bg-surface-container-low border border-surface-container-highest/70 space-y-4 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-container-highest/50 pb-3">
+  const allZero =
+    totals.totalOwedToMePaise === 0 &&
+    totals.totalIOwePaise === 0 &&
+    monthFlow.eventCount === 0;
+
+  if (allZero) {
+    return (
+      <section className="border-t border-hairline pt-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm sm:text-base font-bold text-on-surface">
-            Lendings &amp; Borrowings (Separate from Spending &amp; Income)
+          <h2 className="text-base sm:text-lg font-semibold text-foreground tracking-tight">
+            Lendings &amp; borrowings
           </h2>
-          <p className="text-xs text-on-surface-variant mt-0.5">
-            Tracked independently of expenses and income while reflected in your balance.
+          <p className="text-xs text-muted">
+            All settled · No open loans or borrowings
           </p>
         </div>
         <Link
           href={`${basePath}/lendings`}
-          className="text-xs font-semibold text-primary-soft hover:underline shrink-0"
+          className="min-h-11 lg:min-h-0 inline-flex items-center text-xs font-semibold text-accent hover:underline shrink-0"
+        >
+          View lendings →
+        </Link>
+      </section>
+    );
+  }
+
+  return (
+    <section className="border-t border-hairline pt-6 space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2 className="text-base sm:text-lg font-semibold text-foreground tracking-tight">
+            Lendings &amp; borrowings
+          </h2>
+          <p className="text-xs text-muted mt-0.5">
+            {isAuditor
+              ? "Tracked separately from spending and income while reflected in the balance."
+              : "Tracked separately from spending and income while reflected in your balance."}
+          </p>
+        </div>
+        <Link
+          href={`${basePath}/lendings`}
+          className="min-h-11 lg:min-h-0 inline-flex items-center text-xs font-semibold text-accent hover:underline shrink-0"
         >
           View all lendings →
         </Link>
       </div>
 
-      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums">
-        <div className="rounded-xl border border-surface-container-highest/60 bg-surface-container p-3.5">
-          <dt className="text-on-surface-variant uppercase text-[10px] font-semibold">
-            They owe you
+      <dl className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-hairline border-y border-hairline py-3 font-sans tabular-nums">
+        <div className="py-2 sm:py-0 sm:pr-4">
+          <dt className="text-muted uppercase text-[10px] font-semibold tracking-wider">
+            {isAuditor ? "Owed to client" : "They owe me"}
           </dt>
-          <dd className="mt-1 text-base sm:text-lg font-bold text-secondary-emerald">
+          <dd className="mt-1 text-base sm:text-lg font-bold text-positive">
             {money(totals.totalOwedToMePaise)}
           </dd>
-          <p className="mt-0.5 text-[10px] text-on-surface-variant">Not counted until settled</p>
+          <p className="mt-0.5 text-[11px] text-muted">Not counted until settled</p>
         </div>
 
-        <div className="rounded-xl border border-surface-container-highest/60 bg-surface-container p-3.5">
-          <dt className="text-on-surface-variant uppercase text-[10px] font-semibold">
-            I owe them
+        <div className="py-2 sm:py-0 sm:px-4">
+          <dt className="text-muted uppercase text-[10px] font-semibold tracking-wider">
+            {isAuditor ? "Client owes" : "I owe"}
           </dt>
-          <dd className="mt-1 text-base sm:text-lg font-bold text-alert-amber">
+          <dd className="mt-1 text-base sm:text-lg font-bold text-warning">
             {money(totals.totalIOwePaise)}
           </dd>
-          <p className="mt-0.5 text-[10px] text-on-surface-variant">Open payable total</p>
+          <p className="mt-0.5 text-[11px] text-muted">Open payable</p>
         </div>
 
-        <div className="rounded-xl border border-surface-container-highest/60 bg-surface-container p-3.5">
-          <dt className="text-on-surface-variant uppercase text-[10px] font-semibold">
-            Open Net Position
+        <div className="py-2 sm:py-0 sm:px-4">
+          <dt className="text-muted uppercase text-[10px] font-semibold tracking-wider">
+            Net open
           </dt>
           <dd
             className={`mt-1 text-base sm:text-lg font-bold ${
               totals.netPositionPaise > 0
-                ? "text-secondary-emerald"
+                ? "text-positive"
                 : totals.netPositionPaise < 0
-                ? "text-alert-red"
-                : "text-on-surface"
+                ? "text-negative"
+                : "text-foreground"
             }`}
           >
             {signedMoney(totals.netPositionPaise)}
           </dd>
-          <p className="mt-0.5 text-[10px] text-on-surface-variant">Receivable − Payable</p>
+          <p className="mt-0.5 text-[11px] text-muted">Receivable − payable</p>
         </div>
 
-        <div className="rounded-md border border-hairline bg-surface-alt p-3.5">
-          <dt className="text-muted uppercase text-[10px] font-semibold">
-            {monthLabel(month)} Lendings (Net)
+        <div className="py-2 sm:py-0 sm:pl-4">
+          <dt className="text-muted uppercase text-[10px] font-semibold tracking-wider">
+            {monthLabel(month)} lendings (net)
           </dt>
           <dd
-            className={`mt-1 text-base sm:text-lg font-semibold ${
+            className={`mt-1 text-base sm:text-lg font-bold ${
               monthFlow.netCashFlowPaise > 0
                 ? "text-positive"
                 : monthFlow.netCashFlowPaise < 0
@@ -102,7 +133,7 @@ export function LendingSummaryCard({
           >
             {signedMoney(monthFlow.netCashFlowPaise)}
           </dd>
-          <p className="mt-0.5 text-[10px] text-muted">
+          <p className="mt-0.5 text-[11px] text-muted">
             {monthFlow.eventCount} {monthFlow.eventCount === 1 ? "cash event" : "cash events"}
           </p>
         </div>
