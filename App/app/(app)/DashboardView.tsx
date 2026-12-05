@@ -5,10 +5,12 @@ import Link from "next/link";
 import { MonthNav } from "@/components/MonthNav";
 import { GoalBreachBanner, GoalsProgressSection } from "@/components/GoalsProgressSection";
 import { SafeToSpendDailyCard } from "@/components/SafeToSpendDailyCard";
+import { SpendingBreakdownCard } from "@/components/SpendingBreakdownCard";
 import { formatRupees } from "@/lib/money";
 import { currentMonthIST, monthLabel, shiftMonth, todayIST } from "@/lib/dates";
 import { isCarriedOverMonth, resolveMonthOpeningPaise } from "@/lib/balance";
 import type { GoalProgressItem } from "@/lib/goals";
+import type { SpendingBreakdown } from "@/lib/spendingBreakdown";
 import { useOptionalEntryUi } from "@/components/EntryProvider";
 import type { BalanceSummaryRow, SettingsRow } from "@/lib/types";
 import { EmergencyButton } from "./EmergencyButton";
@@ -19,6 +21,7 @@ interface DashboardViewProps {
   summary: BalanceSummaryRow | null;
   settings: SettingsRow | null;
   goalItems?: GoalProgressItem[];
+  spendingBreakdown?: SpendingBreakdown | null;
   nextMonth?: string;
   scheduledNextMonthCount?: number;
 }
@@ -29,6 +32,7 @@ export function DashboardView({
   summary,
   settings,
   goalItems = [],
+  spendingBreakdown = null,
   nextMonth,
   scheduledNextMonthCount = 0,
 }: DashboardViewProps) {
@@ -524,6 +528,15 @@ export function DashboardView({
               </div>
             </div>
           </section>
+
+          {/* Monthly Spending Breakdown */}
+          {spendingBreakdown && (
+            <SpendingBreakdownCard
+              month={month}
+              breakdown={spendingBreakdown}
+              hideFigures={hideFigures}
+            />
+          )}
 
           {/* Monthly Bucket Goals & Limits */}
           <GoalsProgressSection

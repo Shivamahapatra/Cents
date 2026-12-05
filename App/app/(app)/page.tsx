@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { currentMonthIST, shiftMonth, todayIST } from "@/lib/dates";
 import { computeMonthGoalsProgress, resolveEffectiveGoalsForMonth } from "@/lib/goals";
+import { buildSpendingBreakdown } from "@/lib/spendingBreakdown";
 import {
   CATEGORY_COLUMNS,
   GOAL_COLUMNS,
@@ -73,6 +74,7 @@ export default async function DashboardPage({ searchParams }: Props) {
     categories,
     nextMonth,
   ).size;
+  const spendingBreakdown = summary ? buildSpendingBreakdown(spendRows, categories) : null;
 
   return (
     <DashboardView
@@ -81,6 +83,7 @@ export default async function DashboardPage({ searchParams }: Props) {
       summary={summary}
       settings={settings}
       goalItems={goalItems}
+      spendingBreakdown={spendingBreakdown}
       nextMonth={nextMonth}
       scheduledNextMonthCount={scheduledNextMonthCount}
     />

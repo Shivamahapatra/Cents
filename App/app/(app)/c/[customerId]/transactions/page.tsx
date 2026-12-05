@@ -1,9 +1,14 @@
 import { redirect } from "next/navigation";
 import { EntryList } from "@/components/EntryList";
 import { MonthNav } from "@/components/MonthNav";
+import { SpendingBreakdownCard } from "@/components/SpendingBreakdownCard";
 import { currentMonthIST, isValidMonth, monthBounds, monthLabel } from "@/lib/dates";
 import { formatRupees } from "@/lib/money";
 import { getSession } from "@/lib/session";
+import {
+  aggregateTransactionsToCategorySpend,
+  buildSpendingBreakdown,
+} from "@/lib/spendingBreakdown";
 import { CATEGORY_COLUMNS, TRANSACTION_COLUMNS, type CategoryRow, type TransactionRow } from "@/lib/types";
 import { isUuid } from "@/lib/validation";
 
@@ -43,7 +48,12 @@ export default async function AuditorTransactionsPage({ params, searchParams }: 
   ]);
 
   const rows = (data ?? []) as unknown as TransactionRow[];
+  const categories = (cats ?? []) as CategoryRow[];
   const total = rows.reduce((sum, r) => sum + r.amount_paise, 0);
+  const breakdown = buildSpendingBreakdown(
+    aggregateTransactionsToCategorySpend(rows),
+    categories,
+  );
 
   const basePath = `/c/${customerId}/transactions`;
 
@@ -72,8 +82,12 @@ export default async function AuditorTransactionsPage({ params, searchParams }: 
         </p>
       )}
 
+      {!error && (
+        <SpendingBreakdownCard month={month} breakdown={breakdown} readOnly={true} />
+      )}
+
       {rows.length > 0 && (
-        <p className="mb-4 text-sm text-foreground-muted">
+        <p className="mb-4 text-sm text-foreground-muted tabular-nums">
           Total this month: <span className="font-semibold text-foreground">{formatRupees(total)}</span>
         </p>
       )}
@@ -83,7 +97,7 @@ export default async function AuditorTransactionsPage({ params, searchParams }: 
           No spending logged for {monthLabel(month)}.
         </div>
       ) : (
-        <EntryList kind="spend" rows={rows} categories={(cats ?? []) as CategoryRow[]} />
+        <EntryList kind="spend" rows={rows} categories={categories} />
       )}
     </section>
   );

@@ -1,9 +1,14 @@
 import { redirect } from "next/navigation";
 import { EntryList } from "@/components/EntryList";
 import { MonthNav } from "@/components/MonthNav";
+import { SpendingBreakdownCard } from "@/components/SpendingBreakdownCard";
 import { currentMonthIST, isValidMonth, monthBounds, monthLabel } from "@/lib/dates";
 import { formatRupees } from "@/lib/money";
 import { getSession } from "@/lib/session";
+import {
+  aggregateTransactionsToCategorySpend,
+  buildSpendingBreakdown,
+} from "@/lib/spendingBreakdown";
 import { CATEGORY_COLUMNS, TRANSACTION_COLUMNS, type CategoryRow, type TransactionRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -42,8 +47,13 @@ export default async function TransactionsPage({
       .eq("customer_id", session.customerId),
   ]);
   const rows = (data ?? []) as unknown as TransactionRow[];
+  const categories = (cats ?? []) as CategoryRow[];
   const live = rows.filter((r) => r.deleted_at === null);
   const total = live.reduce((sum, r) => sum + r.amount_paise, 0);
+  const breakdown = buildSpendingBreakdown(
+    aggregateTransactionsToCategorySpend(live),
+    categories,
+  );
 
   return (
     <section aria-labelledby="spend-heading">
@@ -56,8 +66,12 @@ export default async function TransactionsPage({
         </p>
       )}
 
+      {!error && (
+        <SpendingBreakdownCard month={month} breakdown={breakdown} className="mb-6" />
+      )}
+
       {live.length > 0 && (
-        <p className="mb-4 text-sm text-foreground-muted">
+        <p className="mb-4 text-sm text-foreground-muted tabular-nums">
           Total this month: <span className="font-semibold text-foreground">{formatRupees(total)}</span>
         </p>
       )}
@@ -67,7 +81,7 @@ export default async function TransactionsPage({
           No spending logged for {monthLabel(month)}. Use the + button to add one.
         </div>
       ) : (
-        <EntryList kind="spend" rows={rows} categories={(cats ?? []) as CategoryRow[]} />
+        <EntryList kind="spend" rows={rows} categories={categories} />
       )}
     </section>
   );

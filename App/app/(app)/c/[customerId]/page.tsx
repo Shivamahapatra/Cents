@@ -4,9 +4,11 @@ import { getSession } from "@/lib/session";
 import { GoalBreachBanner, GoalsProgressSection } from "@/components/GoalsProgressSection";
 import { MonthNav } from "@/components/MonthNav";
 import { SafeToSpendDailyCard } from "@/components/SafeToSpendDailyCard";
+import { SpendingBreakdownCard } from "@/components/SpendingBreakdownCard";
 import { currentMonthIST, monthLabel, shiftMonth, todayIST } from "@/lib/dates";
 import { isCarriedOverMonth, resolveMonthOpeningPaise } from "@/lib/balance";
 import { computeMonthGoalsProgress, resolveEffectiveGoalsForMonth } from "@/lib/goals";
+import { buildSpendingBreakdown } from "@/lib/spendingBreakdown";
 import { formatRupees } from "@/lib/money";
 import {
   CATEGORY_COLUMNS,
@@ -85,6 +87,7 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
     categories,
     nextMonth,
   ).size;
+  const spendingBreakdown = summary ? buildSpendingBreakdown(spendRows, categories) : null;
 
   const basePath = `/c/${customerId}`;
   const monthOpeningPaise = summary ? resolveMonthOpeningPaise(summary) : 0;
@@ -422,6 +425,15 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
               </div>
             </dl>
           </div>
+
+          {/* Monthly Spending Breakdown (Read-Only) */}
+          {spendingBreakdown && (
+            <SpendingBreakdownCard
+              month={month}
+              breakdown={spendingBreakdown}
+              readOnly={true}
+            />
+          )}
 
           {/* Monthly Bucket Goals & Limits (Read-Only) */}
           <GoalsProgressSection
