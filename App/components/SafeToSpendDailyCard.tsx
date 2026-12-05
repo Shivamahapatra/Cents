@@ -9,6 +9,7 @@ interface SafeToSpendDailyCardProps {
   month: string; // YYYY-MM
   safeToSpendPaise: number;
   upcomingBillsTotalPaise?: number;
+  upcomingBorrowedDuesPaise?: number;
   initialToday: string; // YYYY-MM-DD (Asia/Kolkata)
   floorStatus?: "ok" | "warning" | "breach";
   hideFigures?: boolean;
@@ -18,6 +19,7 @@ export function SafeToSpendDailyCard({
   month,
   safeToSpendPaise,
   upcomingBillsTotalPaise = 0,
+  upcomingBorrowedDuesPaise = 0,
   initialToday,
   floorStatus = "ok",
   hideFigures = false,
@@ -47,7 +49,8 @@ export function SafeToSpendDailyCard({
     };
   }, [today]);
 
-  const netSpendablePaise = safeToSpendPaise - upcomingBillsTotalPaise;
+  const totalUpcomingPaise = upcomingBillsTotalPaise + upcomingBorrowedDuesPaise;
+  const netSpendablePaise = safeToSpendPaise - totalUpcomingPaise;
 
   const result = useMemo(
     () =>
@@ -63,8 +66,15 @@ export function SafeToSpendDailyCard({
   const dayUnit = (days: number) => (days === 1 ? "day" : "days");
 
   const isBreach = result.kind === "at_or_below_floor";
-  const coveredByBills = isBreach && upcomingBillsTotalPaise > 0 && safeToSpendPaise > 0;
+  const coveredByCommitments = isBreach && totalUpcomingPaise > 0 && safeToSpendPaise > 0;
   const isWarning = result.kind === "active" && floorStatus === "warning";
+
+  const commitmentLabel =
+    upcomingBillsTotalPaise > 0 && upcomingBorrowedDuesPaise > 0
+      ? "upcoming bills & dues"
+      : upcomingBorrowedDuesPaise > 0
+      ? "borrowed dues"
+      : "upcoming bills";
 
   return (
     <div
@@ -86,7 +96,7 @@ export function SafeToSpendDailyCard({
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-alert-red/20 text-alert-red text-[10px] font-bold uppercase tracking-wider">
               <span aria-hidden="true">⚠</span>
               <span>
-                {coveredByBills ? "Covered by upcoming bills" : "At or below your floor"}
+                {coveredByCommitments ? `Covered by ${commitmentLabel}` : "At or below your floor"}
               </span>
             </span>
           )}
@@ -110,16 +120,16 @@ export function SafeToSpendDailyCard({
           {result.kind === "active" && (
             <>
               {money(result.safeToSpendPaise)} net spendable
-              {upcomingBillsTotalPaise > 0
-                ? ` (after ${money(upcomingBillsTotalPaise)} upcoming bills)`
+              {totalUpcomingPaise > 0
+                ? ` (after ${money(totalUpcomingPaise)} ${commitmentLabel})`
                 : " this month"}{" "}
               ÷ {result.daysLeft} {dayUnit(result.daysLeft)} left
             </>
           )}
           {result.kind === "at_or_below_floor" && (
             <>
-              {coveredByBills
-                ? `₹0 net spendable after ${money(upcomingBillsTotalPaise)} upcoming bills`
+              {coveredByCommitments
+                ? `₹0 net spendable after ${money(totalUpcomingPaise)} ${commitmentLabel}`
                 : "At or below your safety floor"}{" "}
               · {result.daysLeft} {dayUnit(result.daysLeft)} left in {monthLabel(month)}
             </>

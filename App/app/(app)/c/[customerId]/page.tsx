@@ -3,12 +3,19 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { GoalBreachBanner, GoalsProgressSection } from "@/components/GoalsProgressSection";
 import { MonthNav } from "@/components/MonthNav";
+import { LendingSummaryCard } from "@/components/LendingSummaryCard";
 import { NetSpendableCard } from "@/components/NetSpendableCard";
 import { SafeToSpendDailyCard } from "@/components/SafeToSpendDailyCard";
 import { SpendingBreakdownCard } from "@/components/SpendingBreakdownCard";
 import { currentMonthIST, monthLabel, shiftMonth, todayIST } from "@/lib/dates";
 import { isCarriedOverMonth, resolveMonthOpeningPaise } from "@/lib/balance";
 import { computeMonthGoalsProgress, resolveEffectiveGoalsForMonth } from "@/lib/goals";
+import {
+  computeLendingTotalsAndPeople,
+  computeMonthBorrowedDues,
+  computeMonthLendingFlow,
+} from "@/lib/lendings";
+import { loadCustomerLendings } from "@/lib/lendingsServer";
 import { computeMonthRecurringSummary } from "@/lib/recurring";
 import { loadMonthRecurringData } from "@/lib/recurringServer";
 import { buildSpendingBreakdown } from "@/lib/spendingBreakdown";
@@ -45,31 +52,33 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
       : currentMonth;
 
   const today = todayIST();
-  const [summaryRes, settingsRes, catsRes, goalsRes, spendRes, recurringData] = await Promise.all([
-    session.supabase.rpc("balance_summary", {
-      p_month: `${month}-01`,
-      p_customer_id: customerId,
-    }),
-    session.supabase
-      .from("settings")
-      .select(SETTINGS_COLUMNS)
-      .eq("customer_id", customerId)
-      .maybeSingle(),
-    session.supabase
-      .from("categories")
-      .select(CATEGORY_COLUMNS)
-      .eq("customer_id", customerId),
-    session.supabase
-      .from("goals")
-      .select(GOAL_COLUMNS)
-      .eq("customer_id", customerId)
-      .is("deleted_at", null),
-    session.supabase.rpc("month_category_spend", {
-      p_month: `${month}-01`,
-      p_customer_id: customerId,
-    }),
-    loadMonthRecurringData(session.supabase, customerId, month),
-  ]);
+  const [summaryRes, settingsRes, catsRes, goalsRes, spendRes, recurringData, lendingsData] =
+    await Promise.all([
+      session.supabase.rpc("balance_summary", {
+        p_month: `${month}-01`,
+        p_customer_id: customerId,
+      }),
+      session.supabase
+        .from("settings")
+        .select(SETTINGS_COLUMNS)
+        .eq("customer_id", customerId)
+        .maybeSingle(),
+      session.supabase
+        .from("categories")
+        .select(CATEGORY_COLUMNS)
+        .eq("customer_id", customerId),
+      session.supabase
+        .from("goals")
+        .select(GOAL_COLUMNS)
+        .eq("customer_id", customerId)
+        .is("deleted_at", null),
+      session.supabase.rpc("month_category_spend", {
+        p_month: `${month}-01`,
+        p_customer_id: customerId,
+      }),
+      loadMonthRecurringData(session.supabase, customerId, month),
+      loadCustomerLendings(session.supabase, customerId),
+    ]);
 
   const summary = (summaryRes.data?.[0] as BalanceSummaryRow | undefined) ?? null;
   const settings = (settingsRes.data as unknown as SettingsRow | null) ?? null;
@@ -104,6 +113,13 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
         includeDueTodayIfUnposted: true,
       })
     : null;
+  const lendingTotals = computeLendingTotalsAndPeople(lendingsData.rows);
+  const monthLendingFlow = computeMonthLendingFlow(lendingsData.rows, month);
+  const borrowedDues = computeMonthBorrowedDues({
+    rows: lendingsData.rows,
+    month,
+    today,
+  });
 
   const basePath = `/c/${customerId}`;
   const monthOpeningPaise = summary ? resolveMonthOpeningPaise(summary) : 0;
@@ -219,6 +235,7 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
               month={month}
               safeToSpendPaise={summary.safe_to_spend_paise}
               recurringSummary={recurringSummary}
+              borrowedDues={borrowedDues}
               readOnly={true}
             />
           )}
@@ -228,6 +245,9 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
             safeToSpendPaise={summary.safe_to_spend_paise}
             upcomingBillsTotalPaise={
               recurringSummary?.kind === "current" ? recurringSummary.totalPaise : 0
+            }
+            upcomingBorrowedDuesPaise={
+              recurringSummary?.kind === "current" ? borrowedDues.totalDuePaise : 0
             }
             initialToday={today}
             floorStatus={summary.floor_status}
@@ -255,7 +275,20 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
                 {formatRupees(summary.total_paise)}
               </p>
               <p className="mt-1 text-xs text-on-surface-variant">
-                Opening balance + Month income − Month spending
+                Opening + Income − Spending + Lendings (net)
+              </p>
+              <p className="mt-1 text-[11px] text-on-surface-variant tabular-nums">
+                {formatRupees(monthOpeningPaise)} + {formatRupees(summary.month_income_paise)} −{" "}
+                {formatRupees(summary.month_spend_paise + summary.month_emergency_paise)} +{" "}
+                <span className="font-semibold text-on-surface">
+                  Lendings (net){" "}
+                  {monthLendingFlow.netCashFlowPaise > 0
+                    ? `+${formatRupees(monthLendingFlow.netCashFlowPaise)}`
+                    : monthLendingFlow.netCashFlowPaise < 0
+                    ? `−${formatRupees(Math.abs(monthLendingFlow.netCashFlowPaise))}`
+                    : "₹0"}
+                </span>{" "}
+                = {formatRupees(summary.total_paise)}
               </p>
             </div>
 
@@ -462,6 +495,14 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
               readOnly={true}
             />
           )}
+
+          {/* Separate Lendings & Borrowings Summary (Read-Only) */}
+          <LendingSummaryCard
+            month={month}
+            totals={lendingTotals}
+            monthFlow={monthLendingFlow}
+            basePath={basePath}
+          />
 
           {/* Monthly Bucket Goals & Limits (Read-Only) */}
           <GoalsProgressSection

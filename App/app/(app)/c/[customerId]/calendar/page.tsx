@@ -1,8 +1,11 @@
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
+import { CalendarLendingStrip } from "@/components/CalendarLendingStrip";
 import { MonthNav } from "@/components/MonthNav";
 import { SpendingCalendar } from "@/components/SpendingCalendar";
 import { currentMonthIST, isMonthBeforeTrackingStart, monthBounds, todayIST } from "@/lib/dates";
+import { computeMonthLendingFlow } from "@/lib/lendings";
+import { loadCustomerLendings } from "@/lib/lendingsServer";
 import {
   CUSTOMER_COLUMNS,
   INCOME_COLUMNS,
@@ -76,7 +79,7 @@ export default async function AuditorCalendarPage({ params, searchParams }: Prop
     incQuery = incQuery.is("deleted_at", null);
   }
 
-  const [settingsRes, dailySpendRes, txRes, incRes] = await Promise.all([
+  const [settingsRes, dailySpendRes, txRes, incRes, lendingsData] = await Promise.all([
     session.supabase
       .from("settings")
       .select(SETTINGS_COLUMNS)
@@ -88,12 +91,14 @@ export default async function AuditorCalendarPage({ params, searchParams }: Prop
     }),
     txQuery,
     incQuery,
+    loadCustomerLendings(session.supabase, customerId),
   ]);
 
   const settings = (settingsRes.data as unknown as SettingsRow | null) ?? null;
   const dailySpendRows = (dailySpendRes.data ?? []) as MonthDailySpendRow[];
   const transactions = (txRes.data ?? []) as TransactionRow[];
   const income = (incRes.data ?? []) as IncomeRow[];
+  const monthLendingFlow = computeMonthLendingFlow(lendingsData.rows, month);
 
   const trackingStartMonth = settings?.tracking_start_month ?? null;
   const isBeforeTrackingStart = isMonthBeforeTrackingStart(month, trackingStartMonth);
@@ -144,6 +149,10 @@ export default async function AuditorCalendarPage({ params, searchParams }: Prop
         income={income}
         isBeforeTrackingStart={isBeforeTrackingStart}
       />
+
+      {!isBeforeTrackingStart && (
+        <CalendarLendingStrip month={month} flow={monthLendingFlow} basePath={basePath} />
+      )}
     </div>
   );
 }

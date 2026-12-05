@@ -2,6 +2,12 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { currentMonthIST, shiftMonth, todayIST } from "@/lib/dates";
 import { computeMonthGoalsProgress, resolveEffectiveGoalsForMonth } from "@/lib/goals";
+import {
+  computeLendingTotalsAndPeople,
+  computeMonthBorrowedDues,
+  computeMonthLendingFlow,
+} from "@/lib/lendings";
+import { loadCustomerLendings } from "@/lib/lendingsServer";
 import { computeMonthRecurringSummary } from "@/lib/recurring";
 import { loadMonthRecurringData, postDueRecurringBillsSafe } from "@/lib/recurringServer";
 import { buildSpendingBreakdown } from "@/lib/spendingBreakdown";
@@ -41,25 +47,27 @@ export default async function DashboardPage({ searchParams }: Props) {
   // Lazily post any due recurring bills before computing balance, goals, and donut.
   await postDueRecurringBillsSafe(session.supabase);
 
-  const [summaryRes, settingsRes, catsRes, goalsRes, spendRes, recurringData] = await Promise.all([
-    session.supabase.rpc("balance_summary", { p_month: `${month}-01` }),
-    session.supabase
-      .from("settings")
-      .select(SETTINGS_COLUMNS)
-      .eq("customer_id", session.customerId)
-      .maybeSingle(),
-    session.supabase
-      .from("categories")
-      .select(CATEGORY_COLUMNS)
-      .eq("customer_id", session.customerId),
-    session.supabase
-      .from("goals")
-      .select(GOAL_COLUMNS)
-      .eq("customer_id", session.customerId)
-      .is("deleted_at", null),
-    session.supabase.rpc("month_category_spend", { p_month: `${month}-01` }),
-    loadMonthRecurringData(session.supabase, session.customerId, month),
-  ]);
+  const [summaryRes, settingsRes, catsRes, goalsRes, spendRes, recurringData, lendingsData] =
+    await Promise.all([
+      session.supabase.rpc("balance_summary", { p_month: `${month}-01` }),
+      session.supabase
+        .from("settings")
+        .select(SETTINGS_COLUMNS)
+        .eq("customer_id", session.customerId)
+        .maybeSingle(),
+      session.supabase
+        .from("categories")
+        .select(CATEGORY_COLUMNS)
+        .eq("customer_id", session.customerId),
+      session.supabase
+        .from("goals")
+        .select(GOAL_COLUMNS)
+        .eq("customer_id", session.customerId)
+        .is("deleted_at", null),
+      session.supabase.rpc("month_category_spend", { p_month: `${month}-01` }),
+      loadMonthRecurringData(session.supabase, session.customerId, month),
+      loadCustomerLendings(session.supabase, session.customerId),
+    ]);
 
   const summary = (summaryRes.data?.[0] as BalanceSummaryRow | undefined) ?? null;
   const settings = (settingsRes.data as unknown as SettingsRow | null) ?? null;
@@ -93,6 +101,13 @@ export default async function DashboardPage({ searchParams }: Props) {
         postedRuleMonthKeys: recurringData.postedRuleMonthKeys,
       })
     : null;
+  const lendingTotals = computeLendingTotalsAndPeople(lendingsData.rows);
+  const monthLendingFlow = computeMonthLendingFlow(lendingsData.rows, month);
+  const borrowedDues = computeMonthBorrowedDues({
+    rows: lendingsData.rows,
+    month,
+    today,
+  });
 
   return (
     <DashboardView
@@ -103,6 +118,9 @@ export default async function DashboardPage({ searchParams }: Props) {
       goalItems={goalItems}
       spendingBreakdown={spendingBreakdown}
       recurringSummary={recurringSummary}
+      borrowedDues={borrowedDues}
+      lendingTotals={lendingTotals}
+      monthLendingFlow={monthLendingFlow}
       nextMonth={nextMonth}
       scheduledNextMonthCount={scheduledNextMonthCount}
     />

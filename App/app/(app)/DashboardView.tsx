@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { MonthNav } from "@/components/MonthNav";
 import { GoalBreachBanner, GoalsProgressSection } from "@/components/GoalsProgressSection";
+import { LendingSummaryCard } from "@/components/LendingSummaryCard";
 import { NetSpendableCard } from "@/components/NetSpendableCard";
 import { SafeToSpendDailyCard } from "@/components/SafeToSpendDailyCard";
 import { SpendingBreakdownCard } from "@/components/SpendingBreakdownCard";
@@ -11,6 +12,11 @@ import { formatRupees } from "@/lib/money";
 import { currentMonthIST, monthLabel, shiftMonth, todayIST } from "@/lib/dates";
 import { isCarriedOverMonth, resolveMonthOpeningPaise } from "@/lib/balance";
 import type { GoalProgressItem } from "@/lib/goals";
+import type {
+  LendingTotalsSummary,
+  MonthBorrowedDuesSummary,
+  MonthLendingFlowSummary,
+} from "@/lib/lendings";
 import type { MonthRecurringSummary } from "@/lib/recurring";
 import type { SpendingBreakdown } from "@/lib/spendingBreakdown";
 import { useOptionalEntryUi } from "@/components/EntryProvider";
@@ -25,6 +31,9 @@ interface DashboardViewProps {
   goalItems?: GoalProgressItem[];
   spendingBreakdown?: SpendingBreakdown | null;
   recurringSummary?: MonthRecurringSummary | null;
+  borrowedDues?: MonthBorrowedDuesSummary | null;
+  lendingTotals?: LendingTotalsSummary | null;
+  monthLendingFlow?: MonthLendingFlowSummary | null;
   nextMonth?: string;
   scheduledNextMonthCount?: number;
 }
@@ -37,6 +46,9 @@ export function DashboardView({
   goalItems = [],
   spendingBreakdown = null,
   recurringSummary = null,
+  borrowedDues = null,
+  lendingTotals = null,
+  monthLendingFlow = null,
   nextMonth,
   scheduledNextMonthCount = 0,
 }: DashboardViewProps) {
@@ -170,6 +182,7 @@ export function DashboardView({
               month={month}
               safeToSpendPaise={summary.safe_to_spend_paise}
               recurringSummary={recurringSummary}
+              borrowedDues={borrowedDues}
               hideFigures={hideFigures}
             />
           )}
@@ -179,6 +192,9 @@ export function DashboardView({
             safeToSpendPaise={summary.safe_to_spend_paise}
             upcomingBillsTotalPaise={
               recurringSummary?.kind === "current" ? recurringSummary.totalPaise : 0
+            }
+            upcomingBorrowedDuesPaise={
+              recurringSummary?.kind === "current" ? borrowedDues?.totalDuePaise ?? 0 : 0
             }
             initialToday={initialToday ?? todayIST()}
             floorStatus={summary.floor_status}
@@ -246,7 +262,22 @@ export function DashboardView({
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-on-surface-variant">
-                    Opening balance + Month income − Month spending
+                    Opening + Income − Spending + Lendings (net)
+                  </p>
+                  <p className="mt-1 text-[11px] text-on-surface-variant tabular-nums">
+                    {money(monthOpeningPaise)} + {money(summary.month_income_paise)} −{" "}
+                    {money(summary.month_spend_paise + summary.month_emergency_paise)} +{" "}
+                    <span className="font-semibold text-on-surface">
+                      Lendings (net){" "}
+                      {hideFigures
+                        ? "••••••"
+                        : (monthLendingFlow?.netCashFlowPaise ?? 0) > 0
+                        ? `+${formatRupees(monthLendingFlow!.netCashFlowPaise)}`
+                        : (monthLendingFlow?.netCashFlowPaise ?? 0) < 0
+                        ? `−${formatRupees(Math.abs(monthLendingFlow!.netCashFlowPaise))}`
+                        : "₹0"}
+                    </span>{" "}
+                    = {money(summary.total_paise)}
                   </p>
                 </div>
 
@@ -550,6 +581,16 @@ export function DashboardView({
             <SpendingBreakdownCard
               month={month}
               breakdown={spendingBreakdown}
+              hideFigures={hideFigures}
+            />
+          )}
+
+          {/* Separate Lendings & Borrowings Summary */}
+          {lendingTotals && monthLendingFlow && (
+            <LendingSummaryCard
+              month={month}
+              totals={lendingTotals}
+              monthFlow={monthLendingFlow}
               hideFigures={hideFigures}
             />
           )}

@@ -16,6 +16,15 @@ export interface BalanceTransactionEntry {
   deleted?: boolean;
 }
 
+export interface BalanceLendingEntry {
+  direction: "lent" | "borrowed";
+  amountPaise: number;
+  entryDate: string; // YYYY-MM-DD
+  status: "open" | "settled";
+  settledDate?: string | null;
+  deleted?: boolean;
+}
+
 export interface ComputeMonthBalanceInput {
   month: string; // YYYY-MM
   trackingStartMonth: string; // YYYY-MM
@@ -24,6 +33,7 @@ export interface ComputeMonthBalanceInput {
   today: string; // YYYY-MM-DD (Asia/Kolkata)
   income: readonly BalanceIncomeEntry[];
   transactions: readonly BalanceTransactionEntry[];
+  lendings?: readonly BalanceLendingEntry[];
 }
 
 export interface ComputedMonthBalance {
@@ -36,6 +46,7 @@ export interface ComputedMonthBalance {
   monthIncomePaise: number;
   monthSpendPaise: number;
   monthEmergencyPaise: number;
+  monthLendingNetPaise: number;
   totalPaise: number;
   reservePaise: number;
   usablePaise: number;
@@ -116,9 +127,34 @@ export function computeMonthBalanceCarryOver(
     }
   }
 
+  let lendAll = 0;
+  let lendM = 0;
+  for (const row of input.lendings ?? []) {
+    if (row.deleted) continue;
+    if (row.entryDate >= trackingStartDate && row.entryDate < monthEnd) {
+      const flow = row.direction === "borrowed" ? row.amountPaise : -row.amountPaise;
+      lendAll += flow;
+      if (row.entryDate >= monthStart) {
+        lendM += flow;
+      }
+    }
+    if (
+      row.status === "settled" &&
+      row.settledDate &&
+      row.settledDate >= trackingStartDate &&
+      row.settledDate < monthEnd
+    ) {
+      const settleFlow = row.direction === "lent" ? row.amountPaise : -row.amountPaise;
+      lendAll += settleFlow;
+      if (row.settledDate >= monthStart) {
+        lendM += settleFlow;
+      }
+    }
+  }
+
   const monthOpeningPaise =
-    input.initialOpeningPaise + (incAll - incM) - (spendAll - (spendM + emgM));
-  const totalPaise = input.initialOpeningPaise + incAll - spendAll;
+    input.initialOpeningPaise + (incAll - incM) - (spendAll - (spendM + emgM)) + (lendAll - lendM);
+  const totalPaise = input.initialOpeningPaise + incAll - spendAll + lendAll;
   const monthClosed = monthEnd <= input.today;
   const reservePaise = monthClosed
     ? input.emergencyTargetPaise
@@ -135,6 +171,7 @@ export function computeMonthBalanceCarryOver(
     monthIncomePaise: incM,
     monthSpendPaise: spendM,
     monthEmergencyPaise: emgM,
+    monthLendingNetPaise: lendM,
     totalPaise,
     reservePaise,
     usablePaise,

@@ -242,6 +242,29 @@ export interface RecurringRuleRow {
 export const RECURRING_RULE_COLUMNS =
   "id, customer_id, name, amount_paise, category_id, payment_method, day_of_month, start_date, end_date, is_active, created_at, updated_at, deleted_at";
 
+export type LendingDirection = "lent" | "borrowed";
+export type LendingStatus = "open" | "settled";
+
+export interface LendingRow {
+  id: string;
+  customer_id: string;
+  direction: LendingDirection;
+  person_name: string;
+  amount_paise: number;
+  entry_date: string;
+  due_date: string | null;
+  note: string | null;
+  status: LendingStatus;
+  settled_at: string | null;
+  settled_date: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+}
+
+export const LENDING_COLUMNS =
+  "id, customer_id, direction, person_name, amount_paise, entry_date, due_date, note, status, settled_at, settled_date, created_at, updated_at, deleted_at";
+
 /** Text field limits, enforced on the server. */
 export const LIMITS = {
   displayName: 60,
@@ -254,4 +277,5 @@ export const LIMITS = {
   categoryName: 60,
   noteBody: 2000,
   recurringName: 100,
+  personName: 80,
 } as const;
