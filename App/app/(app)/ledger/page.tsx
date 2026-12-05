@@ -15,6 +15,7 @@ import {
   type TransactionRow,
 } from "@/lib/types";
 import { isValidDate } from "@/lib/dates";
+import { loadRecurringLinksForTxIds, postDueRecurringBillsSafe } from "@/lib/recurringServer";
 import { escapeLikeWildcards } from "@/lib/validation";
 import { LedgerView } from "./LedgerView";
 
@@ -68,6 +69,9 @@ export default async function LedgerPage({ searchParams }: Props) {
   const showDeleted = params?.deleted === "1";
   const rawQuery = (params?.q ?? "").trim().slice(0, 100);
   const safeQ = rawQuery ? escapeLikeWildcards(rawQuery) : "";
+
+  // 2.5 Lazy catch-up for due recurring bills before querying ledger entries
+  await postDueRecurringBillsSafe(session.supabase);
 
   // 3. Initiate Settings & Categories in parallel with data queries
   const settingsPromise = session.supabase
@@ -251,6 +255,7 @@ export default async function LedgerPage({ searchParams }: Props) {
   let openNotesMap = new Map<string, number>();
   let totalNotesMap = new Map<string, number>();
   let attachmentsMap = new Map<string, number>();
+  let recurringLinks = new Map<string, { recurring_rule_id: string; recurring_due_date: string }>();
 
   if (pageTxIds.length > 0 || pageIncIds.length > 0) {
     let noteQuery = session.supabase
@@ -278,10 +283,12 @@ export default async function LedgerPage({ searchParams }: Props) {
       attQuery = attQuery.in("income_id", pageIncIds);
     }
 
-    const [{ data: pageNotes }, { data: pageAttachments }] = await Promise.all([
+    const [{ data: pageNotes }, { data: pageAttachments }, links] = await Promise.all([
       noteQuery,
       attQuery,
+      loadRecurringLinksForTxIds(session.supabase, customerId, pageTxIds),
     ]);
+    recurringLinks = links;
 
     for (const n of pageNotes ?? []) {
       const targetId = n.transaction_id || n.income_id;
@@ -301,12 +308,16 @@ export default async function LedgerPage({ searchParams }: Props) {
     }
   }
 
-  const entriesWithNotes: LedgerEntry[] = paged.map((e) => ({
-    ...e,
-    open_notes_count: openNotesMap.get(e.id) ?? 0,
-    total_notes_count: totalNotesMap.get(e.id) ?? 0,
-    attachments_count: attachmentsMap.get(e.id) ?? 0,
-  }));
+  const entriesWithNotes: LedgerEntry[] = paged.map((e) => {
+    const rec = e.kind === "spend" ? recurringLinks.get(e.id) : undefined;
+    return {
+      ...e,
+      ...(rec ?? {}),
+      open_notes_count: openNotesMap.get(e.id) ?? 0,
+      total_notes_count: totalNotesMap.get(e.id) ?? 0,
+      attachments_count: attachmentsMap.get(e.id) ?? 0,
+    };
+  });
 
   return (
     <div className="space-y-6">

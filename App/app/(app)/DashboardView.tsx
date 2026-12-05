@@ -4,12 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { MonthNav } from "@/components/MonthNav";
 import { GoalBreachBanner, GoalsProgressSection } from "@/components/GoalsProgressSection";
+import { NetSpendableCard } from "@/components/NetSpendableCard";
 import { SafeToSpendDailyCard } from "@/components/SafeToSpendDailyCard";
 import { SpendingBreakdownCard } from "@/components/SpendingBreakdownCard";
 import { formatRupees } from "@/lib/money";
 import { currentMonthIST, monthLabel, shiftMonth, todayIST } from "@/lib/dates";
 import { isCarriedOverMonth, resolveMonthOpeningPaise } from "@/lib/balance";
 import type { GoalProgressItem } from "@/lib/goals";
+import type { MonthRecurringSummary } from "@/lib/recurring";
 import type { SpendingBreakdown } from "@/lib/spendingBreakdown";
 import { useOptionalEntryUi } from "@/components/EntryProvider";
 import type { BalanceSummaryRow, SettingsRow } from "@/lib/types";
@@ -22,6 +24,7 @@ interface DashboardViewProps {
   settings: SettingsRow | null;
   goalItems?: GoalProgressItem[];
   spendingBreakdown?: SpendingBreakdown | null;
+  recurringSummary?: MonthRecurringSummary | null;
   nextMonth?: string;
   scheduledNextMonthCount?: number;
 }
@@ -33,6 +36,7 @@ export function DashboardView({
   settings,
   goalItems = [],
   spendingBreakdown = null,
+  recurringSummary = null,
   nextMonth,
   scheduledNextMonthCount = 0,
 }: DashboardViewProps) {
@@ -161,9 +165,21 @@ export function DashboardView({
 
           <GoalBreachBanner items={goalItems} hideFigures={hideFigures} />
 
+          {recurringSummary && (
+            <NetSpendableCard
+              month={month}
+              safeToSpendPaise={summary.safe_to_spend_paise}
+              recurringSummary={recurringSummary}
+              hideFigures={hideFigures}
+            />
+          )}
+
           <SafeToSpendDailyCard
             month={month}
             safeToSpendPaise={summary.safe_to_spend_paise}
+            upcomingBillsTotalPaise={
+              recurringSummary?.kind === "current" ? recurringSummary.totalPaise : 0
+            }
             initialToday={initialToday ?? todayIST()}
             floorStatus={summary.floor_status}
             hideFigures={hideFigures}

@@ -41,6 +41,8 @@ export interface TransactionRow {
   from_emergency: boolean;
   updated_at: string;
   deleted_at: string | null;
+  recurring_rule_id?: string | null;
+  recurring_due_date?: string | null;
 }
 
 export interface CustomerRow {
@@ -221,6 +223,25 @@ export interface OwnerActionRow {
 export const OWNER_ACTION_COLUMNS =
   "id, actor_id, action, target_email, target_user_id, metadata, created_at";
 
+export interface RecurringRuleRow {
+  id: string;
+  customer_id: string;
+  name: string;
+  amount_paise: number;
+  category_id: string;
+  payment_method: string | null;
+  day_of_month: number;
+  start_date: string;
+  end_date: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+}
+
+export const RECURRING_RULE_COLUMNS =
+  "id, customer_id, name, amount_paise, category_id, payment_method, day_of_month, start_date, end_date, is_active, created_at, updated_at, deleted_at";
+
 /** Text field limits, enforced on the server. */
 export const LIMITS = {
   displayName: 60,
@@ -232,4 +253,5 @@ export const LIMITS = {
   paymentMethod: 40,
   categoryName: 60,
   noteBody: 2000,
+  recurringName: 100,
 } as const;

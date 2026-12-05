@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { currentMonthIST, shiftMonth, todayIST } from "@/lib/dates";
 import { computeMonthGoalsProgress, resolveEffectiveGoalsForMonth } from "@/lib/goals";
+import { computeMonthRecurringSummary } from "@/lib/recurring";
+import { loadMonthRecurringData, postDueRecurringBillsSafe } from "@/lib/recurringServer";
 import { buildSpendingBreakdown } from "@/lib/spendingBreakdown";
 import {
   CATEGORY_COLUMNS,
@@ -34,7 +36,12 @@ export default async function DashboardPage({ searchParams }: Props) {
       ? params.month
       : currentMonth;
 
-  const [summaryRes, settingsRes, catsRes, goalsRes, spendRes] = await Promise.all([
+  const today = todayIST();
+
+  // Lazily post any due recurring bills before computing balance, goals, and donut.
+  await postDueRecurringBillsSafe(session.supabase);
+
+  const [summaryRes, settingsRes, catsRes, goalsRes, spendRes, recurringData] = await Promise.all([
     session.supabase.rpc("balance_summary", { p_month: `${month}-01` }),
     session.supabase
       .from("settings")
@@ -51,6 +58,7 @@ export default async function DashboardPage({ searchParams }: Props) {
       .eq("customer_id", session.customerId)
       .is("deleted_at", null),
     session.supabase.rpc("month_category_spend", { p_month: `${month}-01` }),
+    loadMonthRecurringData(session.supabase, session.customerId, month),
   ]);
 
   const summary = (summaryRes.data?.[0] as BalanceSummaryRow | undefined) ?? null;
@@ -75,15 +83,26 @@ export default async function DashboardPage({ searchParams }: Props) {
     nextMonth,
   ).size;
   const spendingBreakdown = summary ? buildSpendingBreakdown(spendRows, categories) : null;
+  const recurringSummary = summary
+    ? computeMonthRecurringSummary({
+        month,
+        today,
+        trackingStartMonth: settings?.tracking_start_month ?? null,
+        safeToSpendPaise: summary.safe_to_spend_paise,
+        rules: recurringData.rules,
+        postedRuleMonthKeys: recurringData.postedRuleMonthKeys,
+      })
+    : null;
 
   return (
     <DashboardView
       month={month}
-      initialToday={todayIST()}
+      initialToday={today}
       summary={summary}
       settings={settings}
       goalItems={goalItems}
       spendingBreakdown={spendingBreakdown}
+      recurringSummary={recurringSummary}
       nextMonth={nextMonth}
       scheduledNextMonthCount={scheduledNextMonthCount}
     />

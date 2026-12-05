@@ -20,6 +20,8 @@ export interface LedgerEntry {
   category_path?: string;
   payment_method?: string | null;
   from_emergency?: boolean;
+  recurring_rule_id?: string | null;
+  recurring_due_date?: string | null;
   // Note counts
   open_notes_count: number;
   total_notes_count: number;

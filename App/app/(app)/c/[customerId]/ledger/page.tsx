@@ -15,6 +15,7 @@ import {
   type TransactionRow,
 } from "@/lib/types";
 import { isValidDate } from "@/lib/dates";
+import { loadRecurringLinksForTxIds } from "@/lib/recurringServer";
 import { escapeLikeWildcards, isUuid } from "@/lib/validation";
 import { LedgerView } from "@/app/(app)/ledger/LedgerView";
 
@@ -253,6 +254,8 @@ export default async function AuditorLedgerPage({ params, searchParams }: Props)
   let totalNotesMap = new Map<string, number>();
   let attachmentsMap = new Map<string, number>();
 
+  let recurringLinks = new Map<string, { recurring_rule_id: string; recurring_due_date: string }>();
+
   if (pageTxIds.length > 0 || pageIncIds.length > 0) {
     let noteQuery = session.supabase
       .from("ca_notes")
@@ -279,10 +282,12 @@ export default async function AuditorLedgerPage({ params, searchParams }: Props)
       attQuery = attQuery.in("income_id", pageIncIds);
     }
 
-    const [{ data: pageNotes }, { data: pageAttachments }] = await Promise.all([
+    const [{ data: pageNotes }, { data: pageAttachments }, links] = await Promise.all([
       noteQuery,
       attQuery,
+      loadRecurringLinksForTxIds(session.supabase, customerId, pageTxIds),
     ]);
+    recurringLinks = links;
 
     for (const n of pageNotes ?? []) {
       const targetId = n.transaction_id || n.income_id;
@@ -302,12 +307,16 @@ export default async function AuditorLedgerPage({ params, searchParams }: Props)
     }
   }
 
-  const entriesWithNotes: LedgerEntry[] = paged.map((e) => ({
-    ...e,
-    open_notes_count: openNotesMap.get(e.id) ?? 0,
-    total_notes_count: totalNotesMap.get(e.id) ?? 0,
-    attachments_count: attachmentsMap.get(e.id) ?? 0,
-  }));
+  const entriesWithNotes: LedgerEntry[] = paged.map((e) => {
+    const rec = e.kind === "spend" ? recurringLinks.get(e.id) : undefined;
+    return {
+      ...e,
+      ...(rec ?? {}),
+      open_notes_count: openNotesMap.get(e.id) ?? 0,
+      total_notes_count: totalNotesMap.get(e.id) ?? 0,
+      attachments_count: attachmentsMap.get(e.id) ?? 0,
+    };
+  });
 
   const basePath = `/c/${customerId}/ledger`;
 

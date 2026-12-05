@@ -4,6 +4,7 @@ import { MonthNav } from "@/components/MonthNav";
 import { SpendingBreakdownCard } from "@/components/SpendingBreakdownCard";
 import { currentMonthIST, isValidMonth, monthBounds, monthLabel } from "@/lib/dates";
 import { formatRupees } from "@/lib/money";
+import { loadRecurringLinksForTxIds, postDueRecurringBillsSafe } from "@/lib/recurringServer";
 import { getSession } from "@/lib/session";
 import {
   aggregateTransactionsToCategorySpend,
@@ -28,6 +29,8 @@ export default async function TransactionsPage({
   const showDeleted = params.deleted === "1";
   const { start, end } = monthBounds(month);
 
+  await postDueRecurringBillsSafe(session.supabase);
+
   let query = session.supabase
     .from("transactions")
     .select(TRANSACTION_COLUMNS)
@@ -46,7 +49,16 @@ export default async function TransactionsPage({
       .select(CATEGORY_COLUMNS)
       .eq("customer_id", session.customerId),
   ]);
-  const rows = (data ?? []) as unknown as TransactionRow[];
+  const rawRows = (data ?? []) as unknown as TransactionRow[];
+  const recurringLinks = await loadRecurringLinksForTxIds(
+    session.supabase,
+    session.customerId,
+    rawRows.map((r) => r.id),
+  );
+  const rows: TransactionRow[] = rawRows.map((r) => {
+    const link = recurringLinks.get(r.id);
+    return link ? { ...r, ...link } : r;
+  });
   const categories = (cats ?? []) as CategoryRow[];
   const live = rows.filter((r) => r.deleted_at === null);
   const total = live.reduce((sum, r) => sum + r.amount_paise, 0);

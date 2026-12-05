@@ -3,6 +3,7 @@ import { getSession } from "@/lib/session";
 import { MonthNav } from "@/components/MonthNav";
 import { SpendingCalendar } from "@/components/SpendingCalendar";
 import { currentMonthIST, isMonthBeforeTrackingStart, monthBounds, todayIST } from "@/lib/dates";
+import { postDueRecurringBillsSafe } from "@/lib/recurringServer";
 import {
   INCOME_COLUMNS,
   SETTINGS_COLUMNS,
@@ -36,6 +37,8 @@ export default async function CalendarPage({ searchParams }: Props) {
 
   // Month date bounds for entry queries (Asia/Kolkata calendar dates)
   const { start: startDate, end: endDate } = monthBounds(month);
+
+  await postDueRecurringBillsSafe(session.supabase);
 
   // Parallel fetch: settings, daily spend aggregate, and entries for this month inside single Promise.all
   let txQuery = session.supabase

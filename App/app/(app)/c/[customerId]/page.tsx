@@ -3,11 +3,14 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { GoalBreachBanner, GoalsProgressSection } from "@/components/GoalsProgressSection";
 import { MonthNav } from "@/components/MonthNav";
+import { NetSpendableCard } from "@/components/NetSpendableCard";
 import { SafeToSpendDailyCard } from "@/components/SafeToSpendDailyCard";
 import { SpendingBreakdownCard } from "@/components/SpendingBreakdownCard";
 import { currentMonthIST, monthLabel, shiftMonth, todayIST } from "@/lib/dates";
 import { isCarriedOverMonth, resolveMonthOpeningPaise } from "@/lib/balance";
 import { computeMonthGoalsProgress, resolveEffectiveGoalsForMonth } from "@/lib/goals";
+import { computeMonthRecurringSummary } from "@/lib/recurring";
+import { loadMonthRecurringData } from "@/lib/recurringServer";
 import { buildSpendingBreakdown } from "@/lib/spendingBreakdown";
 import { formatRupees } from "@/lib/money";
 import {
@@ -41,7 +44,8 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
       ? sParams.month
       : currentMonth;
 
-  const [summaryRes, settingsRes, catsRes, goalsRes, spendRes] = await Promise.all([
+  const today = todayIST();
+  const [summaryRes, settingsRes, catsRes, goalsRes, spendRes, recurringData] = await Promise.all([
     session.supabase.rpc("balance_summary", {
       p_month: `${month}-01`,
       p_customer_id: customerId,
@@ -64,6 +68,7 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
       p_month: `${month}-01`,
       p_customer_id: customerId,
     }),
+    loadMonthRecurringData(session.supabase, customerId, month),
   ]);
 
   const summary = (summaryRes.data?.[0] as BalanceSummaryRow | undefined) ?? null;
@@ -88,6 +93,17 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
     nextMonth,
   ).size;
   const spendingBreakdown = summary ? buildSpendingBreakdown(spendRows, categories) : null;
+  const recurringSummary = summary
+    ? computeMonthRecurringSummary({
+        month,
+        today,
+        trackingStartMonth: settings?.tracking_start_month ?? null,
+        safeToSpendPaise: summary.safe_to_spend_paise,
+        rules: recurringData.rules,
+        postedRuleMonthKeys: recurringData.postedRuleMonthKeys,
+        includeDueTodayIfUnposted: true,
+      })
+    : null;
 
   const basePath = `/c/${customerId}`;
   const monthOpeningPaise = summary ? resolveMonthOpeningPaise(summary) : 0;
@@ -198,10 +214,22 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
 
           <GoalBreachBanner items={goalItems} />
 
+          {recurringSummary && (
+            <NetSpendableCard
+              month={month}
+              safeToSpendPaise={summary.safe_to_spend_paise}
+              recurringSummary={recurringSummary}
+              readOnly={true}
+            />
+          )}
+
           <SafeToSpendDailyCard
             month={month}
             safeToSpendPaise={summary.safe_to_spend_paise}
-            initialToday={todayIST()}
+            upcomingBillsTotalPaise={
+              recurringSummary?.kind === "current" ? recurringSummary.totalPaise : 0
+            }
+            initialToday={today}
             floorStatus={summary.floor_status}
           />
 

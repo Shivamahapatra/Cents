@@ -412,6 +412,20 @@ export function LedgerView({
                               🚨 Emergency
                             </span>
                           )}
+                          {row.recurring_rule_id &&
+                            (role === "customer" ? (
+                              <Link
+                                href="/recurring"
+                                onClick={(e) => e.stopPropagation()}
+                                className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-primary-container/20 text-primary-soft border border-primary-container/40 text-[10px] font-bold hover:underline"
+                              >
+                                <span aria-hidden="true">↻</span> Recurring
+                              </Link>
+                            ) : (
+                              <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-primary-container/20 text-primary-soft border border-primary-container/40 text-[10px] font-bold">
+                                <span aria-hidden="true">↻</span> Recurring
+                              </span>
+                            ))}
                           {isDel && (
                             <span className="ml-1.5 px-1.5 py-0.5 rounded bg-alert-red/20 text-alert-red text-[10px] font-bold">
                               🗑 Deleted
@@ -512,6 +526,11 @@ export function LedgerView({
                         {row.from_emergency && (
                           <span className="px-1.5 py-0.2 rounded bg-alert-amber/20 text-alert-amber text-[10px] font-bold">
                             🚨 Emergency
+                          </span>
+                        )}
+                        {row.recurring_rule_id && (
+                          <span className="px-1.5 py-0.2 rounded bg-primary-container/20 text-primary-soft border border-primary-container/40 text-[10px] font-bold">
+                            ↻ Recurring
                           </span>
                         )}
                         {isDel && (

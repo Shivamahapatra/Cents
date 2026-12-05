@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getHistory, setEntryDeleted, type HistoryItem } from "@/app/actions/entries";
 import { useEntryUi } from "@/components/EntryProvider";
@@ -87,10 +88,29 @@ export function EntryList(props: Props) {
               {row.note && <p className="break-words">{row.note}</p>}
             </div>
 
-            {tx && tx.from_emergency && (
-              <p className="mt-2 inline-block rounded-md border border-amber-500/50 bg-amber-950/40 px-2 py-0.5 text-xs font-semibold text-amber-200">
-                <span aria-hidden="true">🚨 </span>Emergency fund
-              </p>
+            {tx && (tx.from_emergency || tx.recurring_rule_id) && (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {tx.from_emergency && (
+                  <p className="inline-block rounded-md border border-amber-500/50 bg-amber-950/40 px-2 py-0.5 text-xs font-semibold text-amber-200">
+                    <span aria-hidden="true">🚨 </span>Emergency fund
+                  </p>
+                )}
+                {tx.recurring_rule_id &&
+                  (canEdit ? (
+                    <Link
+                      href="/recurring"
+                      className="inline-flex items-center gap-1 rounded-md border border-primary-container/50 bg-primary-container/15 px-2 py-0.5 text-xs font-semibold text-primary-soft hover:underline"
+                    >
+                      <span aria-hidden="true">↻</span>
+                      <span>Recurring</span>
+                    </Link>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-primary-container/40 bg-primary-container/15 px-2 py-0.5 text-xs font-semibold text-primary-soft">
+                      <span aria-hidden="true">↻</span>
+                      <span>Recurring</span>
+                    </span>
+                  ))}
+              </div>
             )}
 
             {deleted && (

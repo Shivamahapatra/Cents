@@ -4,6 +4,7 @@ import { MonthNav } from "@/components/MonthNav";
 import { SpendingBreakdownCard } from "@/components/SpendingBreakdownCard";
 import { currentMonthIST, isValidMonth, monthBounds, monthLabel } from "@/lib/dates";
 import { formatRupees } from "@/lib/money";
+import { loadRecurringLinksForTxIds } from "@/lib/recurringServer";
 import { getSession } from "@/lib/session";
 import {
   aggregateTransactionsToCategorySpend,
@@ -47,7 +48,16 @@ export default async function AuditorTransactionsPage({ params, searchParams }: 
       .eq("customer_id", customerId),
   ]);
 
-  const rows = (data ?? []) as unknown as TransactionRow[];
+  const rawRows = (data ?? []) as unknown as TransactionRow[];
+  const recurringLinks = await loadRecurringLinksForTxIds(
+    session.supabase,
+    customerId,
+    rawRows.map((r) => r.id),
+  );
+  const rows: TransactionRow[] = rawRows.map((r) => {
+    const link = recurringLinks.get(r.id);
+    return link ? { ...r, ...link } : r;
+  });
   const categories = (cats ?? []) as CategoryRow[];
   const total = rows.reduce((sum, r) => sum + r.amount_paise, 0);
   const breakdown = buildSpendingBreakdown(
