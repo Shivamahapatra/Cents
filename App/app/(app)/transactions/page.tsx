@@ -73,8 +73,8 @@ export default async function TransactionsPage({
       <MonthNav basePath="/transactions" month={month} showDeleted={showDeleted} canToggleDeleted={true} />
 
       {error && (
-        <p role="alert" className="mb-4 rounded-lg border border-alert-red/60 bg-red-950/40 px-3 py-2 text-sm text-red-200">
-          <span aria-hidden="true">⚠ </span>Could not load spending. Please refresh.
+        <p role="alert" className="bh-toast-error mb-4">
+          Could not load spending. Please refresh.
         </p>
       )}
 
@@ -83,13 +83,13 @@ export default async function TransactionsPage({
       )}
 
       {live.length > 0 && (
-        <p className="mb-4 text-sm text-foreground-muted tabular-nums">
+        <p className="mb-4 text-sm text-muted tabular-nums">
           Total this month: <span className="font-semibold text-foreground">{formatRupees(total)}</span>
         </p>
       )}
 
       {rows.length === 0 && !error ? (
-        <div className="rounded-xl border border-surface-border bg-surface p-8 text-center text-sm text-foreground-muted">
+        <div className="bh-card p-8 text-center text-sm text-muted">
           No spending logged for {monthLabel(month)}. Use the + button to add one.
         </div>
       ) : (

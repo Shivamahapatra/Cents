@@ -77,8 +77,8 @@ export default async function AuditorTransactionsPage({ params, searchParams }: 
           </p>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container border border-surface-container-highest text-xs text-secondary-emerald font-semibold">
-            <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald" />
+          <span className="bh-badge-positive">
+            <span className="w-1.5 h-1.5 rounded-full bg-positive" aria-hidden="true" />
             <span>Auditor (Read-Only)</span>
           </span>
         </div>
@@ -87,8 +87,8 @@ export default async function AuditorTransactionsPage({ params, searchParams }: 
       <MonthNav basePath={basePath} month={month} showDeleted={false} canToggleDeleted={false} />
 
       {error && (
-        <p role="alert" className="mb-4 rounded-lg border border-alert-red/60 bg-red-950/40 px-3 py-2 text-sm text-red-200">
-          <span aria-hidden="true">⚠ </span>Could not load spending. Please refresh.
+        <p role="alert" className="bh-toast-error mb-4">
+          Could not load spending. Please refresh.
         </p>
       )}
 

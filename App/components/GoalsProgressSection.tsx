@@ -24,18 +24,20 @@ export function GoalBreachBanner({ items, hideFigures = false }: GoalBreachBanne
   return (
     <div
       role="alert"
-      className="rounded-2xl border border-alert-red/80 bg-red-950/45 p-4 sm:p-5 text-red-200 shadow-[0_0_24px_rgba(219,2,40,0.22)] transition-all"
+      className="rounded-md border border-negative/50 bg-negative-tint p-4 sm:p-5 text-negative transition-colors"
     >
-      <div className="flex items-start gap-3.5">
-        <span className="text-2xl mt-0.5" aria-hidden="true">🚨</span>
+      <div className="flex items-start gap-3">
+        <svg className="w-5 h-5 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+        </svg>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-bold tracking-tight text-red-100">
+            <h2 className="text-base font-semibold tracking-tight text-foreground">
               {breached.length === 1
                 ? "1 Bucket Goal Breached"
                 : `${breached.length} Bucket Goals Breached`}
             </h2>
-            <span className="px-2 py-0.5 rounded-full bg-alert-red text-white text-[10px] font-bold uppercase tracking-wider">
+            <span className="rounded px-2 py-0.5 bg-negative text-on-indigo-ink text-[10px] font-semibold uppercase tracking-wider">
               Red Alert
             </span>
           </div>
@@ -43,11 +45,11 @@ export function GoalBreachBanner({ items, hideFigures = false }: GoalBreachBanne
           <ul className="mt-2 space-y-1 text-xs sm:text-sm leading-relaxed tabular-nums">
             {breached.map((item) => (
               <li key={item.goal_id}>
-                <span className="font-semibold text-white">{item.category_path}:</span>{" "}
+                <span className="font-semibold text-foreground">{item.category_path}:</span>{" "}
                 {item.goal_type === "limit" ? (
                   <>
                     {displayMoney(item.spent_paise, hideFigures)} spent (
-                    <span className="font-bold text-red-100">
+                    <span className="font-semibold text-negative">
                       {displayMoney(item.over_by_paise, hideFigures)} over
                     </span>{" "}
                     {displayMoney(item.limit_paise, hideFigures)} limit)
@@ -55,7 +57,7 @@ export function GoalBreachBanner({ items, hideFigures = false }: GoalBreachBanne
                 ) : (
                   <>
                     {displayMoney(item.spent_paise, hideFigures)} logged (ended{" "}
-                    <span className="font-bold text-red-100">
+                    <span className="font-semibold text-negative">
                       {displayMoney(item.shortfall_paise, hideFigures)} below
                     </span>{" "}
                     {displayMoney(item.limit_paise, hideFigures)} target)
@@ -155,26 +157,26 @@ export function GoalsProgressSection({
           {items.map((item) => {
             const cardTone =
               item.status === "breach"
-                ? "border-alert-red/80 bg-red-950/35 shadow-[0_0_20px_rgba(219,2,40,0.18)]"
+                ? "border-negative/50 bg-negative-tint"
                 : item.status === "warning"
-                ? "border-alert-amber/70 bg-amber-950/25 shadow-sm"
-                : "border-surface-container-highest/70 bg-surface-container-low shadow-sm";
+                ? "border-warning/50 bg-warning-tint"
+                : "border-hairline bg-surface";
 
             const badgeTone =
               item.status === "breach"
-                ? "bg-alert-red text-white"
+                ? "bg-negative text-on-indigo-ink"
                 : item.status === "warning"
-                ? "bg-alert-amber text-black"
-                : "bg-surface-container text-secondary-emerald border border-surface-container-highest";
+                ? "bg-warning-tint text-warning border border-warning/40"
+                : "bg-positive-tint text-positive border border-positive/30";
 
             const barTone =
               item.status === "breach"
-                ? "bg-alert-red"
+                ? "bg-negative"
                 : item.status === "warning"
-                ? "bg-alert-amber"
+                ? "bg-warning"
                 : item.goal_type === "target"
-                ? "bg-secondary-emerald"
-                : "bg-primary-container";
+                ? "bg-positive"
+                : "bg-accent";
 
             return (
               <div
@@ -250,10 +252,10 @@ export function GoalsProgressSection({
                     <p
                       className={
                         item.status === "breach"
-                          ? "font-semibold text-red-200"
+                          ? "font-semibold text-negative"
                           : item.status === "warning"
-                          ? "font-semibold text-amber-200"
-                          : "text-on-surface-variant"
+                          ? "font-semibold text-warning"
+                          : "text-muted"
                       }
                     >
                       {item.status === "breach"
@@ -264,10 +266,10 @@ export function GoalsProgressSection({
                     <p
                       className={
                         item.status === "breach"
-                          ? "font-semibold text-red-200"
+                          ? "font-semibold text-negative"
                           : item.spent_paise >= item.limit_paise
-                          ? "font-semibold text-secondary-emerald"
-                          : "text-on-surface-variant"
+                          ? "font-semibold text-positive"
+                          : "text-muted"
                       }
                     >
                       {item.spent_paise >= item.limit_paise

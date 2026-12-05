@@ -44,8 +44,8 @@ export default async function CategoriesPage() {
           </p>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container border border-surface-container-highest text-xs text-on-surface-variant font-medium">
-            <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald" />
+          <span className="bh-badge">
+            <span className="w-1.5 h-1.5 rounded-full bg-positive" aria-hidden="true" />
             <span>Private ledger</span>
           </span>
         </div>
@@ -54,9 +54,9 @@ export default async function CategoriesPage() {
       {catsRes.error || goalsRes.error ? (
         <div
           role="alert"
-          className="rounded-xl border border-alert-red/70 bg-red-950/40 p-3 text-xs text-red-200 flex items-center gap-2"
+          className="bh-toast-error flex items-center gap-2"
         >
-          <span aria-hidden="true">⚠</span>
+          <span className="font-semibold" aria-hidden="true">!</span>
           <span>Could not load buckets. Please refresh.</span>
         </div>
       ) : (

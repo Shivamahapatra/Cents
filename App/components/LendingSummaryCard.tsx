@@ -87,22 +87,22 @@ export function LendingSummaryCard({
           <p className="mt-0.5 text-[10px] text-on-surface-variant">Receivable − Payable</p>
         </div>
 
-        <div className="rounded-xl border border-surface-container-highest/60 bg-surface-container p-3.5">
-          <dt className="text-on-surface-variant uppercase text-[10px] font-semibold">
+        <div className="rounded-md border border-hairline bg-surface-alt p-3.5">
+          <dt className="text-muted uppercase text-[10px] font-semibold">
             {monthLabel(month)} Lendings (Net)
           </dt>
           <dd
-            className={`mt-1 text-base sm:text-lg font-bold ${
+            className={`mt-1 text-base sm:text-lg font-semibold ${
               monthFlow.netCashFlowPaise > 0
-                ? "text-secondary-emerald"
+                ? "text-positive"
                 : monthFlow.netCashFlowPaise < 0
-                ? "text-amber-300"
-                : "text-on-surface"
+                ? "text-warning"
+                : "text-foreground"
             }`}
           >
             {signedMoney(monthFlow.netCashFlowPaise)}
           </dd>
-          <p className="mt-0.5 text-[10px] text-on-surface-variant">
+          <p className="mt-0.5 text-[10px] text-muted">
             {monthFlow.eventCount} {monthFlow.eventCount === 1 ? "cash event" : "cash events"}
           </p>
         </div>

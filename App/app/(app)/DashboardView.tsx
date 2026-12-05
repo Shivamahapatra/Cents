@@ -99,21 +99,33 @@ export function DashboardView({
           {/* Safety Floor Status Banner */}
           <div
             role="status"
-            className={`rounded-2xl border p-4 sm:p-5 transition-all shadow-md ${
+            className={`rounded-md border p-4 sm:p-5 transition-colors ${
               summary.floor_status === "breach"
-                ? "border-alert-red/70 bg-red-950/40 text-red-200"
+                ? "border-negative/50 bg-negative-tint text-negative"
                 : summary.floor_status === "warning"
-                ? "border-alert-amber/70 bg-amber-950/40 text-amber-200"
-                : "border-surface-container-highest/70 bg-surface-container-low text-on-surface"
+                ? "border-warning/50 bg-warning-tint text-warning"
+                : "border-hairline bg-surface text-foreground"
             }`}
           >
-            <div className="flex items-start gap-3.5">
-              <span className="text-2xl mt-0.5" aria-hidden="true">
-                {summary.floor_status === "breach" ? "🚨" : summary.floor_status === "warning" ? "⚠" : "🛡"}
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 shrink-0" aria-hidden="true">
+                {summary.floor_status === "breach" ? (
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                  </svg>
+                ) : summary.floor_status === "warning" ? (
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                ) : (
+                  <svg className="w-5 h-5 text-positive" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                  </svg>
+                )}
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-base font-bold tracking-tight">
+                  <h2 className="text-base font-semibold tracking-tight text-foreground">
                     {summary.floor_status === "breach"
                       ? "Balance Floor Breached!"
                       : summary.floor_status === "warning"
@@ -121,12 +133,12 @@ export function DashboardView({
                       : "Above Balance Floor"}
                   </h2>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                    className={`rounded text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 border ${
                       summary.floor_status === "breach"
-                        ? "bg-alert-red text-white"
+                        ? "bg-negative text-on-indigo-ink border-negative"
                         : summary.floor_status === "warning"
-                        ? "bg-alert-amber text-black"
-                        : "bg-surface-container text-secondary-emerald"
+                        ? "bg-warning-tint text-warning border-warning/40"
+                        : "bg-positive-tint text-positive border-positive/30"
                     }`}
                   >
                     {summary.floor_status === "breach"
@@ -312,20 +324,20 @@ export function DashboardView({
 
               {/* Opening Balance (Carried Over) */}
               <div
-                className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 ${
+                className={`p-4 rounded-md border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 ${
                   isNegativeCarry
-                    ? "border-alert-red/60 bg-red-950/30"
-                    : "border-surface-container-highest/60 bg-surface-container"
+                    ? "border-negative/50 bg-negative-tint"
+                    : "border-hairline bg-surface-alt"
                 }`}
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold text-on-surface">
+                    <span className="text-xs font-semibold text-foreground">
                       Opening balance (carried over)
                     </span>
                     {isNegativeCarry && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-alert-red/20 text-alert-red text-[10px] font-bold uppercase tracking-wider">
-                        <span aria-hidden="true">⚠</span>
+                      <span className="bh-badge-negative uppercase tracking-wider">
+                        <span aria-hidden="true">!</span>
                         <span>Negative carry-over</span>
                       </span>
                     )}
@@ -376,15 +388,15 @@ export function DashboardView({
                 </div>
 
                 {/* Progress bar */}
-                <div className="w-full bg-surface-container-highest h-2.5 rounded-full overflow-hidden flex">
+                <div className="w-full bg-hairline h-2.5 rounded overflow-hidden flex">
                   {summary.floor_status === "breach" ? (
-                    <div className="bg-alert-red h-full w-full rounded-full" />
+                    <div className="bg-negative h-full w-full rounded" />
                   ) : (
                     <div
-                      className={`h-full rounded-full transition-all duration-500 ${
+                      className={`h-full rounded transition-all duration-300 ${
                         summary.floor_status === "warning"
-                          ? "bg-alert-amber"
-                          : "bg-gradient-to-r from-secondary-emerald via-primary-container to-primary-soft"
+                          ? "bg-warning"
+                          : "bg-positive"
                       }`}
                       style={{
                         width: `${Math.min(

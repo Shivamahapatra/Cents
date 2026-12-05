@@ -148,15 +148,15 @@ export function NotesThread({ targetType, targetId, currentUserId, role, custome
       </div>
 
       {error && (
-        <p role="alert" className="rounded-lg border border-alert-red/60 bg-red-950/40 p-2.5 text-xs text-red-200">
-          <span aria-hidden="true">⚠ </span>{error}
+        <p role="alert" className="bh-toast-error p-2.5 text-xs">
+          {error}
         </p>
       )}
 
-      {notes === null && <p className="text-xs text-foreground-muted">Loading notes…</p>}
+      {notes === null && <p className="text-xs text-muted">Loading notes…</p>}
 
       {notes !== null && notes.length === 0 && (
-        <p className="rounded-lg border border-surface-border bg-background/50 p-3 text-xs text-foreground-muted">
+        <p className="rounded-md border border-hairline bg-surface-alt p-3 text-xs text-muted">
           No notes on this entry yet. Both Auditor and Customer can leave remarks.
         </p>
       )}
@@ -173,24 +173,24 @@ export function NotesThread({ targetType, targetId, currentUserId, role, custome
             return (
               <li
                 key={note.id}
-                className={`rounded-xl border p-3 text-sm ${
+                className={`rounded-md border p-3 text-sm ${
                   note.status === "open"
-                    ? "border-amber-500/40 bg-amber-950/20"
-                    : "border-surface-border bg-background"
+                    ? "border-warning/40 bg-warning-tint"
+                    : "border-hairline bg-surface-alt"
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-foreground">{author.label}</span>
-                    <span className="text-xs text-foreground-muted">{formatDateTimeIST(note.created_at)}</span>
+                    <span className="text-xs text-muted">{formatDateTimeIST(note.created_at)}</span>
                   </div>
 
                   <div className="flex items-center gap-1.5">
                     <span
                       className={`rounded px-1.5 py-0.5 text-[11px] font-semibold uppercase ${
                         note.status === "open"
-                          ? "border border-amber-500/60 bg-amber-950/50 text-amber-200"
-                          : "border border-emerald-500/60 bg-emerald-950/50 text-emerald-200"
+                          ? "border border-warning/50 bg-warning-tint text-warning"
+                          : "border border-positive/50 bg-positive-tint text-positive"
                       }`}
                     >
                       {note.status === "open" ? "Open" : "Resolved"}
@@ -243,7 +243,7 @@ export function NotesThread({ targetType, targetId, currentUserId, role, custome
                   <button
                     type="button"
                     onClick={() => { setReplyingTo(replyingTo === note.id ? null : note.id); setReplyBody(""); }}
-                    className="text-blue-400 hover:underline"
+                    className="text-accent font-medium hover:underline cursor-pointer"
                   >
                     Reply
                   </button>
@@ -251,7 +251,7 @@ export function NotesThread({ targetType, targetId, currentUserId, role, custome
                     <button
                       type="button"
                       onClick={() => { setEditingId(note.id); setEditText(note.body); }}
-                      className="text-foreground-muted hover:underline"
+                      className="text-muted hover:underline cursor-pointer"
                     >
                       Edit
                     </button>
@@ -261,7 +261,7 @@ export function NotesThread({ targetType, targetId, currentUserId, role, custome
                       type="button"
                       onClick={() => handleDelete(note.id, note.updated_at)}
                       disabled={pending}
-                      className="text-red-400 hover:underline"
+                      className="text-negative font-medium hover:underline cursor-pointer"
                     >
                       Retract
                     </button>
@@ -329,7 +329,7 @@ export function NotesThread({ targetType, targetId, currentUserId, role, custome
                                 type="button"
                                 onClick={() => handleDelete(reply.id, reply.updated_at)}
                                 disabled={pending}
-                                className="text-red-400 hover:underline"
+                                className="text-negative font-medium hover:underline cursor-pointer"
                               >
                                 Retract
                               </button>
@@ -372,7 +372,7 @@ export function NotesThread({ targetType, targetId, currentUserId, role, custome
       )}
 
       {/* New top-level note form */}
-      <form onSubmit={handleCreateTop} className="rounded-xl border border-surface-border bg-background p-3">
+      <form onSubmit={handleCreateTop} className="rounded-md border border-hairline bg-surface-alt p-3">
         <label htmlFor="new-note-body" className="block text-xs font-semibold text-foreground mb-1.5">
           Leave a note / query on this entry
         </label>
@@ -383,13 +383,13 @@ export function NotesThread({ targetType, targetId, currentUserId, role, custome
           placeholder="Ask a question or leave an audit remark…"
           value={newBody}
           onChange={(e) => setNewBody(e.target.value)}
-          className="w-full rounded-lg border border-surface-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-foreground-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="bh-input text-sm"
         />
         <div className="mt-2 flex justify-end">
           <button
             type="submit"
             disabled={pending || !newBody.trim()}
-            className="min-h-9 rounded-lg bg-accent px-3 py-1 text-xs font-semibold text-white hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-50"
+            className="bh-btn-primary min-h-9 px-3 py-1 text-xs"
           >
             {pending ? "Posting…" : "Post note"}
           </button>

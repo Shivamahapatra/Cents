@@ -78,23 +78,23 @@ export function SafeToSpendDailyCard({
 
   return (
     <div
-      className={`rounded-2xl border p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
+      className={`rounded-md border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
         isBreach
-          ? "border-alert-red/60 bg-red-950/30"
+          ? "border-negative/50 bg-negative-tint"
           : isWarning
-          ? "border-alert-amber/50 bg-amber-950/20"
-          : "border-surface-container-highest/70 bg-surface-container-low"
+          ? "border-warning/50 bg-warning-tint"
+          : "border-hairline bg-surface"
       }`}
     >
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
             Safe to spend per day
           </span>
 
           {isBreach && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-alert-red/20 text-alert-red text-[10px] font-bold uppercase tracking-wider">
-              <span aria-hidden="true">⚠</span>
+            <span className="bh-badge-negative uppercase tracking-wider text-[10px]">
+              <span aria-hidden="true">!</span>
               <span>
                 {coveredByCommitments ? `Covered by ${commitmentLabel}` : "At or below your floor"}
               </span>
@@ -102,21 +102,21 @@ export function SafeToSpendDailyCard({
           )}
 
           {isWarning && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-alert-amber/20 text-alert-amber text-[10px] font-bold uppercase tracking-wider">
-              <span aria-hidden="true">⚠</span>
+            <span className="bh-badge-warning uppercase tracking-wider text-[10px]">
+              <span aria-hidden="true">!</span>
               <span>Warning buffer</span>
             </span>
           )}
 
           {result.kind === "active" && !isWarning && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-emerald/15 text-secondary-emerald text-[10px] font-bold uppercase tracking-wider">
+            <span className="bh-badge-positive uppercase tracking-wider text-[10px]">
               <span aria-hidden="true">✓</span>
               <span>Daily pace</span>
             </span>
           )}
         </div>
 
-        <p className="mt-1 text-xs text-on-surface-variant tabular-nums">
+        <p className="mt-1 text-xs text-muted tabular-nums">
           {result.kind === "active" && (
             <>
               {money(result.safeToSpendPaise)} net spendable
@@ -145,27 +145,27 @@ export function SafeToSpendDailyCard({
 
       <div className="shrink-0 sm:text-right">
         {result.kind === "active" && (
-          <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-secondary-emerald font-mono tabular-nums">
+          <span className="text-2xl sm:text-3xl font-bold tracking-tight text-positive font-sans tabular-nums">
             {money(result.perDayPaise)}{" "}
-            <span className="text-sm font-semibold text-on-surface-variant">/ day</span>
+            <span className="text-sm font-semibold text-muted">/ day</span>
           </span>
         )}
 
         {result.kind === "at_or_below_floor" && (
-          <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-alert-red font-mono tabular-nums">
+          <span className="text-2xl sm:text-3xl font-bold tracking-tight text-negative font-sans tabular-nums">
             {hideFigures ? "••••••" : "₹0"}{" "}
-            <span className="text-sm font-semibold text-red-200/80">/ day</span>
+            <span className="text-sm font-semibold text-negative/80">/ day</span>
           </span>
         )}
 
         {result.kind === "closed" && (
-          <span className="inline-flex items-center px-3 py-1 rounded-full bg-surface-container border border-surface-container-highest text-xs font-bold text-on-surface-variant">
+          <span className="bh-badge font-semibold">
             Month closed
           </span>
         )}
 
         {result.kind === "future" && (
-          <span className="inline-flex items-center px-3 py-1 rounded-full bg-surface-container border border-surface-container-highest text-xs font-bold text-on-surface-variant">
+          <span className="bh-badge font-semibold">
             Future month
           </span>
         )}

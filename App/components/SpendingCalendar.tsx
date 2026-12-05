@@ -93,19 +93,19 @@ export function SpendingCalendar({
 
   // Heat shading background and border classes
   const getHeatClass = (day: CalendarDay) => {
-    if (!day.isCurrentMonth) return "opacity-25 pointer-events-none bg-surface-container-lowest/30 border-surface-container-highest/20";
-    if (day.regularSpendPaise === 0) return "bg-surface-container-lowest/60 border-surface-container-highest/40 hover:border-surface-container-highest";
+    if (!day.isCurrentMonth) return "opacity-30 pointer-events-none bg-surface-alt/40 border-hairline/40";
+    if (day.regularSpendPaise === 0) return "bg-surface-alt/60 border-hairline hover:border-border-strong";
 
     switch (day.heatLevel) {
       case 3:
         // Stronger shade for days over average
-        return "bg-primary-container/70 border-primary-container text-on-primary-container shadow-[0_0_12px_rgba(37,99,235,0.3)] hover:brightness-110";
+        return "bg-indigo-ink border-indigo-ink text-on-indigo-ink hover:bg-indigo-ink-hover";
       case 2:
-        return "bg-primary-container/40 border-primary-container/60 text-on-surface hover:bg-primary-container/50";
+        return "bg-indigo-tint border-accent/40 text-foreground hover:bg-surface-hover";
       case 1:
-        return "bg-primary-container/20 border-primary-container/30 text-on-surface hover:bg-primary-container/30";
+        return "bg-surface-alt border-border-strong text-foreground hover:bg-surface-hover";
       default:
-        return "bg-surface-container-lowest/60 border-surface-container-highest/40";
+        return "bg-surface-alt/60 border-hairline";
     }
   };
 
@@ -120,27 +120,27 @@ export function SpendingCalendar({
         className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4"
       >
         <div
-          className={`p-4 rounded-2xl border flex flex-col gap-1 shadow-sm ${
+          className={`p-4 rounded-md border flex flex-col gap-1 ${
             netIsSurplus
-              ? "bg-surface-container-low border-secondary-emerald/40"
-              : "bg-surface-container-low border-surface-container-highest/60"
+              ? "bg-surface border-positive/40"
+              : "bg-surface border-hairline"
           }`}
         >
           <span
             className={`text-[10px] sm:text-xs font-semibold uppercase tracking-wider ${
-              netIsSurplus ? "text-secondary-emerald" : "text-on-surface-variant"
+              netIsSurplus ? "text-positive" : "text-muted"
             }`}
           >
             {netIsSurplus ? "Net surplus" : "Net spend"}
           </span>
           <span
-            className={`text-lg sm:text-2xl font-bold font-mono tabular-nums tracking-tight ${
-              netIsSurplus ? "text-secondary-emerald" : "text-on-surface"
+            className={`text-lg sm:text-2xl font-bold font-sans tabular-nums tracking-tight ${
+              netIsSurplus ? "text-positive" : "text-foreground"
             }`}
           >
             {displayMoney(netDisplayPaise)}
           </span>
-          <span className="text-[11px] text-on-surface-variant">
+          <span className="text-[11px] text-muted">
             {netIsSurplus
               ? `Income exceeded expenses (${monthLabel(month)})`
               : data.netSpendPaise === 0
@@ -149,38 +149,38 @@ export function SpendingCalendar({
           </span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-surface-container-low border border-surface-container-highest/60 flex flex-col gap-1 shadow-sm">
-          <span className="text-[10px] sm:text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
+        <div className="p-4 rounded-md bg-surface border border-hairline flex flex-col gap-1">
+          <span className="text-[10px] sm:text-xs font-semibold text-muted uppercase tracking-wider">
             Total expenses
           </span>
-          <span className="text-lg sm:text-2xl font-bold font-mono tabular-nums tracking-tight text-on-surface">
+          <span className="text-lg sm:text-2xl font-bold font-sans tabular-nums tracking-tight text-foreground">
             {displayMoney(data.totalExpensesPaise)}
           </span>
-          <span className="text-[11px] text-on-surface-variant">
+          <span className="text-[11px] text-muted">
             {data.totalEmergencySpendPaise > 0
               ? `Includes ${displayMoney(data.totalEmergencySpendPaise)} emergency`
               : "Regular outflows"}
           </span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-surface-container-low border border-surface-container-highest/60 flex flex-col gap-1 shadow-sm">
-          <span className="text-[10px] sm:text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
+        <div className="p-4 rounded-md bg-surface border border-hairline flex flex-col gap-1">
+          <span className="text-[10px] sm:text-xs font-semibold text-muted uppercase tracking-wider">
             Net income
           </span>
-          <span className="text-lg sm:text-2xl font-bold font-mono tabular-nums tracking-tight text-secondary-emerald">
+          <span className="text-lg sm:text-2xl font-bold font-sans tabular-nums tracking-tight text-positive">
             {hideFigures ? "••••••" : `+${formatRupees(data.totalIncomePaise)}`}
           </span>
-          <span className="text-[11px] text-on-surface-variant">Received after TDS</span>
+          <span className="text-[11px] text-muted">Received after TDS</span>
         </div>
       </div>
 
       {/* Calendar Card */}
-      <div className="rounded-2xl border border-surface-container-highest/60 bg-surface-container-low p-4 sm:p-6 shadow-xl backdrop-blur-md relative overflow-hidden">
+      <div className="bh-card p-4 sm:p-6 relative overflow-hidden">
         {/* Card Header & Controls */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div className="flex items-center gap-2">
-            <h2 className="text-base font-bold text-on-surface tracking-tight">Spending Heatmap</h2>
-            <span className="text-[11px] text-on-surface-variant font-medium px-2 py-0.5 rounded-full bg-surface-container">
+            <h2 className="text-base font-semibold text-foreground tracking-tight">Spending Heatmap</h2>
+            <span className="bh-badge text-[11px]">
               Weeks start Monday
             </span>
           </div>
@@ -242,28 +242,30 @@ export function SpendingCalendar({
                         disabled={!day.isCurrentMonth}
                         aria-current={day.isToday ? "date" : undefined}
                         onClick={() => setSelectedDate(day.date)}
-                        className={`relative p-1 sm:p-2.5 rounded-xl border transition-all text-left flex flex-col justify-between h-14 sm:h-20 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary-container ${heatClass} ${
+                        className={`relative p-1 sm:p-2.5 rounded border transition-colors text-left flex flex-col justify-between h-14 sm:h-20 cursor-pointer focus:outline-none focus:ring-2 focus:ring-accent ${heatClass} ${
                           day.isToday
-                            ? "ring-2 ring-primary-soft/80 border-primary-soft shadow-[0_0_12px_rgba(180,197,255,0.28)]"
+                            ? "ring-2 ring-accent border-accent"
                             : ""
                         } ${
-                          isSelected ? "ring-2 ring-white shadow-lg scale-[1.02] z-10" : ""
+                          isSelected ? "ring-2 ring-foreground z-10" : ""
                         }`}
                       >
                         {/* Day number & Markers */}
                         <div className="flex items-center justify-between w-full gap-1">
                           <div className="flex items-center gap-1 min-w-0">
                             <span
-                              className={`text-[10px] sm:text-xs font-bold shrink-0 ${
+                              className={`text-[10px] sm:text-xs font-semibold shrink-0 ${
                                 day.isToday
-                                  ? "w-5 h-5 rounded-full bg-primary-soft text-black flex items-center justify-center font-black"
-                                  : "text-on-surface"
+                                  ? "w-5 h-5 rounded bg-indigo-ink text-on-indigo-ink flex items-center justify-center font-bold"
+                                  : day.heatLevel === 3 && day.regularSpendPaise > 0
+                                  ? "text-on-indigo-ink"
+                                  : "text-foreground"
                               }`}
                             >
                               {day.dayNumber}
                             </span>
                             {day.isToday && (
-                              <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-primary-soft/20 text-[9px] font-bold uppercase tracking-wider text-primary-soft">
+                              <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-indigo-tint text-[9px] font-bold uppercase tracking-wider text-accent">
                                 Today
                               </span>
                             )}
@@ -274,14 +276,14 @@ export function SpendingCalendar({
                             {day.incomeCount > 0 && (
                               <span
                                 title="Income received"
-                                className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-secondary-emerald shadow-[0_0_6px_rgba(78,222,163,0.7)]"
+                                className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-positive"
                               />
                             )}
                             {/* Emergency spend marker */}
                             {day.emergencySpendPaise > 0 && (
                               <span
                                 title="Emergency-fund spend"
-                                className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-alert-amber shadow-[0_0_6px_rgba(245,158,11,0.7)]"
+                                className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-warning"
                               />
                             )}
                           </div>
@@ -290,7 +292,7 @@ export function SpendingCalendar({
                         {/* Compact Spend Amount */}
                         <div className="w-full text-right truncate">
                           {day.isCurrentMonth && day.regularSpendPaise > 0 ? (
-                            <span className="font-mono tabular-nums text-[10px] sm:text-xs font-bold tracking-tight">
+                            <span className="font-sans tabular-nums text-[10px] sm:text-xs font-semibold tracking-tight">
                               {hideFigures ? "•••" : formatCompactRupees(day.regularSpendPaise)}
                             </span>
                           ) : null}
@@ -342,49 +344,49 @@ export function SpendingCalendar({
       {/* Month Summary Under Calendar */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Total Spent */}
-        <div className="p-4 rounded-2xl bg-surface-container-low border border-surface-container-highest/60 flex flex-col gap-1 shadow-sm">
-          <span className="text-[10px] sm:text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
+        <div className="bh-card p-4 flex flex-col gap-1">
+          <span className="text-[10px] sm:text-xs font-semibold text-muted uppercase tracking-wider">
             Total Spent
           </span>
-          <span className="text-base sm:text-xl font-bold font-mono tabular-nums text-on-surface">
+          <span className="text-base sm:text-xl font-bold font-sans tabular-nums text-foreground">
             {displayMoney(data.totalSpentPaise)}
           </span>
-          <span className="text-[10px] text-on-surface-variant">Regular spending</span>
+          <span className="text-[10px] text-muted">Regular spending</span>
         </div>
 
         {/* Daily Average */}
-        <div className="p-4 rounded-2xl bg-surface-container-low border border-surface-container-highest/60 flex flex-col gap-1 shadow-sm">
-          <span className="text-[10px] sm:text-xs font-semibold text-on-surface-variant uppercase tracking-wider truncate">
+        <div className="bh-card p-4 flex flex-col gap-1">
+          <span className="text-[10px] sm:text-xs font-semibold text-muted uppercase tracking-wider truncate">
             {data.averageLabel}
           </span>
-          <span className="text-base sm:text-xl font-bold font-mono tabular-nums text-primary-soft">
+          <span className="text-base sm:text-xl font-bold font-sans tabular-nums text-accent">
             {displayMoney(data.dailyAveragePaise)}
           </span>
-          <span className="text-[10px] text-on-surface-variant">Per calendar day</span>
+          <span className="text-[10px] text-muted">Per calendar day</span>
         </div>
 
         {/* Highest Day */}
-        <div className="p-4 rounded-2xl bg-surface-container-low border border-surface-container-highest/60 flex flex-col gap-1 shadow-sm">
-          <span className="text-[10px] sm:text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
+        <div className="bh-card p-4 flex flex-col gap-1">
+          <span className="text-[10px] sm:text-xs font-semibold text-muted uppercase tracking-wider">
             Highest Day
           </span>
-          <span className="text-base sm:text-xl font-bold font-mono tabular-nums text-on-surface truncate">
+          <span className="text-base sm:text-xl font-bold font-sans tabular-nums text-foreground truncate">
             {data.highestDay ? displayMoney(data.highestDay.amountPaise) : "₹0"}
           </span>
-          <span className="text-[10px] text-on-surface-variant truncate">
+          <span className="text-[10px] text-muted truncate">
             {data.highestDay ? data.highestDay.date : "None"}
           </span>
         </div>
 
         {/* No-Spend Days */}
-        <div className="p-4 rounded-2xl bg-surface-container-low border border-surface-container-highest/60 flex flex-col gap-1 shadow-sm">
-          <span className="text-[10px] sm:text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
+        <div className="bh-card p-4 flex flex-col gap-1">
+          <span className="text-[10px] sm:text-xs font-semibold text-muted uppercase tracking-wider">
             No-Spend Days
           </span>
-          <span className="text-base sm:text-xl font-bold font-mono text-secondary-emerald">
+          <span className="text-base sm:text-xl font-bold font-sans tabular-nums text-positive">
             {data.noSpendDaysCount}
           </span>
-          <span className="text-[10px] text-on-surface-variant">Days with ₹0 spending</span>
+          <span className="text-[10px] text-muted">Days with ₹0 spending</span>
         </div>
       </div>
 

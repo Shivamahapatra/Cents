@@ -3,16 +3,16 @@ import type { CategoryRow, MonthCategorySpendRow, TransactionRow } from "@/lib/t
 export const MAX_TOP_SLICES = 6;
 
 export const REGULAR_SLICE_COLORS = [
-  "#3b82f6", // Cobalt blue
-  "#10b981", // Emerald
-  "#a855f7", // Violet
-  "#06b6d4", // Cyan
-  "#ec4899", // Rose
-  "#6366f1", // Indigo
+  "#2B3A67", // Ink Indigo
+  "#1B6345", // Ledger Leaf Green
+  "#6D4C7D", // Plum Ink
+  "#2E6F7E", // Teal Slate
+  "#8C4F06", // Ochre Sepia
+  "#4A6572", // Blue-Grey Slate
 ] as const;
 
-export const OTHER_SLICE_COLOR = "#64748b"; // Slate
-export const EMERGENCY_SLICE_COLOR = "#f59e0b"; // Amber
+export const OTHER_SLICE_COLOR = "#736B62"; // Warm Umber Slate
+export const EMERGENCY_SLICE_COLOR = "#C47A1C"; // Warm Ochre Amber
 
 export type SpendingSliceKind = "category" | "other" | "emergency";
 

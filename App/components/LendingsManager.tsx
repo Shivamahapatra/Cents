@@ -224,12 +224,12 @@ export function LendingsManager({
     return (
       <div
         role="status"
-        className="rounded-2xl border border-alert-amber/50 bg-amber-950/30 p-5 text-xs sm:text-sm text-amber-200 flex items-start gap-2.5"
+        className="bh-toast-warning p-5 text-xs sm:text-sm flex items-start gap-2.5"
       >
-        <span aria-hidden="true">⚠</span>
+        <span className="font-semibold" aria-hidden="true">!</span>
         <div>
-          <p className="font-bold">Database migration required</p>
-          <p className="mt-1 text-xs text-amber-200/80">
+          <p className="font-semibold">Database migration required</p>
+          <p className="mt-1 text-xs opacity-90">
             Run migration <code className="font-mono">00019_lendings.sql</code> in Supabase to
             enable two-way lendings & borrowings.
           </p>
@@ -242,49 +242,49 @@ export function LendingsManager({
     <div className="space-y-6">
       {/* Top Totals Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 tabular-nums">
-        <div className="rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-4 shadow-sm">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+        <div className="bh-card p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
             Total owed to me
           </p>
-          <p className="mt-1.5 text-2xl font-extrabold text-secondary-emerald">
+          <p className="mt-1.5 text-2xl font-bold text-positive">
             {formatRupees(summary.totalOwedToMePaise)}
           </p>
-          <p className="mt-0.5 text-[11px] text-on-surface-variant">
+          <p className="mt-0.5 text-[11px] text-muted">
             {summary.openLent.length} open {summary.openLent.length === 1 ? "loan" : "loans"}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-4 shadow-sm">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+        <div className="bh-card p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
             Total I owe
           </p>
-          <p className="mt-1.5 text-2xl font-extrabold text-alert-amber">
+          <p className="mt-1.5 text-2xl font-bold text-warning">
             {formatRupees(summary.totalIOwePaise)}
           </p>
-          <p className="mt-0.5 text-[11px] text-on-surface-variant">
+          <p className="mt-0.5 text-[11px] text-muted">
             {summary.openBorrowed.length} open{" "}
             {summary.openBorrowed.length === 1 ? "borrowing" : "borrowings"}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-4 shadow-sm">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+        <div className="bh-card p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
             Net position
           </p>
           <p
-            className={`mt-1.5 text-2xl font-extrabold ${
+            className={`mt-1.5 text-2xl font-bold ${
               summary.netPositionPaise > 0
-                ? "text-secondary-emerald"
+                ? "text-positive"
                 : summary.netPositionPaise < 0
-                ? "text-alert-red"
-                : "text-on-surface"
+                ? "text-negative"
+                : "text-foreground"
             }`}
           >
             {summary.netPositionPaise > 0
               ? `+${formatRupees(summary.netPositionPaise)}`
               : formatRupees(summary.netPositionPaise)}
           </p>
-          <p className="mt-0.5 text-[11px] text-on-surface-variant">
+          <p className="mt-0.5 text-[11px] text-muted">
             {summary.netPositionPaise > 0
               ? "Net owed to you"
               : summary.netPositionPaise < 0
@@ -298,7 +298,7 @@ export function LendingsManager({
       {toast && (
         <div
           role="status"
-          className="rounded-xl border border-secondary-emerald/50 bg-emerald-950/40 px-4 py-3 text-xs text-emerald-200 flex flex-wrap items-center justify-between gap-2"
+          className="bh-toast-success flex flex-wrap items-center justify-between gap-2 text-xs"
         >
           <span>{toast.message}</span>
           {toast.undoLabel && toast.onUndo && (
@@ -306,7 +306,7 @@ export function LendingsManager({
               type="button"
               disabled={isPending}
               onClick={() => startTransition(toast.onUndo!)}
-              className="px-3 py-1 rounded-lg bg-secondary-emerald/20 border border-secondary-emerald/50 text-xs font-bold text-secondary-emerald hover:brightness-110 cursor-pointer"
+              className="px-3 py-1 rounded bg-surface border border-positive/40 text-xs font-semibold text-positive hover:bg-surface-hover cursor-pointer"
             >
               {toast.undoLabel}
             </button>
@@ -317,22 +317,22 @@ export function LendingsManager({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-alert-red/60 bg-red-950/60 px-4 py-3 text-xs text-red-200 flex items-start gap-2"
+          className="bh-toast-error text-xs flex items-start gap-2"
         >
-          <span aria-hidden="true">⚠</span>
+          <span className="font-semibold" aria-hidden="true">!</span>
           <span>{error}</span>
         </div>
       )}
 
       {/* Add / Edit Form (Customer only) */}
       {!readOnly && (
-        <section className="rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-5 sm:p-6 shadow-md space-y-4">
+        <section className="bh-card p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-on-surface tracking-tight">
+              <h2 className="text-base font-semibold text-foreground tracking-tight">
                 {editingRow ? `Edit record with ${editingRow.person_name}` : "Add Lending or Borrowing"}
               </h2>
-              <p className="text-xs text-on-surface-variant mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 Adjusts your balance directly without counting as spending or income.
               </p>
             </div>
@@ -340,7 +340,7 @@ export function LendingsManager({
               <button
                 type="button"
                 onClick={resetForm}
-                className="px-3 py-1.5 rounded-lg border border-surface-container-highest bg-surface-container text-xs font-semibold text-on-surface hover:bg-surface-container-high cursor-pointer"
+                className="bh-btn-secondary min-h-9 px-3 py-1.5 text-xs"
               >
                 Cancel Edit
               </button>
@@ -349,14 +349,14 @@ export function LendingsManager({
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Direction Toggle */}
-            <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-surface-container-lowest border border-surface-container-highest max-w-md">
+            <div className="grid grid-cols-2 gap-2 p-1 rounded-md bg-surface-alt border border-hairline max-w-md">
               <button
                 type="button"
                 onClick={() => setDirection("lent")}
-                className={`min-h-10 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                className={`min-h-10 px-3 rounded text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                   direction === "lent"
-                    ? "bg-primary-container text-on-primary-container shadow-sm"
-                    : "text-on-surface-variant hover:text-on-surface"
+                    ? "bg-indigo-ink text-on-indigo-ink"
+                    : "text-muted hover:text-foreground"
                 }`}
               >
                 I lent (they owe me)
@@ -364,10 +364,10 @@ export function LendingsManager({
               <button
                 type="button"
                 onClick={() => setDirection("borrowed")}
-                className={`min-h-10 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                className={`min-h-10 px-3 rounded text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                   direction === "borrowed"
-                    ? "bg-amber-600/80 text-white shadow-sm"
-                    : "text-on-surface-variant hover:text-on-surface"
+                    ? "bg-warning-tint border border-warning/50 text-warning"
+                    : "text-muted hover:text-foreground"
                 }`}
               >
                 I borrowed (I owe them)
@@ -477,10 +477,10 @@ export function LendingsManager({
             {floorCheck.warns && (
               <div
                 role="alert"
-                className="rounded-xl border border-alert-amber/60 bg-amber-950/40 px-4 py-3 text-xs text-amber-200 flex items-start gap-2 tabular-nums"
+                className="bh-toast-warning flex items-start gap-2 tabular-nums text-xs"
               >
-                <span aria-hidden="true" className="shrink-0">
-                  ⚠
+                <span aria-hidden="true" className="font-semibold shrink-0">
+                  !
                 </span>
                 <span>
                   Lending {parsedAmount.ok ? formatRupees(parsedAmount.paise) : ""} will drop your
@@ -495,7 +495,7 @@ export function LendingsManager({
               <button
                 type="submit"
                 disabled={isPending}
-                className="min-h-11 px-5 rounded-xl bg-primary-container text-on-primary-container text-xs sm:text-sm font-semibold shadow-[0_0_16px_rgba(37,99,235,0.3)] hover:brightness-110 disabled:opacity-60 cursor-pointer"
+                className="bh-btn-primary text-xs sm:text-sm"
               >
                 {isPending
                   ? "Saving..."
@@ -638,7 +638,7 @@ export function LendingsManager({
                           type="button"
                           disabled={isPending}
                           onClick={() => handleDelete(row)}
-                          className="min-h-10 sm:min-h-0 px-3 py-1.5 rounded-lg border border-alert-red/40 bg-red-950/30 hover:bg-red-950/60 text-xs font-semibold text-red-200 cursor-pointer disabled:opacity-50"
+                          className="min-h-10 sm:min-h-0 px-3 py-1.5 rounded border border-negative/40 bg-negative-tint hover:bg-surface-hover text-xs font-semibold text-negative cursor-pointer disabled:opacity-50"
                         >
                           Delete
                         </button>
@@ -702,49 +702,49 @@ function LendingSection({
             return (
               <div
                 key={row.id}
-                className={`rounded-xl border p-3.5 space-y-2.5 text-xs ${
+                className={`rounded-md border p-3.5 space-y-2.5 text-xs ${
                   overdueDays > 0
-                    ? "border-alert-red/60 bg-red-950/20"
-                    : "border-surface-container-highest/60 bg-surface-container/60"
+                    ? "border-negative/50 bg-negative-tint"
+                    : "border-hairline bg-surface-alt"
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-on-surface">{row.person_name}</span>
+                      <span className="text-sm font-semibold text-foreground">{row.person_name}</span>
                       {overdueDays > 0 && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-alert-red/60 bg-alert-red/20 text-alert-red text-[10px] font-bold uppercase tracking-wider">
-                          <span aria-hidden="true">⚠</span>
+                        <span className="bh-badge-negative uppercase tracking-wider text-[10px]">
+                          <span aria-hidden="true">!</span>
                           <span>
                             Overdue by {overdueDays} {overdueDays === 1 ? "day" : "days"}
                           </span>
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 text-on-surface-variant tabular-nums">
+                    <p className="mt-0.5 text-muted tabular-nums">
                       Date: {formatDate(row.entry_date)}
                       {row.due_date ? ` · Due: ${formatDate(row.due_date)}` : " · No due date"}
                     </p>
-                    {row.note && <p className="mt-1 text-on-surface-variant italic">“{row.note}”</p>}
+                    {row.note && <p className="mt-1 text-muted italic">“{row.note}”</p>}
                   </div>
 
-                  <span className="text-base font-extrabold text-on-surface tabular-nums shrink-0">
+                  <span className="text-base font-bold text-foreground tabular-nums shrink-0">
                     {formatRupees(row.amount_paise)}
                   </span>
                 </div>
 
                 {!readOnly && (
-                  <div className="pt-2 border-t border-surface-container-highest/40 flex flex-wrap items-center justify-between gap-2">
+                  <div className="pt-2 border-t border-hairline flex flex-wrap items-center justify-between gap-2">
                     {isConfirming ? (
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[11px] font-medium text-amber-200">
+                        <span className="text-[11px] font-medium text-warning">
                           Settle today ({formatDate(today)})?
                         </span>
                         <button
                           type="button"
                           disabled={isPending}
                           onClick={() => onConfirmSettle(row)}
-                          className="min-h-10 sm:min-h-0 px-3 py-1 rounded-lg bg-secondary-emerald text-black text-xs font-bold hover:brightness-110 cursor-pointer disabled:opacity-50"
+                          className="min-h-10 sm:min-h-0 px-3 py-1 rounded bg-positive text-on-indigo-ink text-xs font-semibold hover:opacity-90 cursor-pointer disabled:opacity-50"
                         >
                           Confirm Settle
                         </button>
@@ -752,7 +752,7 @@ function LendingSection({
                           type="button"
                           disabled={isPending}
                           onClick={onCancelSettle}
-                          className="min-h-10 sm:min-h-0 px-2.5 py-1 rounded-lg border border-surface-container-highest bg-surface-container text-xs text-on-surface-variant cursor-pointer"
+                          className="bh-btn-secondary min-h-10 sm:min-h-0 px-2.5 py-1 text-xs"
                         >
                           Cancel
                         </button>
@@ -762,7 +762,7 @@ function LendingSection({
                         type="button"
                         disabled={isPending}
                         onClick={() => onRequestSettle(row.id)}
-                        className="min-h-10 sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-secondary-emerald/15 border border-secondary-emerald/40 text-xs font-semibold text-secondary-emerald hover:brightness-110 cursor-pointer disabled:opacity-50"
+                        className="min-h-10 sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-positive-tint border border-positive/40 text-xs font-semibold text-positive hover:bg-surface-hover cursor-pointer disabled:opacity-50"
                       >
                         <span aria-hidden="true">✓</span>
                         <span>Settle</span>
@@ -774,7 +774,7 @@ function LendingSection({
                         type="button"
                         disabled={isPending}
                         onClick={() => onEdit(row)}
-                        className="min-h-10 sm:min-h-0 px-2.5 py-1.5 rounded-lg border border-surface-container-highest bg-surface-container hover:bg-surface-container-high text-xs font-semibold text-primary-soft cursor-pointer disabled:opacity-50"
+                        className="bh-btn-secondary min-h-10 sm:min-h-0 px-2.5 py-1.5 text-xs"
                       >
                         Edit
                       </button>
@@ -782,7 +782,7 @@ function LendingSection({
                         type="button"
                         disabled={isPending}
                         onClick={() => onDelete(row)}
-                        className="min-h-10 sm:min-h-0 px-2.5 py-1.5 rounded-lg border border-alert-red/40 bg-red-950/30 hover:bg-red-950/60 text-xs font-semibold text-red-200 cursor-pointer disabled:opacity-50"
+                        className="min-h-10 sm:min-h-0 px-2.5 py-1.5 rounded border border-negative/40 bg-negative-tint hover:bg-surface-hover text-xs font-semibold text-negative cursor-pointer disabled:opacity-50"
                       >
                         Delete
                       </button>

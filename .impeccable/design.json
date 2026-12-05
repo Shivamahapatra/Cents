@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T08:35:00Z",
+  "title": "Design System: Cents — Bahi Khata (Ink Indigo)",
+  "extensions": {
+    "colorMeta": {
+      "bg-light": {
+        "role": "neutral",
+        "displayName": "Warm Ledger Paper",
+        "canonical": "#F7F4EE",
+        "tonalRamp": ["#1E1B18", "#5A534B", "#B8AFA0", "#DDD6C8", "#E7E1D4", "#EFEAE0", "#F7F4EE", "#FFFDF9"]
+      },
+      "accent-light": {
+        "role": "primary",
+        "displayName": "Ink Indigo",
+        "canonical": "#2B3A67",
+        "tonalRamp": ["#141D36", "#212D52", "#2B3A67", "#3D518A", "#5E73AD", "#8FA3D9", "#C4D0EE", "#ECEFF7"]
+      },
+      "positive-light": {
+        "role": "secondary",
+        "displayName": "Forest Ink",
+        "canonical": "#1B6345",
+        "tonalRamp": ["#0E3324", "#154B34", "#1B6345", "#2B805C", "#45A379", "#5EC295", "#B0E1CA", "#EAF4EE"]
+      },
+      "negative-light": {
+        "role": "tertiary",
+        "displayName": "Ledger Crimson",
+        "canonical": "#A9221A",
+        "tonalRamp": ["#4A0E0A", "#7A1711", "#A9221A", "#CC3D35", "#E05E57", "#F07A76", "#F7BDBB", "#FBECEB"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Fraunces Display", "purpose": "Page headings (h1-h3 only)." },
+      "body": { "displayName": "IBM Plex Sans", "purpose": "All body copy, labels, and tabular INR currency figures." }
+    },
+    "shadows": [
+      { "name": "dialog", "value": "0 16px 36px rgba(30, 27, 24, 0.16)", "purpose": "Reserved strictly for modal dialogs." },
+      { "name": "sheet", "value": "0 -10px 28px rgba(30, 27, 24, 0.14)", "purpose": "Reserved strictly for mobile bottom sheets." }
+    ],
+    "motion": [
+      { "name": "ease-ink", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Crisp sheet and focus transitions." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Flat Ink Indigo primary CTA with 4px architectural radius.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Save Entry</button>",
+      "css": ".ds-btn-primary { background: #2B3A67; color: #FFFDF9; border: 1px solid #2B3A67; border-radius: 4px; padding: 10px 18px; min-height: 44px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.15s ease; } .ds-btn-primary:hover { background: #212D52; } .ds-btn-primary:focus-visible { outline: 2px solid #2B3A67; outline-offset: 2px; }"
+    },
+    {
+      "name": "Folio Surface Card",
+      "kind": "card",
+      "refersTo": "card-surface",
+      "description": "Flat 1px hairline folio card with 6px radius and zero drop shadow.",
+      "html": "<div class=\"ds-card\"><p class=\"ds-card-label\">Net Spendable</p><p class=\"ds-card-value\">&#8377;29,351</p></div>",
+      "css": ".ds-card { background: #FFFDF9; color: #1E1B18; border: 1px solid #DDD6C8; border-radius: 6px; padding: 20px; } .ds-card-label { margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #5A534B; font-weight: 600; } .ds-card-value { margin: 6px 0 0; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Crisp 4px bordered field tuned for tabular numbers.",
+      "html": "<input class=\"ds-input\" type=\"text\" value=\"15,000\" aria-label=\"Amount\" />",
+      "css": ".ds-input { background: #FFFDF9; color: #1E1B18; border: 1px solid #B8AFA0; border-radius: 4px; padding: 10px 14px; font-size: 14px; width: 100%; font-variant-numeric: tabular-nums; } .ds-input:focus-visible { outline: none; border-color: #2B3A67; box-shadow: 0 0 0 2px rgba(43,58,103,0.18); }"
+    },
+    {
+      "name": "Status Tag",
+      "kind": "chip",
+      "refersTo": "badge-tag",
+      "description": "Crisp 4px rectangular tag without pill inflation.",
+      "html": "<span class=\"ds-tag\">Recurring</span>",
+      "css": ".ds-tag { display: inline-flex; align-items: center; gap: 4px; background: #ECEFF7; color: #2B3A67; border: 1px solid rgba(43,58,103,0.28); border-radius: 4px; padding: 2px 8px; font-size: 11px; font-weight: 600; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Bahi Khata — Warm Editorial Paper & Ink Indigo",
+    "overview": "Warm editorial Indian account-book foundation with Fraunces serif headings, IBM Plex Sans tabular numerals, 1px accounting hairlines, 4px-6px corners, zero shadows except dialogs/sheets, and Ink Indigo accents.",
+    "keyCharacteristics": [
+      "Warm paper & charcoal-ink system light/dark parity",
+      "Fraunces headings + IBM Plex Sans body & currency numerals",
+      "1px hairline borders with zero card shadows or glassmorphism"
+    ],
+    "rules": [
+      { "name": "The Crimson Restraint Rule", "body": "Red appears only on negative amounts, overdue obligations, breached floors, and error alerts.", "section": "colors" },
+      { "name": "The Flat Ledger Rule", "body": "Cards, buttons, and panels carry zero drop shadows; shadows belong only on dialogs and bottom sheets.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do preserve >=4.5:1 WCAG AA contrast across light and dark modes.",
+      "Do use IBM Plex Sans with tabular-nums on all currency amounts and dates."
+    ],
+    "donts": [
+      "Don't use purple/blue gradients, backdrop blur, neon glow, or pill clutter.",
+      "Don't use red for general primary actions or decorative emphasis."
+    ]
+  }
+}

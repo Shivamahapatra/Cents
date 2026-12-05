@@ -171,23 +171,23 @@ export function NavLinks({
   return (
     <>
       {/* DESKTOP SIDEBAR (Visible on lg: and up) */}
-      <aside className="hidden lg:flex fixed left-0 top-0 bottom-0 w-64 xl:w-72 bg-surface-container-lowest border-r border-surface-container-highest z-40 flex-col justify-between">
+      <aside className="hidden lg:flex fixed left-0 top-0 bottom-0 w-64 xl:w-72 bg-surface border-r border-hairline z-40 flex-col justify-between">
         <div className="flex flex-col">
           {/* Brand Header */}
-          <div className="h-16 px-6 flex items-center justify-between border-b border-surface-container-highest/60">
+          <div className="h-16 px-6 flex items-center justify-between border-b border-hairline">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-xl bg-surface-container border border-surface-container-highest flex items-center justify-center shadow-md">
-                <span className="text-primary-soft text-base font-bold select-none leading-none">¢</span>
+              <div className="w-8 h-8 rounded-md bg-surface-alt border border-hairline flex items-center justify-center">
+                <span className="font-display text-accent text-base font-bold select-none leading-none">₹</span>
               </div>
               <div className="flex flex-col">
-                <span className="text-base font-bold text-on-surface leading-tight tracking-tight">Cents</span>
-                <span className="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider">
+                <span className="font-display text-base font-bold text-foreground leading-tight tracking-tight">Cents</span>
+                <span className="text-[10px] font-semibold text-muted uppercase tracking-wider">
                   {isAuditor ? "Auditor Portal" : "Private Ledger"}
                 </span>
               </div>
             </div>
             {isAuditor && (
-              <span className="px-2 py-0.5 rounded-full bg-surface-container border border-surface-container-highest text-secondary-emerald text-[10px] font-semibold">
+              <span className="bh-badge-positive text-[10px]">
                 Auditor
               </span>
             )}
@@ -198,7 +198,7 @@ export function NavLinks({
             <div className="px-4 pt-3 pb-1 flex flex-col gap-1.5">
               <Link
                 href="/customers"
-                className="flex items-center gap-1.5 text-xs text-primary-soft hover:underline font-semibold"
+                className="flex items-center gap-1.5 text-xs text-accent hover:underline font-semibold"
               >
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -206,12 +206,12 @@ export function NavLinks({
                 <span>All Client Ledgers</span>
               </Link>
               {clientName && (
-                <div className="px-3 py-1.5 rounded-xl bg-surface-container border border-surface-container-highest/60 flex items-center justify-between">
+                <div className="px-3 py-1.5 rounded-md bg-surface-alt border border-hairline flex items-center justify-between">
                   <div className="flex flex-col min-w-0">
-                    <span className="text-[10px] uppercase font-semibold text-on-surface-variant">Active Client</span>
-                    <span className="text-xs font-bold text-on-surface truncate">{clientName}</span>
+                    <span className="text-[10px] uppercase font-semibold text-muted">Active Client</span>
+                    <span className="text-xs font-semibold text-foreground truncate">{clientName}</span>
                   </div>
-                  <span className="w-2 h-2 rounded-full bg-secondary-emerald shrink-0" />
+                  <span className="w-2 h-2 rounded-full bg-positive shrink-0" aria-hidden="true" />
                 </div>
               )}
             </div>
@@ -226,10 +226,10 @@ export function NavLinks({
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                  className={`flex items-center justify-between px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
                     active
-                      ? "bg-primary-container text-on-primary-container shadow-[0_0_12px_rgba(37,99,235,0.35)] font-semibold"
-                      : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+                      ? "bg-indigo-ink text-on-indigo-ink font-semibold"
+                      : "text-muted hover:bg-surface-alt hover:text-foreground"
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -237,7 +237,7 @@ export function NavLinks({
                     <span>{item.label}</span>
                   </div>
                   {item.count && item.count > 0 ? (
-                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-alert-amber text-black">
+                    <span className="bh-badge-warning text-[11px] font-semibold">
                       {item.count}
                     </span>
                   ) : null}
@@ -248,39 +248,39 @@ export function NavLinks({
         </div>
 
         {/* Desktop Profile Card at bottom of sidebar */}
-        <div className="p-3 m-3 rounded-xl bg-surface-container-low border border-surface-container-highest/60 flex flex-col gap-2.5">
+        <div className="p-3 m-3 rounded-md bg-surface-alt border border-hairline flex flex-col gap-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-surface-container-high border border-surface-container-highest flex items-center justify-center text-primary-soft text-xs font-bold shrink-0">
+              <div className="w-8 h-8 rounded-full bg-surface border border-hairline flex items-center justify-center text-accent text-xs font-bold shrink-0">
                 {displayName ? displayName.charAt(0).toUpperCase() : isAuditor ? "A" : "C"}
               </div>
               <div className="flex flex-col truncate">
-                <span className="text-xs font-semibold text-on-surface truncate">
+                <span className="text-xs font-semibold text-foreground truncate">
                   {displayName || (isAuditor ? "Khanak (Auditor)" : "Customer")}
                 </span>
-                <span className="text-[10px] text-on-surface-variant truncate">
+                <span className="text-[10px] text-muted truncate">
                   {userEmail || (isAuditor ? "auditor@cents.local" : "Allowed User")}
                 </span>
               </div>
             </div>
-            <span className="px-1.5 py-0.5 rounded bg-surface-container text-[10px] font-semibold text-on-surface-variant uppercase shrink-0">
+            <span className="bh-badge text-[10px] uppercase shrink-0">
               {isAuditor ? "Auditor" : "Customer"}
             </span>
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-on-surface-variant pt-1 border-t border-surface-container-highest/40">
-            <Link href="/privacy" className="hover:text-on-surface transition-colors">
+          <div className="flex items-center justify-between text-[11px] text-muted pt-1.5 border-t border-hairline">
+            <Link href="/privacy" className="hover:text-foreground transition-colors">
               Privacy
             </Link>
             {!isDemo && (
-              <Link href="/change-password" className="hover:text-on-surface transition-colors">
+              <Link href="/change-password" className="hover:text-foreground transition-colors">
                 Password
               </Link>
             )}
             <form action="/auth/signout" method="post">
               <button
                 type="submit"
-                className="text-red-400 hover:text-red-300 transition-colors cursor-pointer"
+                className="text-negative hover:underline font-medium transition-colors cursor-pointer"
               >
                 Sign Out
               </button>
@@ -292,7 +292,7 @@ export function NavLinks({
       {/* MOBILE BOTTOM NAVIGATION (Visible on screen < lg) */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface-container-lowest/90 backdrop-blur-xl border-t border-surface-container-highest pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-4px_24px_rgba(0,0,0,0.35)]"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface border-t border-hairline pb-[env(safe-area-inset-bottom,0px)]"
       >
         {isCustomer ? (
           /* Customer mobile bottom navigation (with center + button) */
@@ -300,7 +300,7 @@ export function NavLinks({
             <Link
               href={rootHref}
               className={`flex-1 flex flex-col items-center justify-center min-w-[44px] min-h-[44px] transition-colors ${
-                pathname === rootHref ? "text-primary-soft font-semibold" : "text-on-surface-variant"
+                pathname === rootHref ? "text-accent font-semibold" : "text-muted"
               }`}
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -312,7 +312,7 @@ export function NavLinks({
             <Link
               href={`${basePath}/ledger`}
               className={`flex-1 flex flex-col items-center justify-center min-w-[44px] min-h-[44px] transition-colors ${
-                pathname.startsWith(`${basePath}/ledger`) ? "text-primary-soft font-semibold" : "text-on-surface-variant"
+                pathname.startsWith(`${basePath}/ledger`) ? "text-accent font-semibold" : "text-muted"
               }`}
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -328,7 +328,7 @@ export function NavLinks({
                   type="button"
                   onClick={() => entryUi.openCreate("spend")}
                   aria-label="Add transaction"
-                  className="absolute -top-5 flex items-center justify-center w-12 h-12 rounded-full bg-primary-container text-on-primary-container shadow-[0_0_16px_rgba(37,99,235,0.45)] hover:scale-105 active:scale-95 transition-transform cursor-pointer"
+                  className="absolute -top-5 flex items-center justify-center w-12 h-12 rounded-full bg-indigo-ink text-on-indigo-ink border border-hairline hover:bg-indigo-ink-hover transition-colors cursor-pointer"
                 >
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
@@ -411,7 +411,7 @@ export function NavLinks({
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
                 </svg>
                 {openNotesCount > 0 && (
-                  <span className="absolute -top-1 -right-2 px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-alert-amber text-black">
+                  <span className="bh-badge-warning absolute -top-1 -right-2 px-1.5 py-0 text-[9px]">
                     {openNotesCount}
                   </span>
                 )}

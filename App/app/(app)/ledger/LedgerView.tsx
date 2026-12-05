@@ -397,19 +397,19 @@ export function LedgerView({
 
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
+                            className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
                               row.tax_flag === "business"
-                                ? "bg-purple-950/60 text-purple-200 border border-purple-800/60"
+                                ? "bg-indigo-tint text-accent border border-accent/30"
                                 : row.tax_flag === "personal"
-                                ? "bg-surface-container text-on-surface-variant border border-surface-container-highest"
-                                : "bg-amber-950/60 text-amber-200 border border-amber-800/60"
+                                ? "bg-surface-alt text-muted border border-hairline"
+                                : "bg-warning-tint text-warning border border-warning/40"
                             }`}
                           >
                             {row.tax_flag}
                           </span>
                           {row.from_emergency && (
-                            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-alert-amber/20 text-alert-amber text-[10px] font-bold">
-                              🚨 Emergency
+                            <span className="ml-1.5 bh-badge-warning">
+                              Emergency
                             </span>
                           )}
                           {row.recurring_rule_id &&
@@ -417,17 +417,17 @@ export function LedgerView({
                               <Link
                                 href="/recurring"
                                 onClick={(e) => e.stopPropagation()}
-                                className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-primary-container/20 text-primary-soft border border-primary-container/40 text-[10px] font-bold hover:underline"
+                                className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-indigo-tint text-accent border border-accent/30 text-[10px] font-semibold hover:underline"
                               >
                                 <span aria-hidden="true">↻</span> Recurring
                               </Link>
                             ) : (
-                              <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-primary-container/20 text-primary-soft border border-primary-container/40 text-[10px] font-bold">
+                              <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-indigo-tint text-accent border border-accent/30 text-[10px] font-semibold">
                                 <span aria-hidden="true">↻</span> Recurring
                               </span>
                             ))}
                           {isDel && (
-                            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-alert-red/20 text-alert-red text-[10px] font-bold">
+                            <span className="ml-1.5 bh-badge-negative">
                               🗑 Deleted
                             </span>
                           )}
@@ -638,14 +638,14 @@ export function LedgerView({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-surface-container-lowest/80 backdrop-blur-md sm:items-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/50 sm:items-center p-0 sm:p-4"
           onClick={(e) => e.target === e.currentTarget && setActiveEntry(null)}
         >
-          <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-[28px] sm:rounded-2xl border-t sm:border border-surface-container-highest bg-surface-container-low p-5 sm:p-6 shadow-[0_20px_40px_-15px_rgba(2,6,23,0.9)] space-y-5 my-auto">
-            {/* Top Indicator Glow */}
+          <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-md sm:rounded-md border border-hairline bg-surface p-5 sm:p-6 shadow-sheet sm:shadow-dialog space-y-5 my-auto">
+            {/* Top Accent Strip */}
             <div
               className={`h-1 -mx-5 sm:-mx-6 -mt-5 sm:-mt-6 ${
-                activeEntry.kind === "income" ? "bg-secondary-emerald" : "bg-primary-container"
+                activeEntry.kind === "income" ? "bg-positive" : "bg-accent"
               }`}
             />
 

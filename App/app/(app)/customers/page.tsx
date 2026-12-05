@@ -14,36 +14,36 @@ export default async function CustomersPage() {
   const customers = res.ok ? res.customers : [];
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface-container-lowest text-on-surface antialiased">
+    <div className="min-h-screen flex flex-col bg-background text-foreground antialiased">
       {/* Auditor Header Bar */}
-      <header className="sticky top-0 h-16 bg-surface-container-lowest/80 backdrop-blur-xl border-b border-surface-container-highest/60 px-4 sm:px-8 flex items-center justify-between z-30">
+      <header className="sticky top-0 h-16 bg-surface border-b border-hairline px-4 sm:px-8 flex items-center justify-between z-30">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-surface-container border border-surface-container-highest flex items-center justify-center shadow-md">
-            <span className="text-primary-soft text-base font-bold select-none leading-none">¢</span>
+          <div className="w-8 h-8 rounded bg-surface-raised border border-hairline flex items-center justify-center">
+            <span className="text-accent text-base font-bold select-none leading-none">₹</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="font-bold text-base text-on-surface tracking-tight">Cents</span>
-            <span className="px-2.5 py-0.5 rounded-full bg-surface-container border border-surface-container-highest text-secondary-emerald text-[11px] font-semibold flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald" />
+            <span className="font-display font-bold text-base text-foreground tracking-tight">Cents</span>
+            <span className="bh-badge-positive">
+              <span className="w-1.5 h-1.5 rounded-full bg-positive" />
               <span>Auditor Portal</span>
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 sm:gap-4 text-xs text-on-surface-variant">
-          <span className="hidden sm:inline font-mono text-[11px] text-outline-border">
+        <div className="flex items-center gap-3 sm:gap-4 text-xs text-foreground-muted">
+          <span className="hidden sm:inline text-xs text-foreground-muted">
             {session.user.email}
           </span>
-          <Link href="/privacy" className="hover:text-on-surface transition-colors">
+          <Link href="/privacy" className="hover:text-foreground transition-colors">
             Privacy
           </Link>
-          <Link href="/change-password" className="hover:text-on-surface transition-colors">
+          <Link href="/change-password" className="hover:text-foreground transition-colors">
             Password
           </Link>
           <form action="/auth/signout" method="post">
             <button
               type="submit"
-              className="text-tertiary-container hover:text-red-400 font-medium transition-colors cursor-pointer"
+              className="text-foreground-muted hover:text-negative font-medium transition-colors cursor-pointer"
             >
               Sign Out
             </button>

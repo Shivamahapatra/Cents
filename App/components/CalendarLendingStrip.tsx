@@ -33,11 +33,11 @@ export function CalendarLendingStrip({
           <span className="font-bold text-on-surface uppercase tracking-wider text-[11px]">
             Lending cash flows ({monthLabel(month)})
           </span>
-          <span className="px-2 py-0.5 rounded-full bg-surface-container border border-surface-container-highest text-[10px] font-semibold text-on-surface-variant">
+          <span className="bh-badge">
             Not counted in Net Spend or Income
           </span>
         </div>
-        <p className="text-on-surface-variant">
+        <p className="text-muted">
           Lent out: {formatRupees(flow.lentOutPaise)} · Borrowed in:{" "}
           {formatRupees(flow.borrowedInPaise)} · Repaid to you:{" "}
           {formatRupees(flow.lentRepaidPaise)} · Repaid by you:{" "}
@@ -47,16 +47,16 @@ export function CalendarLendingStrip({
 
       <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
         <div className="sm:text-right">
-          <p className="text-[10px] uppercase tracking-wider text-on-surface-variant font-semibold">
+          <p className="text-[10px] uppercase tracking-wider text-muted font-semibold">
             Lendings (net)
           </p>
           <p
-            className={`text-base font-extrabold ${
+            className={`text-base font-bold ${
               flow.netCashFlowPaise > 0
-                ? "text-secondary-emerald"
+                ? "text-positive"
                 : flow.netCashFlowPaise < 0
-                ? "text-amber-300"
-                : "text-on-surface"
+                ? "text-warning"
+                : "text-foreground"
             }`}
           >
             {signedNet}
@@ -65,7 +65,7 @@ export function CalendarLendingStrip({
 
         <Link
           href={`${basePath}/lendings`}
-          className="px-3 py-1.5 rounded-lg border border-surface-container-highest bg-surface-container hover:bg-surface-container-high text-xs font-semibold text-primary-soft transition-colors"
+          className="bh-btn-secondary min-h-9 px-3 py-1.5 text-xs"
         >
           Lendings →
         </Link>

@@ -159,12 +159,12 @@ export function RecurringManager({
     return (
       <div
         role="status"
-        className="rounded-2xl border border-alert-amber/50 bg-amber-950/30 p-5 text-xs sm:text-sm text-amber-200 flex items-start gap-2.5"
+        className="bh-toast-warning p-5 text-xs sm:text-sm flex items-start gap-2.5"
       >
-        <span aria-hidden="true">⚠</span>
+        <span className="font-semibold" aria-hidden="true">!</span>
         <div>
-          <p className="font-bold">Database migration required</p>
-          <p className="mt-1 text-xs text-amber-200/80">
+          <p className="font-semibold">Database migration required</p>
+          <p className="mt-1 text-xs opacity-90">
             Run migration <code className="font-mono">00018_recurring_bills.sql</code> in Supabase
             to enable recurring bills.
           </p>
@@ -178,9 +178,9 @@ export function RecurringManager({
       {!trackingStartMonth && (
         <div
           role="status"
-          className="rounded-2xl border border-alert-amber/50 bg-amber-950/30 px-4 py-3 text-xs text-amber-200 flex items-start gap-2"
+          className="bh-toast-warning text-xs flex items-start gap-2"
         >
-          <span aria-hidden="true">⚠</span>
+          <span className="font-semibold" aria-hidden="true">!</span>
           <span>
             Set your <strong>Tracking start month</strong> in Settings before bills can auto-post.
           </span>
@@ -190,7 +190,7 @@ export function RecurringManager({
       {statusMessage && (
         <div
           role="status"
-          className="rounded-xl border border-secondary-emerald/50 bg-emerald-950/40 px-4 py-3 text-xs text-emerald-200"
+          className="bh-toast-success text-xs"
         >
           {statusMessage}
         </div>
@@ -199,15 +199,15 @@ export function RecurringManager({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-alert-red/60 bg-red-950/60 px-4 py-3 text-xs text-red-200 flex items-start gap-2"
+          className="bh-toast-error text-xs flex items-start gap-2"
         >
-          <span aria-hidden="true">⚠</span>
+          <span className="font-semibold" aria-hidden="true">!</span>
           <span>{error}</span>
         </div>
       )}
 
       {/* Add / Edit Rule Form */}
-      <section className="rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-5 sm:p-6 shadow-md">
+      <section className="bh-card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
             <h2 className="text-base font-bold text-on-surface tracking-tight">
@@ -398,7 +398,7 @@ export function RecurringManager({
             <button
               type="submit"
               disabled={isPending || categoryChoices.length === 0}
-              className="w-full min-h-11 px-4 rounded-xl bg-primary-container text-on-primary-container text-xs sm:text-sm font-semibold shadow-[0_0_16px_rgba(37,99,235,0.3)] hover:brightness-110 disabled:opacity-60 cursor-pointer"
+              className="bh-btn-primary w-full text-xs sm:text-sm"
             >
               {isPending
                 ? "Saving..."
@@ -411,23 +411,23 @@ export function RecurringManager({
       </section>
 
       {/* Rules List */}
-      <section className="rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-5 sm:p-6 shadow-md space-y-4">
+      <section className="bh-card p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-on-surface tracking-tight">
+            <h2 className="text-base font-semibold text-foreground tracking-tight">
               Your Recurring Rules
             </h2>
-            <p className="text-xs text-on-surface-variant mt-0.5">
+            <p className="text-xs text-muted mt-0.5">
               Auto-posted transactions are tagged in your Ledger and Spending pages. Deleting a rule keeps existing entries.
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded-full bg-surface-container border border-surface-container-highest text-[11px] font-semibold text-on-surface-variant tabular-nums">
+          <span className="bh-badge tabular-nums">
             {initialRules.length} {initialRules.length === 1 ? "rule" : "rules"}
           </span>
         </div>
 
         {initialRules.length === 0 ? (
-          <div className="rounded-xl border border-surface-container-highest/50 bg-surface-container/60 p-6 text-center text-xs sm:text-sm text-on-surface-variant">
+          <div className="rounded-md border border-hairline bg-surface-alt p-6 text-center text-xs sm:text-sm text-muted">
             No recurring bills added yet. Add rent, broadband, or subscriptions above to have them auto-post on their due day.
           </div>
         ) : (
@@ -440,24 +440,24 @@ export function RecurringManager({
               return (
                 <div
                   key={rule.id}
-                  className={`rounded-xl border p-4 transition-colors ${
+                  className={`rounded-md border p-4 transition-colors ${
                     rule.is_active
-                      ? "border-surface-container-highest/70 bg-surface-container/60"
-                      : "border-surface-container-highest/40 bg-surface-container/30 opacity-75"
+                      ? "border-hairline bg-surface-alt"
+                      : "border-hairline bg-surface-alt/50 opacity-75"
                   }`}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm sm:text-base font-bold text-on-surface">
+                        <span className="text-sm sm:text-base font-semibold text-foreground">
                           {rule.name}
                         </span>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                          className={
                             rule.is_active
-                              ? "border-secondary-emerald/40 bg-secondary-emerald/15 text-secondary-emerald"
-                              : "border-alert-amber/40 bg-amber-950/50 text-alert-amber"
-                          }`}
+                              ? "bh-badge-positive uppercase tracking-wider text-[10px]"
+                              : "bh-badge-warning uppercase tracking-wider text-[10px]"
+                          }
                         >
                           {rule.is_active ? "Active" : "Paused"}
                         </span>
@@ -515,7 +515,7 @@ export function RecurringManager({
                               type="button"
                               onClick={() => handleDelete(rule)}
                               disabled={isPending}
-                              className="min-h-11 sm:min-h-0 px-3 py-1.5 rounded-lg bg-alert-red text-white text-xs font-semibold hover:brightness-110 cursor-pointer disabled:opacity-50"
+                              className="min-h-11 sm:min-h-0 px-3 py-1.5 rounded bg-negative text-on-indigo-ink text-xs font-semibold hover:opacity-90 cursor-pointer disabled:opacity-50"
                             >
                               Confirm Delete
                             </button>
@@ -523,7 +523,7 @@ export function RecurringManager({
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
                               disabled={isPending}
-                              className="min-h-11 sm:min-h-0 px-2.5 py-1.5 rounded-lg border border-surface-container-highest bg-surface-container text-xs text-on-surface-variant cursor-pointer"
+                              className="bh-btn-secondary min-h-11 sm:min-h-0 px-2.5 py-1.5 text-xs"
                             >
                               Cancel
                             </button>
@@ -533,7 +533,7 @@ export function RecurringManager({
                             type="button"
                             onClick={() => setConfirmDeleteId(rule.id)}
                             disabled={isPending}
-                            className="min-h-11 sm:min-h-0 px-3 py-1.5 rounded-lg border border-alert-red/40 bg-red-950/30 hover:bg-red-950/60 text-xs font-semibold text-red-200 cursor-pointer disabled:opacity-50"
+                            className="min-h-11 sm:min-h-0 px-3 py-1.5 rounded border border-negative/40 bg-negative-tint hover:bg-surface-hover text-xs font-semibold text-negative cursor-pointer disabled:opacity-50"
                           >
                             Delete
                           </button>

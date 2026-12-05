@@ -140,7 +140,7 @@ export function SpendingBreakdownCard({
               cy={100}
               r={RADIUS}
               fill="none"
-              stroke="#1c2b3c"
+              stroke="rgb(var(--surface-alt-rgb))"
               strokeWidth={26}
             />
 
@@ -226,10 +226,10 @@ export function SpendingBreakdownCard({
       {breakdown.emergencyTotalPaise > 0 && (
         <div
           role="note"
-          className="rounded-xl border border-alert-amber/40 bg-amber-950/30 px-3.5 py-2.5 text-xs text-amber-200 flex items-start gap-2 tabular-nums"
+          className="bh-toast-warning flex items-start gap-2 tabular-nums text-xs"
         >
-          <span aria-hidden="true" className="shrink-0">
-            ⚠
+          <span aria-hidden="true" className="font-semibold shrink-0">
+            !
           </span>
           <span>
             Includes <strong>{money(breakdown.emergencyTotalPaise)}</strong> (

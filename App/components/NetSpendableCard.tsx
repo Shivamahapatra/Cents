@@ -72,7 +72,7 @@ export function NetSpendableCard({
                   Repay {item.personName} ·{" "}
                   <span className="text-on-surface">{item.dueLabel}</span>
                 </span>
-                <span className="font-semibold text-amber-300 shrink-0">
+                <span className="font-semibold text-warning shrink-0">
                   {money(item.amountPaise)}
                 </span>
               </li>
@@ -113,21 +113,21 @@ export function NetSpendableCard({
   return (
     <section
       aria-label={`Net spendable for ${monthLabel(month)}`}
-      className={`rounded-2xl border p-4 sm:p-5 shadow-sm space-y-3 ${
+      className={`rounded-md border p-4 sm:p-5 space-y-3 ${
         isAtOrBelowZero
-          ? "border-alert-red/60 bg-red-950/30"
-          : "border-surface-container-highest/70 bg-surface-container-low"
+          ? "border-negative/50 bg-negative-tint"
+          : "border-hairline bg-surface"
       }`}
     >
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
               Net spendable
             </span>
             {isAtOrBelowZero ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-alert-red/20 text-alert-red text-[10px] font-bold uppercase tracking-wider">
-                <span aria-hidden="true">⚠</span>
+              <span className="bh-badge-negative uppercase tracking-wider text-[10px]">
+                <span aria-hidden="true">!</span>
                 <span>
                   {safeToSpendPaise > 0
                     ? "Covered by upcoming commitments"
@@ -135,14 +135,14 @@ export function NetSpendableCard({
                 </span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-container/20 text-primary-soft text-[10px] font-bold uppercase tracking-wider">
+              <span className="bh-badge-indigo uppercase tracking-wider text-[10px]">
                 <span aria-hidden="true">✓</span>
                 <span>After bills &amp; dues</span>
               </span>
             )}
           </div>
 
-          <p className="text-xs text-on-surface-variant tabular-nums">
+          <p className="text-xs text-muted tabular-nums">
             {upcomingSummaryText}
           </p>
         </div>
@@ -150,17 +150,17 @@ export function NetSpendableCard({
         <div className="shrink-0 sm:text-right">
           {isAtOrBelowZero ? (
             <div>
-              <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-alert-red font-mono tabular-nums">
+              <span className="text-2xl sm:text-3xl font-bold tracking-tight text-negative font-sans tabular-nums">
                 {hideFigures ? "••••••" : "₹0"}
               </span>
               {!hideFigures && netPaise < 0 && (
-                <p className="text-[11px] font-semibold text-red-200 tabular-nums">
+                <p className="text-[11px] font-semibold text-negative tabular-nums">
                   {formatRupees(Math.abs(netPaise))} short for bills &amp; dues
                 </p>
               )}
             </div>
           ) : (
-            <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface font-mono tabular-nums">
+            <span className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground font-sans tabular-nums">
               {money(netPaise)}
             </span>
           )}
@@ -168,18 +168,18 @@ export function NetSpendableCard({
       </div>
 
       {/* Exact itemized math breakdown */}
-      <div className="rounded-xl border border-surface-container-highest/50 bg-surface-container/60 px-3.5 py-2.5 space-y-1.5 text-xs tabular-nums">
+      <div className="rounded-md border border-hairline bg-surface-alt px-3.5 py-2.5 space-y-1.5 text-xs tabular-nums">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-on-surface-variant">Safe to spend (above floor)</span>
-          <span className="font-semibold text-on-surface">{money(safeToSpendPaise)}</span>
+          <span className="text-muted">Safe to spend (above floor)</span>
+          <span className="font-semibold text-foreground">{money(safeToSpendPaise)}</span>
         </div>
 
         {recurringSummary.bills.map((bill) => (
           <div key={bill.ruleId} className="flex items-center justify-between gap-3">
-            <span className="text-on-surface-variant truncate">
-              − {bill.name} <span className="text-on-surface/80">({bill.dueLabel})</span>
+            <span className="text-muted truncate">
+              − {bill.name} <span className="text-foreground/80">({bill.dueLabel})</span>
             </span>
-            <span className="font-semibold text-amber-300 shrink-0">
+            <span className="font-semibold text-warning shrink-0">
               −{money(bill.amountPaise)}
             </span>
           </div>
@@ -187,28 +187,28 @@ export function NetSpendableCard({
 
         {dueBorrowings.map((item) => (
           <div key={item.id} className="flex items-center justify-between gap-3">
-            <span className="text-on-surface-variant flex flex-wrap items-center gap-1.5 min-w-0">
+            <span className="text-muted flex flex-wrap items-center gap-1.5 min-w-0">
               <span>
                 − Repay {item.personName}{" "}
-                <span className="text-on-surface/80">({item.dueLabel})</span>
+                <span className="text-foreground/80">({item.dueLabel})</span>
               </span>
               {item.isOverdue && (
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-alert-red/20 text-alert-red text-[10px] font-bold uppercase">
-                  <span aria-hidden="true">⚠</span> Overdue
+                <span className="bh-badge-negative uppercase text-[10px]">
+                  <span aria-hidden="true">!</span> Overdue
                 </span>
               )}
             </span>
-            <span className="font-semibold text-alert-red shrink-0">
+            <span className="font-semibold text-negative shrink-0">
               −{money(item.amountPaise)}
             </span>
           </div>
         ))}
 
-        <div className="flex items-center justify-between gap-3 pt-1.5 border-t border-surface-container-highest/60">
-          <span className="font-bold text-on-surface">= Net spendable</span>
+        <div className="flex items-center justify-between gap-3 pt-1.5 border-t border-hairline">
+          <span className="font-semibold text-foreground">= Net spendable</span>
           <span
-            className={`font-extrabold ${
-              isAtOrBelowZero ? "text-alert-red" : "text-secondary-emerald"
+            className={`font-bold ${
+              isAtOrBelowZero ? "text-negative" : "text-positive"
             }`}
           >
             {money(netPaise)}

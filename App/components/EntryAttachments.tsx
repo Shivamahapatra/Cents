@@ -182,7 +182,7 @@ export function EntryAttachments({
                   type="button"
                   onClick={() => handleView(att)}
                   disabled={openingId === att.id}
-                  className="rounded border border-surface-border bg-surface px-2.5 py-1 text-xs font-semibold text-blue-400 hover:text-blue-300 disabled:opacity-60"
+                  className="rounded border border-hairline bg-surface px-2.5 py-1 text-xs font-semibold text-accent hover:underline disabled:opacity-60 cursor-pointer"
                 >
                   {openingId === att.id ? "Opening…" : "View / Download"}
                 </button>
@@ -192,7 +192,7 @@ export function EntryAttachments({
                     type="button"
                     onClick={() => handleDelete(att.id)}
                     disabled={deletingId === att.id}
-                    className="rounded border border-surface-border bg-surface px-2.5 py-1 text-xs font-semibold text-red-400 hover:text-red-300 disabled:opacity-60"
+                    className="rounded border border-hairline bg-surface px-2.5 py-1 text-xs font-semibold text-negative hover:underline disabled:opacity-60 cursor-pointer"
                   >
                     {deletingId === att.id ? "Deleting…" : "Delete"}
                   </button>
@@ -204,7 +204,7 @@ export function EntryAttachments({
       )}
 
       {canUpload && (
-        <form onSubmit={handleUpload} className="mt-3 space-y-2 border-t border-surface-border/60 pt-3">
+        <form onSubmit={handleUpload} className="mt-3 space-y-2 border-t border-hairline pt-3">
           <div className="space-y-1">
             <label htmlFor="receipt-file-input" className="block text-xs font-medium text-foreground">
               Attach a receipt or bill (JPEG, PNG, WebP, PDF up to 10MB)
@@ -215,19 +215,19 @@ export function EntryAttachments({
               accept="image/jpeg,image/png,image/webp,application/pdf"
               onChange={handleFileSelect}
               disabled={uploading}
-              className="block w-full text-xs text-foreground-muted file:mr-3 file:min-h-9 file:rounded-lg file:border-0 file:bg-surface-raised file:px-3 file:py-1 file:text-xs file:font-semibold file:text-foreground hover:file:bg-surface-border cursor-pointer"
+              className="block w-full text-xs text-muted file:mr-3 file:min-h-9 file:rounded-md file:border file:border-hairline file:bg-surface-alt file:px-3 file:py-1 file:text-xs file:font-semibold file:text-foreground hover:file:bg-surface-hover cursor-pointer"
             />
           </div>
 
           <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between pt-1">
-            <p className="text-[11px] text-foreground-muted">
-              🔒 Receipts are private and visible only to you and, if sharing is on, the CA.
+            <p className="text-[11px] text-muted">
+              Receipts are private and visible only to you and, if sharing is on, the CA.
             </p>
 
             <button
               type="submit"
               disabled={!selectedFile || uploading}
-              className="min-h-9 rounded-lg bg-accent px-4 text-xs font-semibold text-white hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-50"
+              className="bh-btn-primary min-h-9 px-4 text-xs"
             >
               {uploading ? "Uploading receipt…" : "Upload receipt"}
             </button>
@@ -236,8 +236,7 @@ export function EntryAttachments({
       )}
 
       {error && (
-        <p role="alert" className="rounded-lg border border-alert-red/60 bg-red-950/40 px-3 py-2 text-xs text-red-200">
-          <span aria-hidden="true">⚠ </span>
+        <p role="alert" className="bh-toast-error text-xs">
           {error}
         </p>
       )}

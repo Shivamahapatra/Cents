@@ -66,10 +66,10 @@ export function EntryList(props: Props) {
               </p>
             </div>
 
-            <div className="mt-1 space-y-0.5 text-sm text-foreground-muted">
+            <div className="mt-1 space-y-0.5 text-sm text-muted">
               {inc && (
                 <p className="text-xs font-medium text-foreground tabular-nums">
-                  Received: <span className="text-emerald-400">{formatRupees(inc.amount_paise - inc.tds_paise)}</span>
+                  Received: <span className="text-positive">{formatRupees(inc.amount_paise - inc.tds_paise)}</span>
                   {inc.tds_paise > 0 && <span> (TDS {formatRupees(inc.tds_paise)})</span>}
                 </p>
               )}
@@ -91,21 +91,21 @@ export function EntryList(props: Props) {
             {tx && (tx.from_emergency || tx.recurring_rule_id) && (
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {tx.from_emergency && (
-                  <p className="inline-block rounded-md border border-amber-500/50 bg-amber-950/40 px-2 py-0.5 text-xs font-semibold text-amber-200">
-                    <span aria-hidden="true">🚨 </span>Emergency fund
+                  <p className="bh-badge-warning">
+                    <span>Emergency fund</span>
                   </p>
                 )}
                 {tx.recurring_rule_id &&
                   (canEdit ? (
                     <Link
                       href="/recurring"
-                      className="inline-flex items-center gap-1 rounded-md border border-primary-container/50 bg-primary-container/15 px-2 py-0.5 text-xs font-semibold text-primary-soft hover:underline"
+                      className="inline-flex items-center gap-1 rounded border border-accent/30 bg-indigo-tint px-2 py-0.5 text-xs font-semibold text-accent hover:underline"
                     >
                       <span aria-hidden="true">↻</span>
                       <span>Recurring</span>
                     </Link>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-primary-container/40 bg-primary-container/15 px-2 py-0.5 text-xs font-semibold text-primary-soft">
+                    <span className="inline-flex items-center gap-1 rounded border border-accent/30 bg-indigo-tint px-2 py-0.5 text-xs font-semibold text-accent">
                       <span aria-hidden="true">↻</span>
                       <span>Recurring</span>
                     </span>
@@ -114,8 +114,8 @@ export function EntryList(props: Props) {
             )}
 
             {deleted && (
-              <p className="mt-2 inline-block rounded-md border border-alert-amber/60 bg-amber-950/40 px-2 py-1 text-xs font-semibold text-amber-200">
-                <span aria-hidden="true">🗑 </span>Deleted
+              <p className="mt-2 bh-badge-negative">
+                Deleted
               </p>
             )}
 
@@ -163,9 +163,9 @@ function HistoryPanel({ table, id }: { table: "income" | "transactions"; id: str
   }, [table, id]);
 
   return (
-    <div className="mt-3 rounded-lg border border-surface-border bg-background p-3 text-sm" aria-live="polite">
+    <div className="mt-3 rounded-md border border-hairline bg-canvas p-3 text-sm" aria-live="polite">
       <p className="mb-2 font-semibold">History</p>
-      {error && <p className="text-red-300">{error}</p>}
+      {error && <p className="text-negative">{error}</p>}
       {!error && items === null && <p className="text-foreground-muted">Loading…</p>}
       {items && items.length === 0 && <p className="text-foreground-muted">No history recorded.</p>}
       {items && items.length > 0 && (

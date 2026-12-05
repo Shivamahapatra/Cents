@@ -2,24 +2,24 @@ import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-surface-container-lowest px-4 py-12 text-center text-on-surface">
-      <div className="w-full max-w-md rounded-2xl border border-surface-container-highest/70 bg-surface-container-low p-8 shadow-2xl space-y-4">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-surface-container-highest bg-surface-container">
-          <span className="text-xl font-bold text-primary-soft select-none" aria-hidden="true">
-            ¢
+    <main className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-12 text-center text-foreground">
+      <div className="bh-card w-full max-w-md p-8 space-y-4">
+        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-md border border-hairline bg-surface-alt">
+          <span className="font-display text-xl font-bold text-accent select-none" aria-hidden="true">
+            ₹
           </span>
         </div>
 
-        <h1 className="text-xl font-bold tracking-tight text-on-surface">Page not found</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">Page not found</h1>
 
-        <p className="text-sm text-on-surface-variant leading-relaxed">
+        <p className="text-sm text-muted leading-relaxed">
           That page does not exist or may have moved.
         </p>
 
         <div className="pt-2">
           <Link
             href="/"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary-container px-5 text-sm font-semibold text-on-primary-container shadow-md hover:brightness-110 transition-all"
+            className="bh-btn-primary"
           >
             Back to Dashboard
           </Link>

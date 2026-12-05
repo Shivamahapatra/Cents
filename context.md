@@ -50,22 +50,17 @@ Private multi-customer personal finance platform supporting individual customer 
 - Customers cannot edit or delete notes written by the auditor; customers can toggle status (open/addressed/dismissed) and post replies. Hard-deletes and timestamp alterations on notes are blocked at database level.
 
 ## Open questions
-- None. All Phase 6 export, privacy, and backup requirements resolved. Phase 7 passkeys evaluated and deferred.
+- **Bahi Khata UI redesign (`redesign` branch, pending visual review):** Design foundation completed on branch `redesign` (never merged to `main`). Next step after user preview on Vercel branch URL is screen-by-screen refinement starting with the dashboard hero and ledger polish.
 
 ## Status
-All 6 screens of the Stitch design system restyling are completed and committed locally:
-- Screen 1: Login & 2FA (`/login`, `/mfa/verify`, `/mfa/enroll`)
-- Screen 2: Dashboard (`/`) & responsive navigation shell (desktop sidebar, mobile bottom nav, hardened auditor nav)
-- Screen 3: Add Transaction modal & sheet (`EntryProvider.tsx` with exact paise math and DOM-persistent collapsible details)
-- Screen 4: Ledger (`/ledger` & `/c/[customerId]/ledger` with desktop table, mobile cards, filter drawer, and toolbar Excel export)
-- Screen 5: Settings (`/settings` & `/c/[customerId]/settings` with CA sharing toggle, safety floors, full exports, and read-only auditor view)
-- Screen 6: Auditor views (`/customers` directory, `/c/[customerId]` client overview, `/summary` & `/c/[customerId]/summary` FY summary, `/notes` & `/c/[customerId]/notes` audit inbox, and `/c/[customerId]/categories`).
-Performance optimizations implemented and committed:
-- Request-scoped cache on `createClient` and `getSession` with in-request mutation invalidation (`invalidateSessionCache`).
-- Removed duplicate `customers` query in `AppLayout` using `session.privacyAckAt`.
-- Parallelised summary queries (`period_totals` with `settings` + `categories`).
-- Parallelised ledger queries (`income` + `transactions` with `settings` + `categories`).
-All 180 unit tests, typecheck, lint, and Next.js production build pass cleanly with 0 errors. Phase 4 (Goals and Red Alerts) completed and committed locally; pending user testing before remote push.
+- **`redesign` branch — Bahi Khata (Ink Indigo) UI Foundation (2026-12-05):**
+  - Replaced legacy Stitch navy/blue-glass/glow styling across `App/app/layout.tsx`, `App/app/globals.css`, `App/tailwind.config.ts`, `App/lib/spendingBreakdown.ts`, and all route pages & components with **Bahi Khata (Ink Indigo)** light (`#F7F4EE` paper / `#FFFDF9` surface / `#2B3A67` Ink Indigo) and OS `prefers-color-scheme: dark` (`#141210` inkstone / `#1D1A17` surface / `#8FA3D9` Pale Indigo) CSS variables.
+  - Fonts self-hosted via `next/font/google`: `Fraunces` for headings (`h1`, `h2`, `h3`, `.font-display`) and `IBM Plex Sans` (`tabular-nums`, with OS sans fallback ensuring `₹` / `U+20B9` renders cleanly across desktop & mobile) for all body copy, controls, and currency/numbers (`font-mono` removed from all rupee amounts).
+  - Geometry & rules enforced: 4–6px corners, 1px hairline borders, zero card/button shadows (shadows strictly isolated to `.bh-dialog` / `.bh-sheet` and modal/drawer overlays), zero gradients or `backdrop-blur`, red reserved strictly for negative amounts, breaches, overdue items, and errors.
+  - Verified WCAG 2.1 AA contrast (`>= 4.5:1`) across all Light & Dark foreground/background token pairs in `App/lib/themeContrast.test.ts`; zero logic, SQL, auth, or data changes.
+  - Full checks passed on `redesign`: `typecheck`, `lint`, `next build`, and `282` Vitest unit tests (`24` files).
+- **`main` branch (stable production baseline):**
+  All 6 screens of the previous design system, Goals/Red Alerts, Recurring Bills, Lendings/Borrowings, Spending Donut & Calendar, Manage Friends activity timestamps, Demo Account, Performance optimizations, and Exports are live/verified.
 
 ## Build phases
 See [[Build Phases]] in /LLMWiki/raw.

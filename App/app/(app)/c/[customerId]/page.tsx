@@ -161,49 +161,57 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
           {/* Safety Floor Runway Alert Banner */}
           <div
             role="status"
-            className={`rounded-2xl border p-4 sm:p-5 shadow-sm transition-all ${
+            className={`rounded-md border p-4 sm:p-5 transition-colors ${
               summary.floor_status === "breach"
-                ? "border-alert-red/70 bg-red-950/40 text-red-200"
+                ? "border-negative/50 bg-negative-tint text-negative"
                 : summary.floor_status === "warning"
-                ? "border-alert-amber/70 bg-amber-950/40 text-amber-200"
-                : "border-surface-container-highest/70 bg-surface-container-low text-on-surface"
+                ? "border-warning/50 bg-warning-tint text-warning"
+                : "border-hairline bg-surface text-foreground"
             }`}
           >
-            <div className="flex items-start gap-3.5">
-              <span className="text-2xl" aria-hidden="true">
-                {summary.floor_status === "breach"
-                  ? "🚨"
-                  : summary.floor_status === "warning"
-                  ? "⚠"
-                  : "🛡"}
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 shrink-0" aria-hidden="true">
+                {summary.floor_status === "breach" ? (
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                  </svg>
+                ) : summary.floor_status === "warning" ? (
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                ) : (
+                  <svg className="w-5 h-5 text-positive" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                  </svg>
+                )}
               </span>
               <div className="min-w-0 flex-1">
-                <h2 className="text-sm sm:text-base font-bold">
+                <h2 className="text-sm sm:text-base font-semibold text-foreground">
                   {summary.floor_status === "breach"
                     ? "Balance Floor Breached"
                     : summary.floor_status === "warning"
                     ? "Approaching Balance Floor"
                     : "Balance Floor Protected"}
                 </h2>
-                <p className="mt-1 text-xs sm:text-sm text-on-surface-variant leading-relaxed tabular-nums">
+                <p className="mt-1 text-xs sm:text-sm text-muted leading-relaxed tabular-nums">
                   {summary.floor_status === "breach" && (
                     <>
                       Balance is{" "}
-                      <span className="font-bold text-red-200">
+                      <span className="font-semibold text-negative">
                         {formatRupees(Math.abs(summary.safe_to_spend_paise))}
                       </span>{" "}
                       below safety floor of{" "}
-                      <span className="font-semibold text-on-surface">{formatRupees(summary.floor_paise)}</span>.
+                      <span className="font-semibold text-foreground">{formatRupees(summary.floor_paise)}</span>.
                     </>
                   )}
                   {summary.floor_status === "warning" && (
                     <>
                       Within warning buffer.{" "}
-                      <span className="font-bold text-amber-200">
+                      <span className="font-semibold text-warning">
                         {formatRupees(summary.safe_to_spend_paise)}
                       </span>{" "}
                       safe to spend before reaching the{" "}
-                      <span className="font-semibold text-on-surface">{formatRupees(summary.floor_paise)}</span> floor.
+                      <span className="font-semibold text-foreground">{formatRupees(summary.floor_paise)}</span> floor.
                     </>
                   )}
                   {summary.floor_status === "ok" && (
@@ -319,20 +327,20 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
 
           {/* Opening Balance (Carried Over) */}
           <div
-            className={`rounded-2xl border p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 ${
+            className={`rounded-md border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 ${
               isNegativeCarry
-                ? "border-alert-red/60 bg-red-950/30"
-                : "border-surface-container-highest/70 bg-surface-container-low"
+                ? "border-negative/50 bg-negative-tint"
+                : "border-hairline bg-surface"
             }`}
           >
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs sm:text-sm font-bold text-on-surface">
+                <span className="text-xs sm:text-sm font-semibold text-foreground">
                   Opening balance (carried over)
                 </span>
                 {isNegativeCarry && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-alert-red/20 text-alert-red text-[10px] font-bold uppercase tracking-wider">
-                    <span aria-hidden="true">⚠</span>
+                  <span className="bh-badge-negative uppercase tracking-wider">
+                    <span aria-hidden="true">!</span>
                     <span>Negative carry-over</span>
                   </span>
                 )}
@@ -405,8 +413,8 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
                     </span>
                   </p>
                 ) : (
-                  <p className="text-amber-300 flex items-center gap-1.5">
-                    <span aria-hidden="true">⚠</span>
+                  <p className="text-warning flex items-center gap-1.5">
+                    <span aria-hidden="true">!</span>
                     <span>
                       {formatRupees(summary.month_emergency_paise)} spent from emergency fund this month. Refill of {formatRupees(summary.refill_due_paise)} is due at month end from main balance.
                     </span>
@@ -443,12 +451,12 @@ export default async function AuditorDashboardPage({ params, searchParams }: Pro
                 <p className="mt-0.5 text-[10px] text-on-surface-variant">Standard outflows</p>
               </div>
 
-              <div className="rounded-xl border border-surface-container-highest/60 bg-surface-container p-3.5">
-                <dt className="text-on-surface-variant uppercase text-[10px] font-semibold">Emergency Spending</dt>
-                <dd className="mt-1 text-base sm:text-lg font-bold text-amber-300">
+              <div className="rounded-md border border-hairline bg-surface-alt p-3.5">
+                <dt className="text-muted uppercase text-[10px] font-semibold">Emergency Spending</dt>
+                <dd className="mt-1 text-base sm:text-lg font-semibold text-warning">
                   {summary.month_emergency_paise > 0 ? `−${formatRupees(summary.month_emergency_paise)}` : "₹0"}
                 </dd>
-                <p className="mt-0.5 text-[10px] text-on-surface-variant">From emergency reserve</p>
+                <p className="mt-0.5 text-[10px] text-muted">From emergency reserve</p>
               </div>
 
               {summary.reserve_funding_paise > 0 && (

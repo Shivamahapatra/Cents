@@ -99,7 +99,7 @@ export function EntryProvider({
           type="button"
           onClick={() => ui.openCreate("spend")}
           aria-label="Add an entry"
-          className="fixed bottom-6 right-6 z-30 hidden lg:flex h-14 w-14 items-center justify-center rounded-full bg-primary-container text-3xl font-light text-on-primary-container shadow-[0_0_20px_rgba(37,99,235,0.45)] hover:brightness-110 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+          className="fixed bottom-6 right-6 z-30 hidden lg:flex h-14 w-14 items-center justify-center rounded-full bg-indigo-ink text-3xl font-light text-on-indigo-ink border border-hairline hover:bg-indigo-ink-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
         >
           <span aria-hidden="true">+</span>
         </button>
@@ -109,16 +109,16 @@ export function EntryProvider({
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-24 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-surface-container-highest bg-surface-container-low px-4 py-3 text-xs sm:text-sm shadow-2xl backdrop-blur-xl"
+          className="fixed bottom-24 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-md border border-hairline bg-surface px-4 py-3 text-xs sm:text-sm shadow-dialog"
         >
-          <span className="text-on-surface font-medium">{notice.message}</span>
+          <span className="text-foreground font-medium">{notice.message}</span>
           <span className="flex items-center gap-3">
             {notice.undo && (
               <button
                 type="button"
                 onClick={runUndo}
                 disabled={undoing}
-                className="min-h-11 sm:min-h-9 px-2 font-semibold text-primary-soft underline hover:text-white disabled:opacity-60 cursor-pointer"
+                className="min-h-11 sm:min-h-9 px-2 font-semibold text-accent underline hover:text-indigo-ink-hover disabled:opacity-60 cursor-pointer"
               >
                 {undoing ? "Undoing…" : "Undo"}
               </button>
@@ -127,7 +127,7 @@ export function EntryProvider({
               type="button"
               onClick={() => setNotice(null)}
               aria-label="Dismiss message"
-              className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 inline-flex items-center justify-center px-2 text-on-surface-variant hover:text-on-surface cursor-pointer"
+              className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9 inline-flex items-center justify-center px-2 text-muted hover:text-foreground cursor-pointer"
             >
               ✕
             </button>
@@ -313,7 +313,7 @@ function EntrySheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-surface-container-lowest/80 backdrop-blur-md overflow-y-auto sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/50 overflow-y-auto sm:items-center sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <form
@@ -321,45 +321,45 @@ function EntrySheet({
         aria-modal="true"
         aria-labelledby="entry-sheet-title"
         onSubmit={submit}
-        className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-[28px] sm:rounded-2xl border-t sm:border border-surface-container-highest bg-surface-container-low shadow-[0_20px_40px_-15px_rgba(2,6,23,0.9)] my-auto flex flex-col"
+        className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-md sm:rounded-md border border-hairline bg-surface shadow-sheet sm:shadow-dialog my-auto flex flex-col"
       >
-        {/* Subtle Top Glow Indicator Bar */}
+        {/* Top Accent Indicator Bar */}
         <div
-          className={`h-1 w-full transition-colors duration-300 ${
-            kind === "income" ? "bg-secondary-emerald" : "bg-primary-container"
+          className={`h-1 w-full transition-colors duration-200 ${
+            kind === "income" ? "bg-positive" : "bg-accent"
           }`}
         />
 
         {/* Mobile Drag Handle */}
         <div className="sm:hidden w-full flex justify-center pt-2.5 pb-1">
-          <div className="w-12 h-1.5 rounded-full bg-surface-container-highest" />
+          <div className="w-12 h-1.5 rounded-full bg-border-strong" />
         </div>
 
         {/* Header Section */}
-        <div className="px-5 sm:px-7 pt-4 pb-3 flex items-center justify-between border-b border-surface-container-highest/50">
+        <div className="px-5 sm:px-7 pt-4 pb-3 flex items-center justify-between border-b border-hairline">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-surface-container border border-surface-container-highest flex items-center justify-center text-primary-soft shadow-sm">
+            <div className="w-10 h-10 rounded-md bg-surface-alt border border-hairline flex items-center justify-center text-accent">
               {kind === "income" ? (
-                <svg className="w-5 h-5 text-secondary-emerald" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-5 h-5 text-positive" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 11l5-5m0 0l5 5m-5-5v12" />
                 </svg>
               ) : (
-                <svg className="w-5 h-5 text-primary-soft" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 13l-5 5m0 0l-5-5m5 5V6" />
                 </svg>
               )}
             </div>
             <div className="flex flex-col">
               <div className="flex items-center gap-2">
-                <h2 id="entry-sheet-title" className="text-base sm:text-lg font-bold text-on-surface tracking-tight">
+                <h2 id="entry-sheet-title" className="text-base sm:text-lg font-semibold text-foreground tracking-tight">
                   {title}
                 </h2>
-                <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container border border-surface-container-highest text-secondary-emerald text-[10px] font-semibold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald" />
+                <span className="bh-badge-positive text-[10px]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-positive" aria-hidden="true" />
                   <span>Private ledger</span>
                 </span>
               </div>
-              <p className="text-xs text-on-surface-variant">
+              <p className="text-xs text-muted">
                 {editing ? "Update entry values in your private ledger" : "Log directly to your private ledger"}
               </p>
             </div>
@@ -369,7 +369,7 @@ function EntrySheet({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 sm:w-8 sm:h-8 rounded-lg bg-surface-container border border-surface-container-highest/60 flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+            className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 sm:w-8 sm:h-8 rounded-md bg-surface-alt border border-hairline flex items-center justify-center text-muted hover:text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
           >
             ✕
           </button>
@@ -379,15 +379,15 @@ function EntrySheet({
         <div className="px-5 sm:px-7 py-5 flex flex-col gap-4 overflow-y-auto">
           {/* Segmented Type Toggle (when creating) */}
           {!editing && (
-            <div className="flex p-1 bg-surface-container rounded-xl gap-1 border border-surface-container-highest/60" role="group" aria-label="Entry type">
+            <div className="flex p-1 bg-surface-alt rounded-md gap-1 border border-hairline" role="group" aria-label="Entry type">
               <button
                 type="button"
                 aria-pressed={kind === "spend"}
                 onClick={() => { setKind("spend"); setError(null); }}
-                className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                className={`flex-1 py-2 px-3 rounded text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   kind === "spend"
-                    ? "bg-primary-container text-on-primary-container shadow-[0_0_12px_rgba(37,99,235,0.35)]"
-                    : "text-on-surface-variant hover:text-on-surface"
+                    ? "bg-indigo-ink text-on-indigo-ink"
+                    : "text-muted hover:text-foreground"
                 }`}
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -399,10 +399,10 @@ function EntrySheet({
                 type="button"
                 aria-pressed={kind === "income"}
                 onClick={() => { setKind("income"); setError(null); }}
-                className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                className={`flex-1 py-2 px-3 rounded text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   kind === "income"
-                    ? "bg-secondary-emerald text-black shadow-[0_0_12px_rgba(78,222,163,0.35)] font-bold"
-                    : "text-on-surface-variant hover:text-on-surface"
+                    ? "bg-positive text-on-indigo-ink font-semibold"
+                    : "text-muted hover:text-foreground"
                 }`}
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -635,8 +635,8 @@ function EntrySheet({
 
         {/* Error Notification */}
         {error && (
-          <div className="mx-5 sm:mx-7 mb-2 rounded-xl border border-alert-red/70 bg-red-950/40 p-3 text-xs text-red-200 flex items-center gap-2">
-            <span aria-hidden="true">⚠</span>
+          <div role="alert" className="mx-5 sm:mx-7 mb-2 bh-toast-error flex items-center gap-2">
+            <span className="font-semibold" aria-hidden="true">!</span>
             <span>{error}</span>
           </div>
         )}
@@ -647,7 +647,7 @@ function EntrySheet({
               type="button"
               onClick={reload}
               disabled={pending}
-              className="px-4 py-2 rounded-xl border border-surface-container-highest bg-surface-container text-xs font-medium hover:bg-surface-container-high transition-colors cursor-pointer"
+              className="bh-btn-secondary text-xs"
             >
               Reload latest version
             </button>
@@ -655,9 +655,9 @@ function EntrySheet({
         )}
 
         {/* Action Footer */}
-        <div className="px-5 sm:px-7 py-4 bg-surface-container-high/60 border-t border-surface-container-highest/60 flex items-center justify-between gap-3 mt-auto">
-          <div className="flex items-center gap-1.5 text-xs text-on-surface-variant">
-            <span className="w-1.5 h-1.5 rounded-full bg-secondary-emerald" />
+        <div className="px-5 sm:px-7 py-4 bg-surface-alt border-t border-hairline flex items-center justify-between gap-3 mt-auto">
+          <div className="flex items-center gap-1.5 text-xs text-muted">
+            <span className="w-1.5 h-1.5 rounded-full bg-positive" aria-hidden="true" />
             <span className="text-[11px] font-medium">Protected ledger</span>
           </div>
 
@@ -666,14 +666,14 @@ function EntrySheet({
               type="button"
               onClick={onClose}
               disabled={pending}
-              className="px-4 py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-semibold transition-colors cursor-pointer"
+              className="bh-btn-secondary text-xs"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={pending}
-              className="px-5 py-2.5 rounded-xl bg-primary-container text-on-primary-container text-xs font-bold shadow-[0_0_16px_rgba(37,99,235,0.4)] hover:brightness-110 active:scale-95 transition-all disabled:opacity-60 cursor-pointer flex items-center gap-1.5"
+              className="bh-btn-primary text-xs flex items-center gap-1.5"
             >
               {pending ? (
                 <span>Saving…</span>

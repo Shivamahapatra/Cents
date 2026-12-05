@@ -38,20 +38,20 @@ export function ForcePasswordChangeGate() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/50 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="force-pw-title"
     >
-      <div className="w-full max-w-md rounded-2xl border border-surface-container-highest bg-surface-container p-6 sm:p-7 shadow-2xl space-y-5">
+      <div className="w-full max-w-md rounded-md border border-hairline bg-surface p-6 sm:p-7 shadow-dialog space-y-5">
         <div className="space-y-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-container/20 border border-primary-container/40 px-3 py-1 text-xs font-semibold text-primary-soft">
+          <span className="bh-badge-indigo">
             Action Required
           </span>
-          <h2 id="force-pw-title" className="text-xl font-bold tracking-tight text-on-surface">
+          <h2 id="force-pw-title" className="text-xl font-semibold tracking-tight text-foreground">
             Set Your Personal Password
           </h2>
-          <p className="text-xs leading-relaxed text-on-surface-variant">
+          <p className="text-xs leading-relaxed text-muted">
             Your account was created with a one-time temporary password. Choose a new password (at
             least 10 characters) that only you know before continuing to your ledger.
           </p>
@@ -60,10 +60,10 @@ export function ForcePasswordChangeGate() {
         {error && (
           <div
             role="alert"
-            className="rounded-xl border border-alert-red/60 bg-red-950/60 px-3.5 py-2.5 text-xs text-red-200 flex items-start gap-2"
+            className="bh-toast-error flex items-start gap-2"
           >
             <svg
-              className="w-4 h-4 text-alert-red shrink-0 mt-0.5"
+              className="w-4 h-4 text-negative shrink-0 mt-0.5"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -84,7 +84,7 @@ export function ForcePasswordChangeGate() {
           <div className="space-y-1.5">
             <label
               htmlFor="required-new-password"
-              className="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-muted"
             >
               New Password
             </label>
@@ -96,7 +96,7 @@ export function ForcePasswordChangeGate() {
               minLength={10}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-lowest border border-surface-container-highest text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary-container text-sm"
+              className="bh-input text-sm"
               placeholder="At least 10 characters"
             />
           </div>
@@ -104,7 +104,7 @@ export function ForcePasswordChangeGate() {
           <div className="space-y-1.5">
             <label
               htmlFor="required-confirm-password"
-              className="block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-muted"
             >
               Confirm New Password
             </label>
@@ -116,7 +116,7 @@ export function ForcePasswordChangeGate() {
               minLength={10}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-lowest border border-surface-container-highest text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary-container text-sm"
+              className="bh-input text-sm"
               placeholder="Re-enter your new password"
             />
           </div>
@@ -124,7 +124,7 @@ export function ForcePasswordChangeGate() {
           <button
             type="submit"
             disabled={pending}
-            className="w-full min-h-11 rounded-xl bg-primary-container px-4 text-sm font-semibold text-on-primary-container shadow-[0_0_16px_rgba(37,99,235,0.35)] hover:brightness-110 disabled:opacity-60 cursor-pointer"
+            className="bh-btn-primary w-full text-sm"
           >
             {pending ? "Updating Password..." : "Save New Password"}
           </button>
