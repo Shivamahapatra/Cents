@@ -56,6 +56,7 @@ export default async function ManageFriendsPage() {
         initialUsers={users}
         initialActions={actions}
         actorUserId={userData.user.id}
+        nowIso={new Date().toISOString()}
       />
     </div>
   );

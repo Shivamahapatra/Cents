@@ -24,7 +24,7 @@ vi.mock("next/cache", () => ({
   revalidatePath: (...args: unknown[]) => mockRevalidatePath(...args),
 }));
 
-import { addFriend } from "@/app/actions/friends";
+import { addFriend, listFriendsOverview } from "@/app/actions/friends";
 
 describe("validateFriendEmail", () => {
   it("trims and lowercases valid emails", () => {
@@ -346,5 +346,124 @@ describe("addFriend action", () => {
     expect(deletedTables).toContain("customers");
     expect(deletedTables).toContain("settings");
     expect(deletedTables).toContain("categories");
+  });
+});
+
+describe("listFriendsOverview access control", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  function buildCallerSupabase(options: {
+    userId: string | null;
+    aal: "aal1" | "aal2";
+    isOwner: boolean;
+    isDemo?: boolean;
+  }) {
+    const rpcSpy = vi.fn().mockImplementation(async (fn: string) => {
+      if (fn === "is_owner") return { data: options.isOwner, error: null };
+      if (fn === "is_demo_user") return { data: options.isDemo ?? false, error: null };
+      if (fn === "owner_list_allowed_users") {
+        return {
+          data: [
+            {
+              id: "allow-1",
+              user_id: "cust-1",
+              email: "friend@example.com",
+              display_name: "Priya",
+              role: "customer",
+              is_owner: false,
+              is_demo: false,
+              account_exists: true,
+              mfa_enrolled: true,
+              created_at: "2026-10-01T00:00:00Z",
+              last_ledger_update_at: "2026-11-12T08:00:00Z",
+              last_sign_in_at: "2026-11-20T09:00:00Z",
+            },
+          ],
+          error: null,
+        };
+      }
+      return { data: null, error: null };
+    });
+
+    return {
+      rpcSpy,
+      client: {
+        auth: {
+          getUser: vi.fn().mockResolvedValue({
+            data: { user: options.userId ? { id: options.userId } : null },
+            error: null,
+          }),
+          mfa: {
+            getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({
+              data: { currentLevel: options.aal },
+              error: null,
+            }),
+          },
+        },
+        from: vi.fn().mockReturnValue({
+          select: vi.fn().mockReturnValue({
+            order: vi.fn().mockReturnValue({
+              limit: vi.fn().mockResolvedValue({ data: [], error: null }),
+            }),
+          }),
+        }),
+        rpc: rpcSpy,
+      },
+    };
+  }
+
+  it("rejects signed-out callers before querying directory or timestamps", async () => {
+    const { client, rpcSpy } = buildCallerSupabase({
+      userId: null,
+      aal: "aal1",
+      isOwner: false,
+    });
+    mockCreateClient.mockResolvedValue(client);
+
+    const res = await listFriendsOverview();
+    expect(res.ok).toBe(false);
+    expect("users" in res).toBe(false);
+    expect(rpcSpy).not.toHaveBeenCalledWith("owner_list_allowed_users");
+  });
+
+  it("rejects non-owner customers (AAL1 and AAL2) and auditor without returning timestamps", async () => {
+    const scenarios = [
+      { label: "customer-aal1", userId: "cust-1", aal: "aal1" as const, isOwner: false },
+      { label: "customer-aal2", userId: "cust-1", aal: "aal2" as const, isOwner: false },
+      { label: "auditor-aal2", userId: "auditor-1", aal: "aal2" as const, isOwner: false },
+      { label: "demo-aal1", userId: "demo-1", aal: "aal1" as const, isOwner: false, isDemo: true },
+      { label: "owner-aal1", userId: "owner-1", aal: "aal1" as const, isOwner: true },
+    ];
+
+    for (const s of scenarios) {
+      const { client, rpcSpy } = buildCallerSupabase(s);
+      mockCreateClient.mockResolvedValue(client);
+
+      const res = await listFriendsOverview();
+      expect(res.ok, `${s.label} should be denied`).toBe(false);
+      expect("users" in res, `${s.label} must not receive users`).toBe(false);
+      expect(rpcSpy).not.toHaveBeenCalledWith("owner_list_allowed_users");
+    }
+  });
+
+  it("returns directory rows with activity timestamps only for AAL2 owner", async () => {
+    const { client, rpcSpy } = buildCallerSupabase({
+      userId: "owner-1",
+      aal: "aal2",
+      isOwner: true,
+      isDemo: false,
+    });
+    mockCreateClient.mockResolvedValue(client);
+
+    const res = await listFriendsOverview();
+    expect(res.ok).toBe(true);
+    expect(rpcSpy).toHaveBeenCalledWith("owner_list_allowed_users");
+    if (res.ok) {
+      expect(res.users).toHaveLength(1);
+      expect(res.users[0]?.last_ledger_update_at).toBe("2026-11-12T08:00:00Z");
+      expect(res.users[0]?.last_sign_in_at).toBe("2026-11-20T09:00:00Z");
+    }
   });
 });

@@ -4,12 +4,48 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { addFriend, resetFriendAuthenticator } from "@/app/actions/friends";
 import { formatDateTimeIST } from "@/lib/dates";
+import {
+  formatActivityDateRelative,
+  getInactivityStatus,
+  type InactivityStatus,
+} from "@/lib/friendActivity";
 import type { AllowedUserDirectoryRow, OwnerActionRow } from "@/lib/types";
 
 interface FriendsManagerProps {
   initialUsers: AllowedUserDirectoryRow[];
   initialActions: OwnerActionRow[];
   actorUserId: string;
+  nowIso: string;
+}
+
+function InactivityBadge({ status }: { status: InactivityStatus }) {
+  if (!status) return null;
+  const isLong = status === "long_inactive";
+  return (
+    <span
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-semibold ${
+        isLong
+          ? "border-alert-red/60 bg-red-950/60 text-red-200"
+          : "border-alert-amber/50 bg-amber-950/50 text-alert-amber"
+      }`}
+    >
+      <svg
+        className={`w-3 h-3 shrink-0 ${isLong ? "text-alert-red" : "text-alert-amber"}`}
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+        />
+      </svg>
+      <span>{isLong ? "Long inactive" : "Inactive"}</span>
+    </span>
+  );
 }
 
 interface OneTimeCredentials {
@@ -22,7 +58,9 @@ export function FriendsManager({
   initialUsers,
   initialActions,
   actorUserId,
+  nowIso,
 }: FriendsManagerProps) {
+  const now = new Date(nowIso);
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -219,7 +257,7 @@ export function FriendsManager({
           <div>
             <h2 className="text-base font-bold text-on-surface tracking-tight">Allowed Users</h2>
             <p className="text-xs text-on-surface-variant mt-0.5">
-              Account directory and two-factor status only. Zero financial figures are shown here.
+              Account directory, two-factor status, and activity dates only. Zero financial figures are shown here.
             </p>
           </div>
           <span className="px-2.5 py-1 rounded-full bg-surface-container border border-surface-container-highest text-[11px] font-semibold text-on-surface-variant">
@@ -237,12 +275,17 @@ export function FriendsManager({
                 <th className="py-2.5 pr-4 font-semibold">Role</th>
                 <th className="py-2.5 pr-4 font-semibold">Account</th>
                 <th className="py-2.5 pr-4 font-semibold">Two-Factor</th>
+                <th className="py-2.5 pr-4 font-semibold">Last ledger update</th>
+                <th className="py-2.5 pr-4 font-semibold">Last sign-in</th>
                 <th className="py-2.5 text-right font-semibold">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-surface-container-highest/40">
               {initialUsers.map((row) => {
                 const allowReset = canResetRow(row);
+                const inactivityStatus = getInactivityStatus(row, now);
+                const lastLedgerText = formatActivityDateRelative(row.last_ledger_update_at, now);
+                const lastSignInText = formatActivityDateRelative(row.last_sign_in_at, now);
                 return (
                   <tr key={row.id} className="hover:bg-surface-container/40 transition-colors">
                     <td className="py-3 pr-4 font-semibold text-on-surface">
@@ -250,19 +293,26 @@ export function FriendsManager({
                     </td>
                     <td className="py-3 pr-4 font-mono text-on-surface-variant">{row.email}</td>
                     <td className="py-3 pr-4">
-                      {row.is_owner ? (
-                        <span className="px-2 py-0.5 rounded-full bg-primary-container/20 border border-primary-container/40 text-primary-soft text-[11px] font-semibold">
-                          Owner
-                        </span>
-                      ) : row.role === "auditor" ? (
-                        <span className="px-2 py-0.5 rounded-full bg-secondary-container/20 border border-secondary-emerald/40 text-secondary-emerald text-[11px] font-semibold">
-                          Auditor
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded-full bg-surface-container border border-surface-container-highest text-on-surface-variant text-[11px] font-semibold">
-                          Customer
-                        </span>
-                      )}
+                      <div className="inline-flex flex-wrap items-center gap-1.5">
+                        {row.is_owner ? (
+                          <span className="px-2 py-0.5 rounded-full bg-primary-container/20 border border-primary-container/40 text-primary-soft text-[11px] font-semibold">
+                            Owner
+                          </span>
+                        ) : row.role === "auditor" ? (
+                          <span className="px-2 py-0.5 rounded-full bg-secondary-container/20 border border-secondary-emerald/40 text-secondary-emerald text-[11px] font-semibold">
+                            Auditor
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full bg-surface-container border border-surface-container-highest text-on-surface-variant text-[11px] font-semibold">
+                            Customer
+                          </span>
+                        )}
+                        {row.is_demo && (
+                          <span className="px-2 py-0.5 rounded-full bg-surface-container-high border border-surface-container-highest text-on-surface-variant text-[11px] font-semibold">
+                            Demo
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-3 pr-4">
                       {row.account_exists ? (
@@ -283,6 +333,15 @@ export function FriendsManager({
                       ) : (
                         <span className="text-alert-amber font-medium">Not set up</span>
                       )}
+                    </td>
+                    <td className="py-3 pr-4 tabular-nums">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-on-surface">{lastLedgerText}</span>
+                        <InactivityBadge status={inactivityStatus} />
+                      </div>
+                    </td>
+                    <td className="py-3 pr-4 tabular-nums text-on-surface-variant">
+                      {lastSignInText}
                     </td>
                     <td className="py-3 text-right">
                       {allowReset ? (
@@ -311,6 +370,9 @@ export function FriendsManager({
         <div className="md:hidden space-y-3">
           {initialUsers.map((row) => {
             const allowReset = canResetRow(row);
+            const inactivityStatus = getInactivityStatus(row, now);
+            const lastLedgerText = formatActivityDateRelative(row.last_ledger_update_at, now);
+            const lastSignInText = formatActivityDateRelative(row.last_sign_in_at, now);
             return (
               <div
                 key={row.id}
@@ -325,19 +387,26 @@ export function FriendsManager({
                       {row.email}
                     </div>
                   </div>
-                  {row.is_owner ? (
-                    <span className="px-2 py-0.5 rounded-full bg-primary-container/20 border border-primary-container/40 text-primary-soft text-[10px] font-semibold shrink-0">
-                      Owner
-                    </span>
-                  ) : row.role === "auditor" ? (
-                    <span className="px-2 py-0.5 rounded-full bg-secondary-container/20 border border-secondary-emerald/40 text-secondary-emerald text-[10px] font-semibold shrink-0">
-                      Auditor
-                    </span>
-                  ) : (
-                    <span className="px-2 py-0.5 rounded-full bg-surface-container-low border border-surface-container-highest text-on-surface-variant text-[10px] font-semibold shrink-0">
-                      Customer
-                    </span>
-                  )}
+                  <div className="flex items-center gap-1 shrink-0">
+                    {row.is_owner ? (
+                      <span className="px-2 py-0.5 rounded-full bg-primary-container/20 border border-primary-container/40 text-primary-soft text-[10px] font-semibold">
+                        Owner
+                      </span>
+                    ) : row.role === "auditor" ? (
+                      <span className="px-2 py-0.5 rounded-full bg-secondary-container/20 border border-secondary-emerald/40 text-secondary-emerald text-[10px] font-semibold">
+                        Auditor
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full bg-surface-container-low border border-surface-container-highest text-on-surface-variant text-[10px] font-semibold">
+                        Customer
+                      </span>
+                    )}
+                    {row.is_demo && (
+                      <span className="px-2 py-0.5 rounded-full bg-surface-container-high border border-surface-container-highest text-on-surface-variant text-[10px] font-semibold">
+                        Demo
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] pt-1 border-t border-surface-container-highest/40">
@@ -353,6 +422,20 @@ export function FriendsManager({
                       {row.mfa_enrolled ? "Set up" : "Not set up"}
                     </strong>
                   </span>
+                </div>
+
+                <div className="space-y-1.5 text-[11px] pt-1.5 border-t border-surface-container-highest/40 tabular-nums">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="text-on-surface-variant">Last ledger update:</span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <strong className="text-on-surface">{lastLedgerText}</strong>
+                      <InactivityBadge status={inactivityStatus} />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="text-on-surface-variant">Last sign-in:</span>
+                    <strong className="text-on-surface">{lastSignInText}</strong>
+                  </div>
                 </div>
 
                 {allowReset && (

@@ -198,9 +198,12 @@ export interface AllowedUserDirectoryRow {
   display_name: string | null;
   role: Role;
   is_owner: boolean;
+  is_demo?: boolean;
   account_exists: boolean;
   mfa_enrolled: boolean;
   created_at: string;
+  last_ledger_update_at?: string | null;
+  last_sign_in_at?: string | null;
 }
 
 export type OwnerActionKind = "add_friend" | "reset_mfa";
