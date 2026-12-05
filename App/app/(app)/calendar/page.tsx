@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { MonthNav } from "@/components/MonthNav";
 import { SpendingCalendar } from "@/components/SpendingCalendar";
-import { currentMonthIST, monthBounds, todayIST } from "@/lib/dates";
+import { currentMonthIST, isMonthBeforeTrackingStart, monthBounds, todayIST } from "@/lib/dates";
 import {
   INCOME_COLUMNS,
   SETTINGS_COLUMNS,
@@ -76,7 +76,7 @@ export default async function CalendarPage({ searchParams }: Props) {
   const income = (incRes.data ?? []) as IncomeRow[];
 
   const trackingStartMonth = settings?.tracking_start_month ?? null;
-  const isBeforeTrackingStart = Boolean(trackingStartMonth && month < trackingStartMonth);
+  const isBeforeTrackingStart = isMonthBeforeTrackingStart(month, trackingStartMonth);
 
   return (
     <div className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">

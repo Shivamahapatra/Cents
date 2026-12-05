@@ -295,4 +295,42 @@ describe("Calendar Helpers", () => {
     expect(cal.days.find((d) => d.date === "2026-11-05")?.regularSpendPaise).toBe(1_500_00);
     expect(cal.days.find((d) => d.date === "2026-11-06")?.regularSpendPaise).toBe(2_500_00);
   });
+
+  it("handles YYYY-MM-DD trackingStartMonth accurately for equal month, previous month, next month, and year boundary", () => {
+    const firstTracked = buildMonthCalendarData({
+      month: "2026-12",
+      dailySpendRows: [],
+      trackingStartMonth: "2026-12-01",
+      today: "2026-12-05",
+    });
+    expect(firstTracked.days.every((d) => !d.isBeforeTrackingStart)).toBe(true);
+    expect(firstTracked.noSpendDaysCount).toBe(5); // Dec 1..5 elapsed
+
+    const monthBefore = buildMonthCalendarData({
+      month: "2026-11",
+      dailySpendRows: [],
+      trackingStartMonth: "2026-12-01",
+      today: "2026-12-05",
+    });
+    expect(monthBefore.days.every((d) => d.isBeforeTrackingStart)).toBe(true);
+    expect(monthBefore.noSpendDaysCount).toBe(0);
+
+    const monthAfterAcrossYear = buildMonthCalendarData({
+      month: "2027-01",
+      dailySpendRows: [],
+      trackingStartMonth: "2026-12-01",
+      today: "2027-01-03",
+    });
+    expect(monthAfterAcrossYear.days.every((d) => !d.isBeforeTrackingStart)).toBe(true);
+    expect(monthAfterAcrossYear.noSpendDaysCount).toBe(3);
+
+    const decBeforeJanYearStart = buildMonthCalendarData({
+      month: "2026-12",
+      dailySpendRows: [],
+      trackingStartMonth: "2027-01-01",
+      today: "2027-01-03",
+    });
+    expect(decBeforeJanYearStart.days.every((d) => d.isBeforeTrackingStart)).toBe(true);
+    expect(decBeforeJanYearStart.noSpendDaysCount).toBe(0);
+  });
 });

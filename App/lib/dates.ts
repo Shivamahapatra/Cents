@@ -33,6 +33,37 @@ export function dateKeyInIST(input: string | Date): string {
   return Number.isNaN(input.getTime()) ? "" : todayIST(input);
 }
 
+/**
+ * Normalizes a month string (YYYY-MM), calendar date (YYYY-MM-DD), timestamp, or Date
+ * to a plain first-of-month YYYY-MM-01 date in Asia/Kolkata (IST).
+ */
+export function firstOfMonthIST(input: string | Date | null | undefined): string | null {
+  if (input == null) return null;
+  if (typeof input === "string") {
+    const trimmed = input.trim();
+    if (!trimmed) return null;
+    if (isValidMonth(trimmed)) return `${trimmed}-01`;
+    const key = dateKeyInIST(trimmed);
+    return key && isValidDate(key) ? `${key.slice(0, 7)}-01` : null;
+  }
+  const key = dateKeyInIST(input);
+  return key && isValidDate(key) ? `${key.slice(0, 7)}-01` : null;
+}
+
+/**
+ * Returns true when `viewedMonth` is strictly before `trackingStartMonth`,
+ * comparing plain first-of-month YYYY-MM-01 dates in Asia/Kolkata.
+ */
+export function isMonthBeforeTrackingStart(
+  viewedMonth: string | Date,
+  trackingStartMonth: string | Date | null | undefined,
+): boolean {
+  const viewedFirst = firstOfMonthIST(viewedMonth);
+  const startFirst = firstOfMonthIST(trackingStartMonth);
+  if (!viewedFirst || !startFirst) return false;
+  return viewedFirst < startFirst;
+}
+
 /** Milliseconds remaining until the next midnight in Asia/Kolkata (IST). */
 export function msUntilNextMidnightIST(now: Date = new Date()): number {
   const istMs = now.getTime() + IST_OFFSET_MS;

@@ -1,7 +1,7 @@
 // Calendar computation helpers. All dates and month boundaries operate in Asia/Kolkata (IST).
 // Monday is day 0 of the week; Sunday is day 6.
 
-import { dateKeyInIST, todayIST } from "@/lib/dates";
+import { dateKeyInIST, isMonthBeforeTrackingStart, todayIST } from "@/lib/dates";
 import { type MonthDailySpendRow } from "@/lib/types";
 
 export interface CalendarDay {
@@ -95,6 +95,7 @@ export function buildMonthCalendarData(params: {
   }
 
   // 1. Gather all calendar days of the month
+  const isBeforeTracking = isMonthBeforeTrackingStart(month, trackingStartMonth);
   const monthDays: CalendarDay[] = [];
   let totalSpentPaise = 0;
   let totalIncomePaise = 0;
@@ -114,7 +115,6 @@ export function buildMonthCalendarData(params: {
 
     const isToday = dayStr === today;
     const isFuture = dayStr > today;
-    const isBeforeTracking = Boolean(trackingStartMonth && month < trackingStartMonth);
 
     totalSpentPaise += regularSpend;
     totalIncomePaise += income;

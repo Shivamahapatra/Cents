@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   currentMonthIST,
   dateKeyInIST,
+  firstOfMonthIST,
   formatDate,
   formatDateTimeIST,
+  isMonthBeforeTrackingStart,
   isValidDate,
   isValidMonth,
   monthBounds,
@@ -90,6 +92,35 @@ describe("date helpers", () => {
     expect(msUntilNextMidnightIST(new Date("2026-11-05T18:30:00Z"))).toBe(86_400_000);
     // 18:30:01 UTC = 00:00:01 IST -> 86,399,000 ms remaining
     expect(msUntilNextMidnightIST(new Date("2026-11-05T18:30:01Z"))).toBe(86_399_000);
+  });
+
+  it("normalizes tracking_start_month and compares first-of-month dates in IST", () => {
+    expect(firstOfMonthIST("2026-12")).toBe("2026-12-01");
+    expect(firstOfMonthIST("2026-12-01")).toBe("2026-12-01");
+    expect(firstOfMonthIST("2026-12-15")).toBe("2026-12-01");
+    // 2026-11-30T18:30:00Z = 2026-12-01 00:00 IST -> December 2026
+    expect(firstOfMonthIST("2026-11-30T18:30:00Z")).toBe("2026-12-01");
+    expect(firstOfMonthIST(null)).toBeNull();
+
+    // Viewed month equal to tracking_start_month (2026-12-01 from Postgres)
+    expect(isMonthBeforeTrackingStart("2026-12", "2026-12-01")).toBe(false);
+    expect(isMonthBeforeTrackingStart("2026-12", "2026-12")).toBe(false);
+    expect(isMonthBeforeTrackingStart("2026-12", "2026-12-15")).toBe(false);
+    expect(isMonthBeforeTrackingStart("2026-12", "2026-11-30T18:30:00Z")).toBe(false);
+
+    // Month before tracking_start_month
+    expect(isMonthBeforeTrackingStart("2026-11", "2026-12-01")).toBe(true);
+
+    // Month after tracking_start_month
+    expect(isMonthBeforeTrackingStart("2027-01", "2026-12-01")).toBe(false);
+
+    // Year boundary
+    expect(isMonthBeforeTrackingStart("2026-12", "2027-01-01")).toBe(true);
+    expect(isMonthBeforeTrackingStart("2027-01", "2027-01-01")).toBe(false);
+    expect(isMonthBeforeTrackingStart("2026-12", "2026-12-31T18:30:00Z")).toBe(true);
+
+    // Null / unconfigured
+    expect(isMonthBeforeTrackingStart("2026-12", null)).toBe(false);
   });
 });
 

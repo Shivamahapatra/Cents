@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { MonthNav } from "@/components/MonthNav";
 import { SpendingCalendar } from "@/components/SpendingCalendar";
-import { currentMonthIST, monthBounds, todayIST } from "@/lib/dates";
+import { currentMonthIST, isMonthBeforeTrackingStart, monthBounds, todayIST } from "@/lib/dates";
 import {
   CUSTOMER_COLUMNS,
   INCOME_COLUMNS,
@@ -96,7 +96,7 @@ export default async function AuditorCalendarPage({ params, searchParams }: Prop
   const income = (incRes.data ?? []) as IncomeRow[];
 
   const trackingStartMonth = settings?.tracking_start_month ?? null;
-  const isBeforeTrackingStart = Boolean(trackingStartMonth && month < trackingStartMonth);
+  const isBeforeTrackingStart = isMonthBeforeTrackingStart(month, trackingStartMonth);
 
   const basePath = `/c/${customerId}`;
 
