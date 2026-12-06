@@ -190,4 +190,74 @@ describe("session request caching & mutation invalidation", () => {
       expect(s?.mustChangePassword).toBe(false);
     });
   });
+
+  it("falls back without is_demo on Postgres 42703 (pre-00016 deploy) and sets isDemo = false", async () => {
+    const selectedColumns: string[] = [];
+
+    const mockSupabase = {
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: { id: "user-999", email: "sneha@example.com" } },
+        }),
+      },
+      from: vi.fn().mockImplementation((table: string) => ({
+        select: vi.fn().mockImplementation((cols: string) => {
+          if (table === "allowed_users") selectedColumns.push(cols);
+          return {
+            eq: vi.fn().mockReturnValue({
+              maybeSingle: vi.fn().mockImplementation(async () => {
+                if (table === "allowed_users") {
+                  if (cols.includes("is_demo")) {
+                    return {
+                      data: null,
+                      error: {
+                        code: "42703",
+                        message: "column allowed_users.is_demo does not exist",
+                      },
+                    };
+                  }
+                  return {
+                    data: {
+                      role: "customer",
+                      display_name: "Sneha",
+                      user_id: "user-999",
+                      is_owner: true,
+                    },
+                    error: null,
+                  };
+                }
+                if (table === "customers") {
+                  return {
+                    data: {
+                      display_name: "Sneha M",
+                      privacy_ack_at: "2026-11-10T00:00:00Z",
+                      must_change_password: false,
+                      share_with_ca: false,
+                    },
+                    error: null,
+                  };
+                }
+                return { data: null, error: null };
+              }),
+            }),
+          };
+        }),
+      })),
+    };
+
+    vi.spyOn(serverSupabase, "createClient").mockResolvedValue(mockSupabase as any);
+
+    await runWithSessionStore({ session: undefined }, async () => {
+      const s = await getSession();
+      expect(s).not.toBeNull();
+      expect(s?.role).toBe("customer");
+      expect(s?.customerId).toBe("user-999");
+      expect(s?.isOwner).toBe(true);
+      expect(s?.isDemo).toBe(false);
+      expect(selectedColumns).toEqual([
+        "role, display_name, user_id, is_owner, is_demo",
+        "role, display_name, user_id, is_owner",
+      ]);
+    });
+  });
 });
