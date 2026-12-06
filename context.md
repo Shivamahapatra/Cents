@@ -53,6 +53,14 @@ Private multi-customer personal finance platform supporting individual customer 
 - **Bahi Khata UI redesign (`redesign` branch, pending visual review):** Design foundation + Dashboard & Navigation shell pass + Ledger / Spending / Income / Add-Edit Entry Sheet pass + Calendar & Day Detail pass completed on branch `redesign` (never merged to `main`). Next step after user preview on Vercel branch URL is the remaining screen-group passes (Recurring/Lendings, Buckets/Summary/Notes/Settings, Auth/Customers/Friends).
 
 ## Status
+- **`app-icon` branch — App Icon, Favicon & PWA Manifest (2026-12-06):**
+  - **Generated icon suite from `App/public/cents-icon.svg` via `App/scripts/generate-icons.mjs` (`sharp` dev dependency):**
+    - `App/app/icon.svg`: exact copy of `App/public/cents-icon.svg` (`#2B3A67` ink indigo rounded square with `#F7F4EE` rupee mark & faint ledger rule).
+    - `App/app/favicon.ico`: multi-resolution ICO (`32x32` and `48x48` PNG payloads).
+    - `App/app/apple-icon.png`: `180x180` full-bleed opaque `#2B3A67` square (`hasAlpha = false`) for iOS Home Screen clipping.
+    - `App/public/icons/icon-192.png` (`192x192`), `App/public/icons/icon-512.png` (`512x512`, `purpose: "any"`), and `App/public/icons/icon-512-maskable.png` (`512x512` opaque full-bleed `#2B3A67` maskable icon with the mark inside the central 80% safe zone).
+  - **Web App Manifest & Serving:** Added `App/app/manifest.ts` (`name`/`short_name: "Cents"`, `display: "standalone"`, `start_url: "/"`, `background_color: "#F7F4EE"`, `theme_color: "#2B3A67"`). Kept existing `viewport.themeColor` (`#F7F4EE` light / `#141210` dark) in `App/app/layout.tsx`, verified `App/lib/csp.ts` permits `/manifest.webmanifest` and all icons via `'self'`, verified `App/proxy.ts` excludes manifest/icon paths for logged-out visitors, and extended `App/lib/middleware.test.ts`.
+  - Also includes cherry-picked SVGs (`84258a3`) and login redirect-loop hardening (`247640c`) with full checks passing (`typecheck`, `lint`, `next build`, `288` Vitest tests across `25` files).
 - **`redesign` branch — Bahi Khata (Ink Indigo) UI Redesign (2026-12-05):**
   - **Foundation:** Replaced legacy Stitch navy/blue-glass/glow styling across `App/app/layout.tsx`, `App/app/globals.css`, `App/tailwind.config.ts`, `App/lib/spendingBreakdown.ts`, and routes/components with Bahi Khata light (`#F7F4EE` / `#FFFDF9` / `#2B3A67`) and dark (`#141210` / `#1D1A17` / `#8FA3D9`) tokens, `Fraunces` headings, `IBM Plex Sans` (`tabular-nums`) for all numbers/`₹`, 4–6px corners, 1px hairlines, and WCAG AA `>= 4.5:1` verified in `App/lib/themeContrast.test.ts`.
   - **Dashboard & Navigation shell pass (`/impeccable critique` + `/impeccable polish`):**

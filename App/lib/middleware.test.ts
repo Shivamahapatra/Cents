@@ -219,7 +219,13 @@ describe("middleware & auth redirect loop prevention", () => {
       "/sitemap.xml",
       "/manifest.webmanifest",
       "/icon.svg",
+      "/favicon.ico",
       "/apple-icon.png",
+      "/icons/icon-192.png",
+      "/icons/icon-512.png",
+      "/icons/icon-512-maskable.png",
+      "/cents-icon.svg",
+      "/cents-loading.svg",
       "/fonts/plex.woff2",
     ];
     for (const p of excluded) {
