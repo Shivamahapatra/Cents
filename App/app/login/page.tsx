@@ -1,7 +1,8 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useCallback, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { LoginSplash } from "@/components/LoginSplash";
 import { checkIsDemoUser } from "@/lib/demo";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
@@ -40,11 +41,16 @@ function LoginReasonNotice() {
 
 export default function LoginPage() {
   const router = useRouter();
+  const emailInputRef = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const handleSplashComplete = useCallback(() => {
+    emailInputRef.current?.focus();
+  }, []);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -96,6 +102,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground antialiased relative flex flex-col justify-between overflow-x-hidden">
+      <LoginSplash onComplete={handleSplashComplete} />
       {/* Top Header */}
       <header className="w-full border-b border-hairline bg-surface">
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
@@ -194,6 +201,7 @@ export default function LoginPage() {
                     </svg>
                   </div>
                   <input
+                    ref={emailInputRef}
                     id="vault-email"
                     type="email"
                     autoComplete="email"
