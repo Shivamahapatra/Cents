@@ -237,3 +237,12 @@
     animation: none !important;
   }
 }
+
+/* Login splash: hidden by default (so JS-disabled visitors see the form immediately);
+   revealed before first paint only when the pre-paint script sets data-cents-splash="1". */
+.cents-login-splash {
+  display: none;
+}
+html[data-cents-splash="1"] .cents-login-splash {
+  display: flex;
+}

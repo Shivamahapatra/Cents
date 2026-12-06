@@ -53,6 +53,11 @@ Private multi-customer personal finance platform supporting individual customer 
 - **Bahi Khata UI redesign (`redesign` branch, pending visual review):** Design foundation + Dashboard & Navigation shell pass + Ledger / Spending / Income / Add-Edit Entry Sheet pass + Calendar & Day Detail pass completed on branch `redesign` (never merged to `main`). Next step after user preview on Vercel branch URL is the remaining screen-group passes (Recurring/Lendings, Buckets/Summary/Notes/Settings, Auth/Customers/Friends).
 
 ## Status
+- **`login-splash` branch — Animated Login Logo Splash (2026-12-06):**
+  - Added full-screen overlay splash (`App/components/LoginSplash.tsx` + `App/lib/loginSplash.ts`) rendering `<img src="/cents-loading.svg" alt="" />` over Bahi Khata `bg-background` (`#F7F4EE` light / `#141210` dark) for 1.8s with a 0.3s fade-out before unmounting completely from the DOM (`role="status"` + sr-only `"Loading Cents"`).
+  - Synchronous inline pre-paint bootstrap (`App/app/login/layout.tsx` + `.cents-login-splash` / `html[data-cents-splash="1"]` in `App/app/globals.css`) prevents form flash on fresh sessions while leaving the login form visible and usable with JavaScript disabled.
+  - Plays once per browser session (`sessionStorage` in `try/catch` plus module-level `shownInMemory` fallback for private mode), skips cleanly for `prefers-reduced-motion: reduce` and `?reason=` URLs, dismisses on tap or any key press, focuses `#vault-email` only after unmount (`requestAnimationFrame`), leaves `App/lib/csp.ts` and `App/next.config.mjs` untouched, and includes unit tests in `App/lib/loginSplash.test.ts`.
+  - Built cleanly (`typecheck`, `lint`, `next build` `○ /login`, and `293` Vitest tests across `26` files).
 - **`app-icon` branch — App Icon, Favicon & PWA Manifest (2026-12-06):**
   - **Generated icon suite from `App/public/cents-icon.svg` via `App/scripts/generate-icons.mjs` (`sharp` dev dependency):**
     - `App/app/icon.svg`: exact copy of `App/public/cents-icon.svg` (`#2B3A67` ink indigo rounded square with `#F7F4EE` rupee mark & faint ledger rule).
